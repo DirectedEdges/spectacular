@@ -1,5 +1,5 @@
 ---
-description: Assess an implemented ADR's downstream impact package by package — read each consumer's source against the new surface and write one adoption analysis carrying the depth the ADR cannot.
+description: Work out what adopting an ADR requires of every consumer package — read each one's source against the ADR's surface and write one workspace implementation analysis carrying the depth the ADR cannot.
 handoffs:
   - label: Accept ADR
     agent: Specs.adr.accept
@@ -7,7 +7,7 @@ handoffs:
     send: true
 ---
 
-**Territory: schema, read-only everywhere else.** Runs between `/specs.adr.implement` and `/specs.adr.accept`. Before proceeding, read `CLAUDE.md` and `ARCHITECTURE.md` at the repo root if not already loaded this session.
+**Territory: schema, read-only everywhere else.** Before proceeding, read `CLAUDE.md` and `ARCHITECTURE.md` at the repo root if not already loaded this session.
 
 ## User Input
 
@@ -19,14 +19,20 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Purpose
 
-An ADR's Downstream Impact table is deliberately shallow: Constitution III forbids an ADR from describing any consumer's internals, so the table names consumers and observable surface only. This command is where the depth goes — it reads each consumer package's actual source against the ADR's new surface and writes **one adoption analysis document** per ADR into the workspace: `specs-local-workspace/adr/NNN/plan.md`.
+One question: **if we adopt this ADR, what has to be built in each consumer package?**
+
+The ADR cannot answer it. Constitution III forbids an ADR from describing any consumer's internals, so its Downstream Impact table names packages and observable surface only. This command is where the depth goes — it reads each consumer's actual source against the ADR's surface and writes **one implementation analysis** per ADR into the workspace: `specs-local-workspace/adr/NNN/plan.md`.
+
+The deliverable is a work list an implementer can act on without rediscovering where the relevant code lives, plus the decisions the ADR left open that the work cannot proceed without.
+
+Runs once the ADR's Decision section is settled. The schema need not have landed yet — say in the document which it was, since the `file:line` anchors are a snapshot either way.
 
 **The analysis is never published to GitHub** — no issue, no PR body, no repo file. It cites file paths and internals of packages that are published obfuscated to protect IP; the workspace is the only home that keeps that detail private while staying at hand for adoption work.
 
 ## Scope — read everywhere, write only the workspace analysis
 
 - **Read-only outside the workspace.** Inspect `specs-transforms` packages and `spectacular-plugin` freely; never edit, build, branch, or commit in them.
-- **No fixes.** This command assesses; adoption work happens later, per package, in dependency order.
+- **No fixes.** This command works out what is required; the building happens later, per package, in dependency order.
 - The only writes are the analysis document at `specs-local-workspace/adr/NNN/plan.md` and the one-line pointer in the ADR (step 7).
 
 ## Outline
@@ -40,31 +46,35 @@ An ADR's Downstream Impact table is deliberately shallow: Constitution III forbi
    - Tier 2b — `react-from-specs`, `webcomponents-from-specs` (depend on `from-specs`)
    - Tier 3 — `specs-cli` (this repo)
 
-4. **Per-package assessment**: For each package, locate where the changed surface is consumed — exhaustive switches over changed unions, reads of changed conventions/settings, handling of changed value shapes — and classify:
-   - **Breaks compile** — the package cannot build against the new types until changed
-   - **Silent pass-through** — compiles, but new data flows through unhandled (the dangerous class; name where it drops)
-   - **Behavior gap** — compiles and flows, but the feature is inert until the package acts (name the observable behavior required)
-   - **None** — genuinely unaffected; say why in one line
-   For each non-None package, enumerate concrete work items in terms of that package's *observable behavior* (what it must read, emit, render, or surface — including UI affordances such as plugin settings controls), plus the verification method (which test suite, round-trip, or parity check proves it).
+4. **Per-package requirements**: For each package, first settle **whether the ADR's surface reaches it at all**. A package the surface never touches gets one line saying why, and nothing more — that line is worth stating, because it tells an implementer not to open that package.
 
-5. **Clarify requirements** — the assessment will surface questions the ADR does not answer: presentation behavior, interaction between the new surface and existing output, precedence and defaults. These are requirements decisions, not analysis findings. Collect them, then resolve each with `AskUserQuestion`, naming 2–4 concrete options with their consequences — never bury an open requirement in the document as a hedge or a "TBD". Example shape: *does each enum member of an object prop get its own output section, sweeping that member with every other prop — sibling members included — at its default?* Record each answer in the analysis under the owning package as a **Requirement** line the work items then honor.
+   For every package the surface does reach, produce:
+   - **Work items phrased as observable behavior** — what the package must read, emit, render, or surface, including UI affordances such as plugin panels and settings controls. Never phrased as an internal refactor.
+   - **A `file:line` anchor per item**, naming the function or declaration that has to change, so the item can be started without a search.
+   - **The verification method** — which test suite, round-trip, parity check or manual check proves the item is done.
 
-6. **Write the adoption analysis** to `specs-local-workspace/adr/NNN/plan.md` (the format is the one ratified on `adr/111/plan.md` — match it):
-   - Title: `ADR-NNN adoption: <topic>`, with an "Analyzed <date> against <branch>" line
-   - A framing paragraph linking the ADR, then the impact-class legend table
-   - A summary table: `Package | Impact | Work items | Verification`
-   - One `##` section per package: an impact narrative, a checklist of work items phrased as observable behavior with `file:line` anchors, and a verification line; packages genuinely unaffected get one line saying why
-   - An adoption-order section mapping work to the dependency tiers, naming anything that jumps the queue (a gate that blocks end-to-end verification goes first)
-   - A cross-cutting risks section for patterns that only emerge from reading all packages together (recurring bug shapes, failures that surface in generated code, signature symptoms)
+   Read the code closely enough to find what the ADR could not know: a comparison that will not hold for the new value shape, a code path that loses an unrelated declaration, an adjacent capability the package never implemented that bounds what this one can mean. Those findings change the work, and they are the main reason this command reads source instead of reasoning from the ADR.
 
-7. **Pointer in the ADR**: Append one line to the ADR's Downstream Impact section: `` Per-package adoption analysis: `specs-local-workspace/adr/NNN/plan.md` (maintained outside this repo). `` The path only — never any analysis content (Constitution III, and the IP rule above).
+5. **Clarify requirements** — the reading will surface questions the ADR does not answer: presentation behavior, interaction between the new surface and existing output, precedence and defaults. These are requirements decisions, not findings. Collect them, then resolve each with `AskUserQuestion`, naming 2–4 concrete options with their consequences — never bury an open requirement in the document as a hedge or a "TBD". Example shape: *does each enum member of an object prop get its own output section, sweeping that member with every other prop — sibling members included — at its default?* Record each answer in the analysis under the owning package as a **Requirement** line the work items then honor.
 
-8. **Report**: A table — `Package | Impact class | Work items | Verification` — followed by the analysis file path. State that `/specs.adr.accept` is the next step and that acceptance does not require adoption to be complete.
+6. **Write the implementation analysis** to `specs-local-workspace/adr/NNN/plan.md`:
+   - Title: `ADR-NNN adoption: <topic>`, with an "Analyzed <date> against <branch>" line and whether the schema had landed
+   - A framing paragraph linking the ADR and stating the total work: how many packages, how many items
+   - A summary table: `Package | What has to be built | Items | Verification`
+   - One `##` section per package, **opening with the work items** as a checklist with their anchors, then the verification line, then any `Requirement` lines that govern them. Current behavior appears only where it names the code an item must change. A package the surface does not reach gets one line
+   - An adoption-order section mapping the work to the dependency tiers, naming anything that jumps the queue — a missing fixture or an unbuilt capability that blocks everything downstream goes first, out of tier order
+   - A cross-cutting section for what only emerges from reading every package together: a bug shape that recurs, a convention that must have exactly one owner, a failure that surfaces in generated code rather than in any package's suite
+
+7. **Pointer in the ADR**: Append one line to the ADR's Downstream Impact section: `` Per-package implementation analysis: `specs-local-workspace/adr/NNN/plan.md` (maintained outside this repo). `` The path only — never any analysis content (Constitution III, and the IP rule above).
+
+8. **Report**: A table — `Package | What has to be built | Items | Verification` — followed by the analysis file path and the total item count. Lead the prose with what the reading revealed that the ADR did not know. State that `/specs.adr.accept` is the next step.
 
 ## Key rules
 
+- **The document answers "what has to be built."** Every section earns its place by contributing to that. A description of how a package behaves today belongs in the document only as the anchor for an item that changes it — never as a prediction of what would happen if the ADR shipped unimplemented, which is not a scenario anyone runs.
 - The ADR stays internals-free (Constitution III); the workspace analysis is where internals live. One document per ADR, not per package.
 - **Never copy analysis content into GitHub** — not into the ADR, an issue, a PR body, or a repo file. The cited packages are published obfuscated; their internals stay in the workspace. The ADR's pointer line (step 7) is the one sanctioned mention: the path, nothing more.
-- Classify honestly: a package that compiles but drops new data on the floor is **Silent pass-through**, not None — that class is the reason this command exists.
+- **Say when a package needs nothing, and why in one line.** An absent row reads as an oversight; a stated "the surface never reaches this package, because …" is a finding.
+- **A work item without an anchor is not a work item.** If the code that must change cannot be named, the reading is not finished.
 - If fanning out read-only subagents to cover packages in parallel, state the cost expectation before launching and report actuals.
 - Use absolute paths for all file operations.

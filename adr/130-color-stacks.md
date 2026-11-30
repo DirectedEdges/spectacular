@@ -356,7 +356,7 @@ variants:
 | `from-specs` (shared core) | Update usage | Shared color value handling branches on the array form |
 | `specs-plugin-2` | Update usage | The output page presents a stacked fill or stroke value as one composite swatch; the paint behavior itself lives in `figma-from-specs` |
 
-Per-package adoption analysis: `specs-local-workspace/adr/130/plan.md` (maintained outside this repo).
+Per-package implementation analysis: `specs-local-workspace/adr/130/plan.md` (maintained outside this repo).
 
 ---
 
