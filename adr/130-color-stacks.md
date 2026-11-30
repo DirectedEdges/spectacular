@@ -1,6 +1,6 @@
 # ADR: Color stacks — a layered fill or stroke as an ordered list
 
-**Branch**: `130-color-stacks`
+**Branch**: `feat/color-stacks`
 **Created**: 2026-11-30
 **Status**: DRAFT
 **Summary**: A `ColorStack` arm carries two or more colors or gradients on any paint property, the bottom one first.
