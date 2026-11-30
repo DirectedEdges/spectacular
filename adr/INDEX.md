@@ -4,6 +4,7 @@
 
 | # | Title | Highlights |
 |---|-------|------------|
+| 130 | Paint Stacks — A Layer's Fills and Strokes as an Ordered List | (reserved, draft on `130-color-stacks`) |
 | 129 | Consolidated Roots Record the Collapsed Child's Styles | (reserved, draft on `129-consolidated-root-child-styles`) |
 | 128 | Overriding a Member of a Bound Typography Token | (reserved, draft on `128-text-decoration-override`) |
 | 127 | Foundation Injection — Icon References, and Config-Declared Custom Foundation Sources | (reserved, draft on `127-foundation-injection`) |
