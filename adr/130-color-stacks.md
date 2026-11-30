@@ -354,7 +354,9 @@ variants:
 | `react-from-specs` | Update usage | Emitted styles carry a layered background or stroke where the spec has one |
 | `webcomponents-from-specs` | Update usage | Same as React |
 | `from-specs` (shared core) | Update usage | Shared color value handling branches on the array form |
-| `specs-plugin-2` | Recompile | Receives the merged spec; the paint behavior lives in `figma-from-specs` |
+| `specs-plugin-2` | Update usage | The output page presents a stacked fill or stroke value as one composite swatch; the paint behavior itself lives in `figma-from-specs` |
+
+Per-package adoption analysis: `specs-local-workspace/adr/130/plan.md` (maintained outside this repo).
 
 ---
 
