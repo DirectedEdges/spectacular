@@ -148,6 +148,25 @@ export const foundations: Concern = {
         };
         fillStyles = (parsed.meta?.styles ?? []).filter((s) => s.style_type === 'FILL');
       }
+      // The REST styles endpoint answers for *published* styles only, so a
+      // file's own local fill styles reached the page as nothing at all — a
+      // workspace whose styles live in the file saw an empty section and no
+      // reason why. Publishing is not what makes a style part of a library.
+      //
+      // The file document's own style map carries every style the file holds,
+      // keyed by the same id `sampledFills` uses, so a local style joins its
+      // sampled paints exactly as a published one does. Published entries win
+      // on id, since theirs is the description a library author maintains.
+      const seen = new Set(fillStyles.map((s) => s.node_id));
+      for (const [id, meta] of Object.entries(sample?.styleMap ?? {})) {
+        if (meta?.styleType !== 'FILL' || meta.remote || seen.has(id)) continue;
+        fillStyles.push({
+          node_id: id,
+          name: meta.name,
+          style_type: 'FILL',
+          ...(meta.description ? { description: meta.description } : {}),
+        });
+      }
       if (!variablesEntry && fillStyles.length === 0) continue;
       colorSources.push({
         alias: source.alias,
