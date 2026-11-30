@@ -804,7 +804,15 @@
             "$ref": "#/definitions/ColorObject"
           },
           {
-            "$ref": "#/definitions/TokenReference"
+            "allOf": [
+              { "$ref": "#/definitions/TokenReference" },
+              {
+                "not": {
+                  "properties": { "$type": { "const": "colorStack" } },
+                  "required": ["$type"]
+                }
+              }
+            ]
           },
           {
             "$ref": "#/definitions/GradientValue"
@@ -1756,7 +1764,7 @@
           "examples": ["Color/On surface variant", "Background blur/Regular", "Layout Width/Margin/Compact: L"]
         },
         "$type": {
-          "description": "DTCG token type (Format Module §9). 'effects' is a Specs extension for EffectsGroup references (multi-shadow + blur composite) with no DTCG equivalent. 'image' is a Specs extension for fill-style references whose styled paint is an image (ADR-063), likewise without a DTCG equivalent.",
+          "description": "DTCG token type (Format Module §9). 'effects' is a Specs extension for EffectsGroup references (multi-shadow + blur composite) with no DTCG equivalent. 'image' is a Specs extension for fill-style references whose styled paint is an image (ADR-063), likewise without a DTCG equivalent. 'colorStack' is a Specs extension for fill- and stroke-style references holding two or more paints.",
           "oneOf": [
             {
               "const": "color",
@@ -1799,6 +1807,11 @@
               "const": "image",
               "title": "Image (Specs extension)",
               "description": "Resolves to a fill style whose paint is an image, which DTCG has no type for."
+            },
+            {
+              "const": "colorStack",
+              "title": "Color stack (Specs extension)",
+              "description": "Resolves to a fill or stroke style holding two or more paints, which DTCG has no type for. A style holding one keeps `color` or `gradient`."
             }
           ]
         },

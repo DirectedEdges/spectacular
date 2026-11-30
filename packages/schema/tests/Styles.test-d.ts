@@ -98,6 +98,22 @@ const _csStackMixed: ColorStack = [
 // @ts-expect-error: a stack never nests — an item cannot itself be a stack
 const _csStackNested: ColorStack = [['#000000FF', '#FFFFFFFF'], '#FF0000FF'];
 
+// A reference to a fill or stroke style holding two or more paints. The style's
+// own paints live in the fetched styles data, so the spec carries the reference
+// and nothing else.
+const csStackToken: ColorStyle = {
+  $token: 'Overlay/Scrim on surface',
+  $type: 'colorStack',
+} satisfies TokenReference;
+
+// A stack-valued token is a whole value, never an item. TypeScript admits it
+// here because every TokenReference satisfies the item arm; the schema is what
+// rejects it, which `ColorStack.items` states with a `not` on `$type`.
+const _csStackTokenAsItem: ColorStack = [
+  { $token: 'Overlay/Scrim on surface', $type: 'colorStack' },
+  '#000000FF',
+];
+
 // @ts-expect-error: null is not an item — an empty surface is the scalar null
 const _csStackNullItem: ColorStack = ['#000000FF', null];
 

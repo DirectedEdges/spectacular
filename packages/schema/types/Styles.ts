@@ -172,6 +172,8 @@ export interface TokenReference {
    * shadow, gradient, typography. "effects" is a Specs extension for EffectsGroup references
    * (multi-shadow + blur composite) with no DTCG equivalent. "image" is a Specs extension for
    * fill-style references whose styled paint is an image (ADR-063), likewise without a DTCG equivalent.
+   * "colorStack" is a Specs extension for fill- and stroke-style references holding two or more
+   * paints; the style's own paints live in the fetched styles data, not in the spec.
    */
   $type:
     | 'color'
@@ -183,7 +185,8 @@ export interface TokenReference {
     | 'gradient'
     | 'typography'
     | 'effects'
-    | 'image';
+    | 'image'
+    | 'colorStack';
   /** Tool-specific metadata per DTCG §5.2.3 (reverse domain name notation). Optional; not required for platform code generation. */
   $extensions?: {
     'com.figma'?: {

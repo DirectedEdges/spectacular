@@ -13,7 +13,9 @@ The dot-separated path to the token, e.g. `"DS Color.Text.Primary"` or `"DS.Spac
 
 ### `$type`
 
-One of: `color`, `dimension`, `string`, `number`, `boolean`, `shadow`, `gradient`, `typography`, `effects`.
+One of: `color`, `dimension`, `string`, `number`, `boolean`, `shadow`, `gradient`, `typography`, `effects`, `image`, `colorStack`.
+
+The last three are Specs extensions for shapes DTCG has no type for: a group of effects, a fill style whose paint is an image, and a fill or stroke style holding two or more paints. A style holding one paint keeps `color` or `gradient`.
 
 ### `$extensions`
 
@@ -87,6 +89,22 @@ effects:
       id: S:def456
       name: Elevation/Card
 ```
+
+### Color stack (multi-paint fill or stroke style)
+
+A fill or stroke style holding two or more paints produces a color stack token. The style's paints live in the fetched styles data; the spec carries the reference:
+
+```yaml
+backgroundColor:
+  $token: Overlay.Scrim on surface
+  $type: colorStack
+  $extensions:
+    com.figma:
+      id: S:ghi789
+      name: Overlay/Scrim on surface
+```
+
+A style holding one paint produces a `color` or `gradient` token instead, unchanged.
 
 ### Boolean
 

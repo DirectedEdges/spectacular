@@ -3,7 +3,7 @@
 **Branch**: `feat/color-stacks`
 **Created**: 2026-11-30
 **Status**: DRAFT
-**Summary**: A `ColorStack` arm carries two or more colors or gradients on any paint property, the bottom one first.
+**Summary**: A `ColorStack` arm and a `colorStack` token type carry two or more colors or gradients on any paint property, the bottom one first.
 **Deciders**: Nathan Curtis (author)
 **Supersedes**: *(none)*
 
@@ -23,12 +23,14 @@ The change is confined to widening `ColorStyle`. The type is already the shared 
 
 In scope for a stack item: a **solid color** and a **gradient** — the two forms `ColorStyle` already carries — plus a `TokenReference` to either.
 
+Also in scope: a **token reference to a fill or stroke style holding two or more paints**. The reference is how a layer painted by a style has always been captured; what is new is a `$type` that says what it resolves to (Decision 8).
+
 Out of scope, by decision:
 
 - **Images.** An image fill stays a single `backgroundImage` value (ADR-063). Layering an image with a color is an extremely rare authoring case, has limited relevance across the code platforms, and would be costly to support: it would mean renaming `ColorStyle`, removing `backgroundImage`, and a MAJOR change to every consumer, for a case designers barely reach for. ADR-063's separate-key decision and its "no color-semantics pollution" driver stand.
 - **Per-paint opacity, and paints hidden in the design file.** Decision 4.
 - **Blend modes.** A paint carrying a blend mode other than normal is recorded as a plain paint. Nothing here adds a representation for one.
-- **A token reference to a multi-paint Figma fill style.** A fill style holding several paints is referenced today as a single-paint token, and it still is. Whether such a style earns a stack-valued token type is a separate question about the token surface, not about `ColorStyle`, and nothing in this ADR depends on the answer.
+- **A style's own paints inside the component spec.** A layer painted by a style carries the reference, never a copy of what the style holds. Recording the style's paints is the fetched styles data's job, and the foundations that read it.
 - **Per-character text fills and per-region vector fills.** A text node whose characters carry different fills, or a vector network with per-region fills, remains unrepresented.
 
 ---
@@ -56,6 +58,7 @@ Out of scope, by decision:
 - [Decision 5: Naming the stack type](#decision-5-naming-the-stack-type)
 - [Decision 6: Which properties accept a stack](#decision-6-which-properties-accept-a-stack)
 - [Decision 7: Shadow and gradient-stop colors](#decision-7-shadow-and-gradient-stop-colors)
+- [Decision 8: A reference to a stacked fill or stroke style](#decision-8-a-reference-to-a-stacked-fill-or-stroke-style)
 
 ---
 
@@ -256,6 +259,45 @@ Neither type changes, and neither gains the stack arm. Layering for both already
 
 ---
 
+### Decision 8: A reference to a stacked fill or stroke style
+
+A Figma fill or stroke style can itself hold two or more paints. A layer painted by one carries a `TokenReference` — that is how every applied style has always been captured, and it does not change. The style's own paints live in the fetched styles data, not in the component spec, so nothing about the layer is lost by referencing rather than copying.
+
+What the spec cannot currently say is **what the reference resolves to**. `$type` is a closed set, and a style holding a solid color plus a gradient is neither a `color` nor a `gradient`.
+
+#### Option A: A `colorStack` token type *(Selected)*
+
+`TokenReference.$type` gains `'colorStack'`. A style holding one paint keeps the `$type` it carries today, so every reference a consumer reads now is unaffected; only a style holding two or more takes the new value.
+
+```yaml
+# A layer painted by a two-paint fill style
+backgroundColor:
+  $token: Overlay/Scrim on surface
+  $type: colorStack
+```
+
+What the type names is the grammar `ColorStack` already carries: an ordered list of solid colors, gradients, or token aliases to either, the bottom value first.
+
+**Pros**:
+- `$type` exists to say what a reference resolves to, and this is the one case where it could not. A consumer that must build a layer list knows to look for one.
+- It follows the precedent the set already holds: `effects` names a multi-shadow composite and `image` names a fill style whose paint is an image, both Specs extensions for shapes DTCG has no type for.
+- The style keeps its identity. A change to the style reaches every spec that references it, and a round trip restores the binding rather than a copy of its paints.
+- A one-paint style is untouched, so no consumer expecting `color` or `gradient` to resolve to a single paint changes.
+
+**Cons / Trade-offs**:
+- The paint count is known only after resolving the token, so a consumer cannot tell a stack from a single paint by reading the reference alone — it can only tell that it is one.
+- `colorStack` is camelCase where every other member is a single lowercase word. No single lowercase word names it: `stack` alone does not say what is stacked.
+
+#### Option B: Reuse `$type: color` *(Rejected)*
+
+**Rejected because**: `color` would resolve to something that is not a color, which is the one guarantee the field exists to give. Every consumer would have to resolve a reference before it could know the shape, including the ones that only ever wanted a solid color.
+
+#### Option C: Inline the style's paints into the spec *(Rejected)*
+
+**Rejected because**: the spec would carry a copy of what the style holds, so the link to the style is lost — a change to the style would reach no spec, and a round trip could not restore the binding. It also contradicts how every other applied style is captured, for the one style kind that happens to hold more than one value.
+
+---
+
 ## Decision
 
 ### Type changes (`types/`)
@@ -264,6 +306,7 @@ Neither type changes, and neither gains the stack arm. Layering for both already
 |------|--------|------|
 | `Styles.ts` | Added `ColorStack` — `(ColorString \| ColorObject \| TokenReference \| GradientValue)[]`, two or more items, bottom value first | MINOR |
 | `Styles.ts` | `ColorStyle` gains the `ColorStack` arm | MINOR |
+| `Styles.ts` | `TokenReference.$type` gains `'colorStack'` (Decision 8) | MINOR |
 | `Styles.ts` | None to `Styles` itself — the four properties keep their declarations and pick up the widened type | — |
 | `Gradient.ts` | `GradientStop.color` is unchanged (Decision 7); its comment names the stack among the arms it excludes | PATCH |
 | `Effects.ts` | `Shadow.color` is unchanged (Decision 7); its comment names the stack among the arms it excludes | PATCH |
@@ -287,6 +330,8 @@ ColorStyle: ColorString | ColorObject | TokenReference | GradientValue | ColorSt
 |------|--------|------|
 | `styles.schema.json` | Added `#/definitions/ColorStack` — `array`, `minItems: 2`, `items` as `oneOf` of `ColorString`, `ColorObject`, `TokenReference`, `GradientValue` | MINOR |
 | `styles.schema.json` | `#/definitions/ColorStyleValue` gains a `ColorStack` branch in its `oneOf`, and its description names the stacked form | MINOR |
+| `styles.schema.json` | `TokenReference.$type` gains a `'colorStack'` `const` branch with a title and description (ADR-114, DSPEC-48/49) | MINOR |
+| `styles.schema.json` | `ColorStack.items`' token arm excludes `$type: 'colorStack'`, so a stack never nests | MINOR |
 | `styles.schema.json` | `Styles.backgroundColor`, `fillColor`, `textColor`, `strokes` — unchanged; they `$ref` `ColorStyleValue` and keep `default: null` | — |
 | `styles.schema.json` | `TextContentStyles.textColor`, `GlyphContentStyles.fillColor` — unchanged; same `$ref` | — |
 | `styles.schema.json` | `GradientStop.color` and `Shadow.color` descriptions note that the stack arm is excluded alongside the gradient and null arms | PATCH |
@@ -328,7 +373,9 @@ variants:
 - **A variant replaces the whole value.** Nothing changes, and nothing needs to: a style value is replaced wholesale by a variant, as gradients, `effects` and `typography` already are. A variant may swap a stack for a single color, change the number of values, or clear the value with `null`. Merging a stack item-by-item by position is not introduced — no other style value merges that way, and a variant with fewer values would leave the base's extra values behind.
 - **Defaults are unchanged.** All four properties keep `default: null` (ADR-113, DSPEC-44), and `null` keeps its present meaning: no paint, including as a variant's way to clear an inherited one.
 - **Color notation is per item.** DSPEC-39 — when `settings.spec.color` is not `OBJECT`, every color-bearing value in the document is a string in that notation — applies to each item of a stack independently. Stacking raises no new notation question.
-- **A stack never nests.** `ColorStack`'s items are the four single forms, so the array arm is not among them. The schema states it structurally; no specification row is needed.
+- **A stack never nests**, in either of the two ways it could. The array arm is not among `ColorStack`'s items, and the items' token arm excludes `$type: 'colorStack'` with a `not` — a stack-valued token is a whole value, never one item inside another stack. Both are structural, so no specification row is needed. The second guard is schema-only: TypeScript cannot express "a `TokenReference` whose `$type` is not this one" without a conditional type the contract does not otherwise use.
+- **A `colorStack` token caches no raw value.** `$extensions['com.figma'].rawValue` holds what a *variable* resolved to at extraction. A `colorStack` reference is a fill- or stroke-style reference, which a render applies by style id rather than by variable, so there is nothing for it to cache and nothing to degrade to — exactly as for an `image` token (ADR-063).
+- **`colorStack`, not `color_stack` or `colorstack`.** The set's two existing Specs extensions are single lowercase words (`effects`, `image`) because single words were available. This concept has no single word, and the member is named for the type it resolves to, so the type's spelling carries over.
 - **Ordering is the one rule the schema cannot express, so it needs a specification row.** JSON Schema can state that `ColorStack` is an array of two or more color values; it cannot state which end is on top. That is what §1.5 of `SPECIFICATION.md` makes the test for a `DSPEC` row.
 
 ---
@@ -364,7 +411,7 @@ Per-package implementation analysis: `specs-local-workspace/adr/130/plan.md` (ma
 
 **Target version**: `0.42.0` — the version of the active `release/next` branch this ADR merges into.
 
-**Change class**: `MINOR` — one additive exported type (`ColorStack`) and one additive arm on an existing value union. No type is renamed or removed, no property is added or removed, no field changes presence, and every document that validates today still validates (constitution III, versioning policy).
+**Change class**: `MINOR` — one additive exported type (`ColorStack`), one additive arm on an existing value union, and one additive member on the `$type` set. No type is renamed or removed, no property is added or removed, no field changes presence, and every document that validates today still validates (constitution III, versioning policy).
 
 ---
 
@@ -374,6 +421,8 @@ Per-package implementation analysis: `specs-local-workspace/adr/130/plan.md` (ma
 - A layer's paints beyond the topmost one survive capture, so a spec records every paint the design carries rather than only the one in front.
 - A single color is written exactly as it is today, so no existing spec changes and no consumer handling one color changes behavior.
 - A consumer that enumerates `ColorStyle`'s forms gains one case — the array — and a consumer that ignores the arm keeps working on every spec without a stack.
+- A layer painted by a fill or stroke style holding two or more paints says so: its reference carries `$type: colorStack` instead of claiming to resolve to a single color or gradient. A consumer that resolves tokens gains one more type to resolve; one that does not is unaffected.
+- A consumer enumerating `$type` gains a member, and a consumer switching on it exhaustively needs a branch for it.
 - An image fill stays its own property, so a layer carrying both an image and a color still splits across two keys with no order between them. That loss is unchanged by this ADR, and the Figma write side continues to decide the order by appending.
 - A paint hidden in the design file, a paint opacity distinct from color alpha, and a non-normal blend mode remain unrepresentable, and a round trip does not preserve them.
 - A stack of opaque solid colors is degenerate on every target — the top value hides the rest — so which stacks render meaningfully stays an authoring judgment rather than a schema constraint.
