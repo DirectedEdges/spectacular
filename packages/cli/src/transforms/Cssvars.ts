@@ -26,6 +26,7 @@ import { reportNameWarnings } from './css/values/nameWarnings.js';
 import { recordExternalWrite } from './externalWrites.js';
 import { loadFoundations, type FoundationsData } from '../utilities/loadFoundations.js';
 import { SectionedFile } from '../utilities/sectionedFile.js';
+import { collectStyleDefinitions } from '../utilities/styleDefinitions.js';
 
 type Json = Record<string, any>;
 
@@ -358,29 +359,11 @@ ${modeBlocks.join('\n\n')}
 // style (node.styles.text/effect/fill → node.style/effects/fills).
 // ---------------------------------------------------------------------------
 
-interface StyleDefs {
-  text: Map<string, Json>;
-  effect: Map<string, Json[]>;
-  fill: Map<string, Json[]>;
-}
-
-function collectStyleDefs(fileJsons: Json[]): StyleDefs {
-  const defs: StyleDefs = { text: new Map(), effect: new Map(), fill: new Map() };
-  const walk = (node: Json | undefined): void => {
-    if (!node) return;
-    const styles = node.styles ?? {};
-    if (styles.text && node.style && !defs.text.has(styles.text)) defs.text.set(styles.text, node.style);
-    if (styles.effect && Array.isArray(node.effects) && node.effects.length && !defs.effect.has(styles.effect)) {
-      defs.effect.set(styles.effect, node.effects);
-    }
-    if (styles.fill && Array.isArray(node.fills) && node.fills.length && !defs.fill.has(styles.fill)) {
-      defs.fill.set(styles.fill, node.fills);
-    }
-    (node.children ?? []).forEach(walk);
-  };
-  for (const fj of fileJsons) walk(fj.document);
-  return defs;
-}
+// The walk moved to `utilities/styleDefinitions`, where the Storybook Color
+// page and the foundations analysis read it too. A style's value lives on the
+// nodes that use it, so every consumer that wants one has to sample a usage —
+// and three of them had grown their own copy of this.
+const collectStyleDefs = collectStyleDefinitions;
 
 // ---------------------------------------------------------------------------
 // Value rendering
