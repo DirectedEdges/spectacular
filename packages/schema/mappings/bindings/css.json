@@ -55,7 +55,7 @@
           "fills"
         ],
         "declarations": null,
-        "notes": "Emits `background`. A gradient resolves to a CSS gradient function; a `null` becomes `transparent`. Loss: a gradient stop whose position is not a number silently becomes 0, and a gradient with fewer than two resolvable stops is dropped entirely rather than degraded.",
+        "notes": "Emits `background`. A gradient resolves to a CSS gradient function; a `null` becomes `transparent`. Loss: a gradient stop whose position is not a number silently becomes 0, and a gradient with fewer than two resolvable stops is dropped entirely rather than degraded. A stacked value is not yet emitted: the colour resolver returns nothing for a list, so no `background` is declared. CSS puts the topmost layer first, so the list reverses when it is (DSPEC-83).",
         "onAbsent": "platformInitial",
         "onAbsentVerified": false,
         "basis": "implementation",
@@ -76,7 +76,7 @@
           "fills"
         ],
         "declarations": null,
-        "notes": "The CSS property depends on the element type: a glyph or vector takes `background-color`, an untyped legacy element takes `fill`, anything else takes `background`. Loss: a gradient fill on an untyped element is skipped entirely, because an inline SVG paint has no gradient equivalent.",
+        "notes": "The CSS property depends on the element type: a glyph or vector takes `background-color`, an untyped legacy element takes `fill`, anything else takes `background`. Loss: a gradient fill on an untyped element is skipped entirely, because an inline SVG paint has no gradient equivalent. A stacked value is not yet emitted, as for `backgroundColor` (DSPEC-83).",
         "onAbsent": "platformInitial",
         "onAbsentVerified": false,
         "basis": "implementation"
@@ -87,7 +87,7 @@
           "fills"
         ],
         "declarations": null,
-        "notes": "Emits `color`. A gradient becomes a four-declaration bundle — background, both background-clip prefixes, and a transparent colour — which is the standard way to paint text with a gradient.",
+        "notes": "Emits `color`. A gradient becomes a four-declaration bundle — background, both background-clip prefixes, and a transparent colour — which is the standard way to paint text with a gradient. A stacked value is not yet emitted, as for `backgroundColor` (DSPEC-83).",
         "onAbsent": "platformInitial",
         "onAbsentVerified": false,
         "basis": "implementation"
@@ -320,7 +320,7 @@
           "options"
         ],
         "declarations": null,
-        "notes": null,
+        "notes": "A stacked value is not yet emitted, and the omission costs more here than elsewhere: a stack is neither null nor a gradient, so it reaches the solid branch, resolves to nothing, and the border, outline and border-image resets are all skipped — leaving a variant painting whatever the default layer drew. Only the topmost item is renderable on one element (DSPEC-83).",
         "rule": "strokeRendering",
         "onAbsent": "platformInitial",
         "onAbsentVerified": false,

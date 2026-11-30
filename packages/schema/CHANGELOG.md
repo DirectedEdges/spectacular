@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A paint property carries a stack of two or more colors or gradients**: `backgroundColor`, `fillColor`, `textColor`, `strokes` and the two `contentStyles` paints take a `ColorStack`, bottom value first, and a single value keeps the scalar form (ADR-130)
+- DSPEC-82 and DSPEC-83 — a producer writes a stack bottom value first and uses the scalar form for one value; a consumer composites in list order, reversing where the platform paints the topmost layer first (ADR-130)
+
 ### Changed
 
 ### Removed

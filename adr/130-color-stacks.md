@@ -3,7 +3,7 @@
 **Branch**: `130-color-stacks`
 **Created**: 2026-11-30
 **Status**: DRAFT
-**Summary**: *(written at implementation — see `/specs.adr.implement`)*
+**Summary**: A `ColorStack` arm carries two or more colors or gradients on any paint property, the bottom one first.
 **Deciders**: Nathan Curtis (author)
 **Supersedes**: *(none)*
 
@@ -265,8 +265,8 @@ Neither type changes, and neither gains the stack arm. Layering for both already
 | `Styles.ts` | Added `ColorStack` — `(ColorString \| ColorObject \| TokenReference \| GradientValue)[]`, two or more items, bottom value first | MINOR |
 | `Styles.ts` | `ColorStyle` gains the `ColorStack` arm | MINOR |
 | `Styles.ts` | None to `Styles` itself — the four properties keep their declarations and pick up the widened type | — |
-| `Gradient.ts` | None — `GradientStop.color` stays a solid color (Decision 7) | — |
-| `Effects.ts` | None — `Shadow.color` stays a solid color (Decision 7) | — |
+| `Gradient.ts` | `GradientStop.color` is unchanged (Decision 7); its comment names the stack among the arms it excludes | PATCH |
+| `Effects.ts` | `Shadow.color` is unchanged (Decision 7); its comment names the stack among the arms it excludes | PATCH |
 | `Image.ts` | None — an image fill is out of scope | — |
 | `index.ts` | Exports `ColorStack` | MINOR |
 
@@ -293,7 +293,7 @@ ColorStyle: ColorString | ColorObject | TokenReference | GradientValue | ColorSt
 | `component.schema.json`, `component-concern.schema.json`, `composition-concern.schema.json` | None — the element and variant `styles` blocks reach `ColorStyleValue` by `$ref` | — |
 | `mappings/bindings/figma.json` | The four color rows state their handling of the stacked form; the single-paint write becomes a list write (DSPEC-41/42) | MINOR |
 | `mappings/bindings/css.json` | The four color rows state their handling of the stacked form and the list reversal for `background` (DSPEC-41/42) | MINOR |
-| `SPECIFICATION.md` | One new `DSPEC` row: a `ColorStack` lists the bottom value first | MINOR |
+| `SPECIFICATION.md` | Two new `DSPEC` rows: a producer writes a `ColorStack` bottom value first and uses the scalar form for one value; a consumer composites in list order, reversing where the platform paints the topmost layer first | MINOR |
 
 **Example — what a spec carries**:
 

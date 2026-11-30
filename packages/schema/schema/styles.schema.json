@@ -516,7 +516,7 @@
           "description": "Stop position along the gradient vector, normalised 0–1"
         },
         "color": {
-          "description": "Stop color. A gradient stop cannot itself hold a gradient, so this is ColorStyleValue without the gradient and null arms.",
+          "description": "Stop color. A gradient stop holds one solid colour, so this is ColorStyleValue without the gradient, stack and null arms.",
           "oneOf": [
             {
               "$ref": "#/definitions/ColorString"
@@ -776,9 +776,45 @@
         "oklab(0.7 0.1 0.1 / 1)"
       ]
     },
+    "ColorStack": {
+      "type": "array",
+      "minItems": 2,
+      "title": "Two or more colour values painted over each other, the bottom one first — as in `[{ \"$token\": \"Color/Surface\", \"$type\": \"color\" }, { \"type\": \"LINEAR\", \"angle\": 180, \"stops\": [ … ] }]`, a scrim gradient over a surface colour.",
+      "description": "An ordered list of the colour values painted on one surface, index 0 furthest back. A single value takes the scalar form instead, which is why two is the minimum. An item takes the same forms a scalar does apart from the stack, so a stack never nests.",
+      "examples": [
+        [
+          { "$token": "Color/Surface", "$type": "color" },
+          {
+            "type": "LINEAR",
+            "angle": 180,
+            "stops": [
+              { "position": 0, "color": "#00000000" },
+              { "position": 1, "color": "#000000B3" }
+            ]
+          }
+        ],
+        ["#1B1B1BFF", "#FFFFFF33"]
+      ],
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/definitions/ColorString"
+          },
+          {
+            "$ref": "#/definitions/ColorObject"
+          },
+          {
+            "$ref": "#/definitions/TokenReference"
+          },
+          {
+            "$ref": "#/definitions/GradientValue"
+          }
+        ]
+      }
+    },
     "ColorStyleValue": {
       "examples": ["#FF6600FF"],
-      "description": "Color style value. Covers formatted color string, inline resolved color object, token reference, inline gradient, or null.",
+      "description": "Color style value. Covers formatted color string, inline resolved color object, token reference, inline gradient, a stack of two or more of those, or null.",
       "oneOf": [
         {
           "$ref": "#/definitions/ColorString"
@@ -791,6 +827,9 @@
         },
         {
           "$ref": "#/definitions/GradientValue"
+        },
+        {
+          "$ref": "#/definitions/ColorStack"
         },
         {
           "type": "null"
@@ -1500,7 +1539,7 @@
               "$ref": "#/definitions/TokenReference"
             }
           ],
-          "description": "Shadow color. A shadow cannot hold a gradient, so this is ColorStyleValue without the gradient and null arms."
+          "description": "Shadow color. A shadow holds one solid colour, so this is ColorStyleValue without the gradient, stack and null arms."
         }
       },
       "required": [
