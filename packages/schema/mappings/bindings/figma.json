@@ -99,7 +99,7 @@
           "slot",
           "rectangle"
         ],
-        "notes": "Reads Figma's `fills`; the name diverges because a spec names the role the colour plays, not the Figma property it came from (ADR-009). Resolves in four steps — gradient, resolved style, bound variable, cached raw value — and writes a single solid paint. A token with neither a resolvable variable nor a cached raw value is skipped with a warning, which is the degradation DSPEC-43 permits. Loss: `colorSpace` is never read, so components are taken as sRGB regardless; a `none` component becomes 0; components beyond the third are dropped. Never applied to a text node. A stacked value is not yet handled in either direction: capture keeps only the topmost visible paint, and the render resolver returns nothing for a list, so the fill is dropped without a warning (DSPEC-82, DSPEC-83).",
+        "notes": "Reads Figma's `fills`; the name diverges because a spec names the role the colour plays, not the Figma property it came from (ADR-009). Resolves in four steps — gradient, resolved style, bound variable, cached raw value — and writes a single solid paint. A token with neither a resolvable variable nor a cached raw value is skipped with a warning, which is the degradation DSPEC-43 permits. Loss: `colorSpace` is never read, so components are taken as sRGB regardless; a `none` component becomes 0; components beyond the third are dropped. Never applied to a text node.",
         "onAbsent": "unverified",
         "basis": "implementation",
         "needsDecision": "colorSpace"
@@ -128,7 +128,7 @@
           "line",
           "glyph"
         ],
-        "notes": "Reads Figma's `fills`; the name diverges because a spec names the role the colour plays (ADR-013). A gradient takes its own path; otherwise the same four-step paint resolution. On an instance the target is the first fillable descendant, found by walking the subtree. Loss: the colour-space issue above, and an instance with no fillable descendant drops the value silently. A stacked value is not yet handled in either direction, as for `backgroundColor` (DSPEC-82, DSPEC-83).",
+        "notes": "Reads Figma's `fills`; the name diverges because a spec names the role the colour plays (ADR-013). A gradient takes its own path; otherwise the same four-step paint resolution. On an instance the target is the first fillable descendant, found by walking the subtree. Loss: the colour-space issue above, and an instance with no fillable descendant drops the value silently.",
         "onAbsent": "unverified",
         "basis": "implementation",
         "needsDecision": "colorSpace"
@@ -139,7 +139,7 @@
         "elements": [
           "text"
         ],
-        "notes": "Reads Figma's `fills`; the name diverges because a spec names the role the colour plays (ADR-009). Text nodes only, using the same four-step paint resolution. Loss: the colour-space issue above. A stacked value is not yet handled in either direction, as for `backgroundColor` (DSPEC-82, DSPEC-83).",
+        "notes": "Reads Figma's `fills`; the name diverges because a spec names the role the colour plays (ADR-009). Text nodes only, using the same four-step paint resolution. Loss: the colour-space issue above.",
         "onAbsent": "unverified",
         "basis": "implementation",
         "needsDecision": "colorSpace"
@@ -519,7 +519,7 @@
           "rectangle",
           "line"
         ],
-        "notes": "The same four-step paint resolution, written to the node's strokes. Loss: the colour-space issue above. Never applied to a text node, and absent from an instance's key list. A stacked value is not yet handled in either direction, as for `backgroundColor` (DSPEC-82, DSPEC-83).",
+        "notes": "The same four-step paint resolution, written to the node's strokes. Loss: the colour-space issue above. Never applied to a text node, and absent from an instance's key list.",
         "onAbsent": "unverified",
         "basis": "implementation",
         "needsDecision": "colorSpace"

@@ -371,7 +371,7 @@ Per-package implementation analysis: `specs-local-workspace/adr/130/plan.md` (ma
 ## Consequences
 
 - A spec can state that a surface is painted by more than one color or gradient, and in what order — a layered fill or stroke the contract previously had no way to carry.
-- Paints beyond the first stop being discarded silently. Today they are dropped with nothing in the spec recording that they existed; now the spec carries them.
+- A layer's paints beyond the topmost one survive capture, so a spec records every paint the design carries rather than only the one in front.
 - A single color is written exactly as it is today, so no existing spec changes and no consumer handling one color changes behavior.
 - A consumer that enumerates `ColorStyle`'s forms gains one case — the array — and a consumer that ignores the arm keeps working on every spec without a stack.
 - An image fill stays its own property, so a layer carrying both an image and a color still splits across two keys with no order between them. That loss is unchanged by this ADR, and the Figma write side continues to decide the order by appending.
