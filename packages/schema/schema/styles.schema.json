@@ -780,7 +780,7 @@
       "type": "array",
       "minItems": 2,
       "title": "Two or more colour values painted over each other, the bottom one first — as in `[{ \"$token\": \"Color/Surface\", \"$type\": \"color\" }, { \"type\": \"LINEAR\", \"angle\": 180, \"stops\": [ … ] }]`, a scrim gradient over a surface colour.",
-      "description": "An ordered list of the colour values painted on one surface, index 0 furthest back. A single value takes the scalar form instead, which is why two is the minimum. An item takes the same forms a scalar does apart from the stack, so a stack never nests.",
+      "description": "An ordered list of the colour values painted on one surface, the bottom one at index 0. A stack never nests.",
       "examples": [
         [
           { "$token": "Color/Surface", "$type": "color" },
