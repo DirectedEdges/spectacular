@@ -131,12 +131,15 @@ export const buildStyleTree = ({ defs, handWritten }) => {
   };
 
   /**
-   * A shared type earns a page whether it is an object or a union.
-   * `GradientValue` and `PositionOffset` are `oneOf` with no direct
+   * A shared type earns a page whether it is an object, a union, or a list of
+   * either. `GradientValue` and `PositionOffset` are `oneOf` with no direct
    * properties, and requiring `properties` left both unpaged while four style
-   * pages still linked to them.
+   * pages still linked to them. `ColorStack` is an array whose union sits under
+   * `items`, so a top-level-only test left the one type a reader most needs to
+   * look up — what may go in a stack — with nowhere to look it up.
    */
-  const isDocumentable = (t) => Boolean(defs[t] && (defs[t].properties || defs[t].oneOf || defs[t].anyOf));
+  const hasShape = (n) => Boolean(n && (n.properties || n.oneOf || n.anyOf || (n.items && hasShape(n.items))));
+  const isDocumentable = (t) => hasShape(defs[t]);
 
   /**
    * A node's children are its properties, or — for a union whose branches are
