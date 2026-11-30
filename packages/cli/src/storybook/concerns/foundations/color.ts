@@ -62,7 +62,7 @@ export interface ColorsJson {
       modes: string[];
       groups: Array<{ name: string; swatches: SwatchJson[] }>;
     }>;
-    styles: Array<{ name: string; value: string | null; description: string; unresolved: string | null }>;
+    styles: Array<{ name: string; value: string | null; description: string; unresolved: string | null; cssProperty: string | null }>;
   }>;
 }
 
@@ -226,7 +226,20 @@ export function buildColorData(sources: ColorSourceInput[], options?: ColorOptio
 
     const styles = src.fillStyles.map((s) => {
       const r = fillValue(src.sampledFills[s.node_id]);
-      return { name: s.name, value: r.value, description: s.description ?? '', unresolved: r.unresolved };
+      // The stylesheet's property for this style, where it declares one. The
+      // cssvars writer names it from the style's own name, so the candidate is
+      // derivable — and it carries every paint, including the gradients this
+      // page does not render itself. A swatch bound to it is also theme-aware,
+      // which a published-time string can never be.
+      const candidate = `--${kebabizePath(s.name)}`;
+      const cssProperty = options?.declaredProperties?.has(candidate) ? candidate : null;
+      return {
+        name: s.name,
+        value: r.value,
+        description: s.description ?? '',
+        unresolved: cssProperty ? null : r.unresolved,
+        cssProperty,
+      };
     });
 
     if (collectionsOut.length > 0 || styles.length > 0) {
