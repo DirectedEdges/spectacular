@@ -108,14 +108,28 @@ function resolve(
 function fillValue(fills: unknown[] | undefined): { value: string | null; unresolved: string | null } {
   if (!fills || fills.length === 0) return { value: null, unresolved: 'no node in the file uses this style' };
   const visible = (fills as Array<Record<string, unknown>>).filter((f) => f.visible !== false);
-  const solid = visible.find((f) => f.type === 'SOLID' && f.color);
-  if (!solid) {
+  const solids = visible.filter((f) => f.type === 'SOLID' && f.color);
+  if (solids.length === 0 || solids.length !== visible.length) {
     const kinds = [...new Set(visible.map((f) => String(f.type ?? 'unknown').toLowerCase()))];
     return { value: null, unresolved: `not a solid fill (${kinds.join(', ') || 'no visible fills'})` };
   }
-  const c = solid.color as Rgba;
-  const opacity = typeof solid.opacity === 'number' ? solid.opacity : 1;
-  return { value: hex({ r: c.r, g: c.g, b: c.b, a: (c.a ?? 1) * opacity }), unresolved: null };
+  const colors = solids.map((f) => {
+    const c = f.color as Rgba;
+    const opacity = typeof f.opacity === 'number' ? f.opacity : 1;
+    return hex({ r: c.r, g: c.g, b: c.b, a: (c.a ?? 1) * opacity });
+  });
+  if (colors.length === 1) return { value: colors[0], unresolved: null };
+  // A style holding several paints is a stack, and showing one of them reports
+  // a colour the style does not paint. Reversed because CSS lists the top
+  // layer first (DSPEC-83); each solid is a degenerate gradient because a
+  // background layer is an image and a bare colour is not one.
+  //
+  // Solids only. A gradient paint needs the handle-to-angle conversion the
+  // cssvars writer owns, and a second copy of that maths is how the published
+  // mapping drifted from the transform before. A style mixing kinds still
+  // reports unresolved, and binds to its custom property where one exists —
+  // which carries every paint.
+  return { value: colors.reverse().map((c) => `linear-gradient(${c} 0 0)`).join(', '), unresolved: null };
 }
 
 export type ColorLayout = ColorsJson['layout'];
