@@ -39,12 +39,22 @@ Runs once the ADR's Decision section is settled. The schema need not have landed
 
 1. **Setup**: Run `scripts/check-prerequisites.sh --json --paths-only` from repo root. Derive `ADR_NAME` from `BRANCH` (must match `###-short-description`; halt otherwise). Read `adr/$ADR_NAME.md` in full.
 
-2. **Extract the surface**: From the ADR's Decision section, list every new or changed type, field, schema key, and convention — these are the search terms for step 4.
+2. **Extract the surface**: From the ADR's Decision section, list every new or changed type, field, schema key, and convention — these are the search terms for step 4. A surface reaches a consumer in two ways: through code that reads or writes it, and through an artifact that *describes* it — a Storybook page, an analysis report, a grading rule, a shipped authoring rule. Search for both; the second kind never appears in a type reference.
 
 3. **Consumer roster** (the implement skill's dependency tiers; confirm against each package's `package.json` rather than assuming):
    - Tier 2 — `specs-from-figma`, `figma-from-specs`, `from-specs` (all in `specs-transforms`), and `spectacular-plugin` (compiles the first two from source)
    - Tier 2b — `react-from-specs`, `webcomponents-from-specs` (depend on `from-specs`)
    - Tier 3 — `specs-cli` (this repo)
+
+   **The CLI is more than the generate path.** Each of its secondary surfaces carries its own copy of the schema's vocabulary, so a surface left unread ships a CLI that contradicts the ADR while the generate path honors it. Resolve every row — reached, or one line saying why not:
+
+   | Surface | Where | What an ADR can reach there |
+   |---|---|---|
+   | Storybook page templates | `packages/cli/src/storybook/templates/pages/`, `src/storybook/concerns/` | A page that lists, renders or tabulates the new surface — Foundations, Components, Versions, Analysis, Visual Testing — or a concern registry entry deciding whether that page exists at all |
+   | `specs analyze` reports | `packages/cli/src/analyze/` (`Props`, `Styling`, `Keys`, `Foundations`, `Themes`, `Roles`, `Dependencies`, `Guidelines`, `Supplemental`) | An analyzer that must count, group or report the new surface, or a report column whose meaning changes under it |
+   | `specs version` reports and rules | `packages/cli/src/version/rules/` (`semver.ts` rules data, `grade.ts` engine), `src/version/report/`, `src/version/diff/` | A diff concern with no grading rule, so a breaking change grades as no bump; a report dataset that cannot describe the change |
+   | Shipped skills, rules and references | `packages/cli/src/skills/` — `rules/*.yaml`, `references/*.md`, and the `*.md` skills themselves | Authoring guidance that still teaches the old shape, or a rules entry that forbids the new one |
+   | Foundations data and caches | `packages/cli/src/utilities/loadFoundations.ts`, `src/bridge/knownFoundations.ts`, `src/cache/` | Foundations data the new surface must read, or a cache concern that has to carry a new field before render can resolve it |
 
 4. **Per-package requirements**: For each package, first settle **whether the ADR's surface reaches it at all**. A package the surface never touches gets one line saying why, and nothing more — that line is worth stating, because it tells an implementer not to open that package.
 
@@ -52,6 +62,8 @@ Runs once the ADR's Decision section is settled. The schema need not have landed
    - **Work items phrased as observable behavior** — what the package must read, emit, render, or surface, including UI affordances such as plugin panels and settings controls. Never phrased as an internal refactor.
    - **A `file:line` anchor per item**, naming the function or declaration that has to change, so the item can be started without a search.
    - **The verification method** — which test suite, round-trip, parity check or manual check proves the item is done.
+
+   For `specs-cli`, work the secondary-surface table in step 3 row by row before writing the section. A surface whose artifact is data rather than code — a rules YAML entry, a reference markdown page, a cache concern — still gets an anchor: the file plus the key or heading the item lands under.
 
    Read the code closely enough to find what the ADR could not know: a comparison that will not hold for the new value shape, a code path that loses an unrelated declaration, an adjacent capability the package never implemented that bounds what this one can mean. Those findings change the work, and they are the main reason this command reads source instead of reasoning from the ADR.
 
@@ -62,6 +74,7 @@ Runs once the ADR's Decision section is settled. The schema need not have landed
    - A framing paragraph linking the ADR and stating the total work: how many packages, how many items
    - A summary table: `Package | What has to be built | Items | Verification`
    - One `##` section per package, **opening with the work items** as a checklist with their anchors, then the verification line, then any `Requirement` lines that govern them. Current behavior appears only where it names the code an item must change. A package the surface does not reach gets one line
+   - The `specs-cli` section additionally resolves each secondary surface from step 3 — Storybook page templates, `specs analyze` reports, `specs version` reports and rules, shipped skills/rules/references, foundations data and caches — as its own `###` subsection with items, or as one line saying the surface is untouched and why
    - An adoption-order section mapping the work to the dependency tiers, naming anything that jumps the queue — a missing fixture or an unbuilt capability that blocks everything downstream goes first, out of tier order
    - A cross-cutting section for what only emerges from reading every package together: a bug shape that recurs, a convention that must have exactly one owner, a failure that surfaces in generated code rather than in any package's suite
 
@@ -75,6 +88,7 @@ Runs once the ADR's Decision section is settled. The schema need not have landed
 - The ADR stays internals-free (Constitution III); the workspace analysis is where internals live. One document per ADR, not per package.
 - **Never copy analysis content into GitHub** — not into the ADR, an issue, a PR body, or a repo file. The cited packages are published obfuscated; their internals stay in the workspace. The ADR's pointer line (step 7) is the one sanctioned mention: the path, nothing more.
 - **Say when a package needs nothing, and why in one line.** An absent row reads as an oversight; a stated "the surface never reaches this package, because …" is a finding.
+- **A described surface counts as a consumer.** A Storybook page, an analysis report, a grading rule or a shipped authoring rule that still states the old shape is a defect the ADR introduced, not documentation drift to pick up later. It gets a work item like any code path.
 - **A work item without an anchor is not a work item.** If the code that must change cannot be named, the reading is not finished.
 - If fanning out read-only subagents to cover packages in parallel, state the cost expectation before launching and report actuals.
 - Use absolute paths for all file operations.

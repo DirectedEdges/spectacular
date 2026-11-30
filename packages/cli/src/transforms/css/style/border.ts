@@ -26,6 +26,7 @@ import { dimensionValue } from '../values/dimensions.js';
 import { colorValue } from '../values/colors.js';
 import { sidesValue } from '../values/sides.js';
 import { isGradient, isGradientToken } from '../values/gradients.js';
+import { isColorStack } from '../values/stacks.js';
 import type { StyleToCSSOptions } from './options.js';
 
 /**
@@ -94,7 +95,18 @@ export function borderDecls(
       decls.push('border-color: transparent');
       if (options.resetBorderImage) decls.push('border-image: none');
     } else {
-      const v = colorValue(strokesVal, tokensFormat);
+      // CSS paints one stroke colour per element, so a stack emits its topmost
+      // item — the one the eye sees — and says what it dropped. The resets
+      // below matter more than the colour: without them a variant moving from
+      // a solid stroke to a stacked one keeps painting whatever the default
+      // layer drew, which is a wrong border rather than a missing one.
+      const topOfStack = isColorStack(strokesVal) ? strokesVal[strokesVal.length - 1] : null;
+      if (topOfStack !== null) {
+        console.warn(
+          `⚠ strokes: CSS paints one stroke colour per element — emitted the topmost of ${(strokesVal as unknown[]).length} and dropped the rest`,
+        );
+      }
+      const v = colorValue(topOfStack ?? strokesVal, tokensFormat);
       if (v) {
         if (asOutline(styles.strokeWeight)) {
           decls.push(`outline-color: ${v}`);
