@@ -47,12 +47,22 @@ const HOST_FILES: Array<{ out: string; template: string }> = [
 ];
 
 /**
- * Host files this CLI used to scaffold and no longer does. An existing scaffold
- * keeps them, and nothing imports them any more — but they are the customer's
- * files, possibly edited, so init says they are orphaned rather than deleting
- * them.
+ * Host files this CLI used to scaffold and no longer does.
+ *
+ * Nothing imports them, but Vite transforms every module under `.storybook/`
+ * whether or not anything imports it — so a retired file left in place still
+ * has to resolve its own imports, and one of them points at content publish
+ * stopped writing. Storybook exits before serving anything, naming a missing
+ * JSON rather than the orphan that asked for it.
+ *
+ * So they are moved aside rather than left: renamed out of the glob, with the
+ * content kept, because they are the customer's files and may have been
+ * edited. Deleting them is not ours to do; leaving them is not survivable.
  */
 const RETIRED_HOST_FILES = ['.storybook/ComponentDocs.tsx'];
+
+/** The suffix a retired host file takes — any extension Vite will not load. */
+const ORPHAN_SUFFIX = '.orphaned';
 
 export function init(ws: Workspace, options: InitOptions): InitResult {
   const dotStorybook = path.join(ws.storybookDir, '.storybook');
@@ -140,10 +150,31 @@ export function init(ws: Workspace, options: InitOptions): InitResult {
     port: String(resolvedPort.port),
     portSource: resolvedPort.source,
     staleInstall: staleInstall(ws, packageJson),
-    orphaned: RETIRED_HOST_FILES.filter((f) => fs.existsSync(path.join(ws.storybookDir, f))).map((f) =>
-      path.join('storybook', f),
-    ),
+    orphaned: moveRetiredHostFiles(ws),
   };
+}
+
+/**
+ * Move each retired host file out of Vite's reach, keeping its content.
+ *
+ * A target that already exists is left alone and reported: a second run must
+ * not overwrite the copy the first one set aside, which may be the only place
+ * an edit survives.
+ */
+function moveRetiredHostFiles(ws: Workspace): string[] {
+  const moved: string[] = [];
+  for (const relative of RETIRED_HOST_FILES) {
+    const from = path.join(ws.storybookDir, relative);
+    if (!fs.existsSync(from)) continue;
+    const to = `${from}${ORPHAN_SUFFIX}`;
+    if (fs.existsSync(to)) {
+      moved.push(`${path.join('storybook', relative)} — already set aside as ${path.basename(to)}, left as is`);
+      continue;
+    }
+    fs.moveSync(from, to);
+    moved.push(`${path.join('storybook', relative)} → ${path.basename(to)}`);
+  }
+  return moved;
 }
 
 /**
