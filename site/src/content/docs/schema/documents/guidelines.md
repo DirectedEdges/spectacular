@@ -32,6 +32,49 @@ As with the supplemental document, the same shape is written at three scopes, an
 | Every component | `components/guidelines.yaml` |
 | One foundation | `foundations/<concern>/guidelines.yaml` |
 
+## Example
+
+A foundation's rules, which generalise over the whole catalogue rather than naming one token:
+
+```yaml
+# foundations/color/guidelines.yaml — foundation concern keys
+meta:
+  concern: color
+  status: proposed
+  updated: 2026-11-06
+  sources:
+    - analysis/foundations.yaml
+color:
+  - statement: "Style any property from a `DE Palette/*` ramp step."
+    level: must-not
+    instead: "Style from the semantic token that aliases the ramp step."
+  - statement: "Pair an `Alert/<family>/Background` with that same family's `Element` for every text and glyph on it."
+    level: must
+  - statement: "Use `Text/Primary Inverse`, `Icon/Primary inverse` and `Line/Primary inverse` together on a dark or saturated surface."
+    level: may
+elevation:
+  - statement: "Assemble an elevation shadow inline from the four shadow tokens — the library publishes no named effect style."
+    level: must
+```
+
+And a component's, where a prohibition points at what to use instead:
+
+```yaml
+# components/badge/guidelines.yaml
+meta:
+  concern: badge
+  status: ratified
+slotComposition:
+  - statement: "Use a badge for a value that changes while on screen."
+    level: must-not
+    alternatives: [{ to: "liveRegion" }]
+accessibility:
+  - statement: "Set accessibilityLabel on a badge whose slot holds no text child."
+    level: must
+    checkedBy: automated
+    checks: [{ to: "react/src/components/Badge/a11y.test.tsx" }]
+```
+
 ## Properties
 
 | Property | Type | Required | Description |
@@ -82,49 +125,6 @@ RFC 2119 semantics.
 | `may` | A permission the system grants, and neither requires nor discourages | optional, could |
 
 The right-hand column is why the five values are worth learning: the words an author reaches for naturally — *always*, *never*, *avoid* — are not five distinct strengths but five labels for these. Recording the level means a reader never has to infer strength from how emphatically a sentence was written.
-
-## Example
-
-A foundation's rules, which generalise over the whole catalogue rather than naming one token:
-
-```yaml
-# foundations/color/guidelines.yaml — foundation concern keys
-meta:
-  concern: color
-  status: proposed
-  updated: 2026-11-06
-  sources:
-    - analysis/foundations.yaml
-color:
-  - statement: "Style any property from a `DE Palette/*` ramp step."
-    level: must-not
-    instead: "Style from the semantic token that aliases the ramp step."
-  - statement: "Pair an `Alert/<family>/Background` with that same family's `Element` for every text and glyph on it."
-    level: must
-  - statement: "Use `Text/Primary Inverse`, `Icon/Primary inverse` and `Line/Primary inverse` together on a dark or saturated surface."
-    level: may
-elevation:
-  - statement: "Assemble an elevation shadow inline from the four shadow tokens — the library publishes no named effect style."
-    level: must
-```
-
-And a component's, where a prohibition points at what to use instead:
-
-```yaml
-# components/badge/guidelines.yaml
-meta:
-  concern: badge
-  status: ratified
-slotComposition:
-  - statement: "Use a badge for a value that changes while on screen."
-    level: must-not
-    alternatives: [{ to: "liveRegion" }]
-accessibility:
-  - statement: "Set accessibilityLabel on a badge whose slot holds no text child."
-    level: must
-    checkedBy: automated
-    checks: [{ to: "react/src/components/Badge/a11y.test.tsx" }]
-```
 
 ## See Also
 

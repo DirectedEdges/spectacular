@@ -68,7 +68,7 @@ The directory is already named for the component, so the files inside it do not 
 | [`stories.tsx`](/code/stories/) | Storybook CSF: controls typed from the contract, a story per variant axis, a sticker sheet |
 | [`cssvars.css`](/code/cssvars/) | The library's custom properties — what every `var()` above resolves against |
 
-Every one of them opens with a `Generated. Do not edit` header and is overwritten on each run. The seam for code you own is a sibling `component.tsx`, which no command writes and the stories import instead of the scaffold when it exists. [What gets emitted](/code/) covers all of it.
+Every one of them opens with a `Generated. Do not edit` header and is overwritten on each run. The seam for code you own is a sibling `component.tsx`, which no command writes and the stories import instead of the scaffold when it exists. [What gets emitted](/code/emitted/) covers all of it.
 
 ## Options
 
@@ -151,6 +151,6 @@ Composition, glyphs, background images, compound stories and sticker sheets requ
 ## See Also
 
 - [webcomponents](/cli/commands/webcomponents/) — the peer target, same shape
-- [What gets emitted](/code/) — each artifact in detail
+- [What gets emitted](/code/emitted/) — each artifact in detail
 - [Roles](/roles/) — what a role changes about the emitted component and its contract
 - [states convention](/settings/states/) — which prop carries which state concept

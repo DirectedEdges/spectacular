@@ -7,6 +7,18 @@ A run with [`spec.splitConcerns`](/schema/settings/) writes `api.yaml` as its ow
 
 A composition has no `props`, so this document carries no `invalidPropCombinations` and no `subcomponents` either — both are api-concern fields on [`ComponentApiDocument`](/schema/documents/component-api/) that a composition has nothing to hold.
 
+## Example
+
+```yaml
+title: # optional, human-readable label
+description: # optional, purpose and usage notes
+anatomy:
+  root:
+    type: container
+  <element name>:
+    type: # text, glyph, container, nested instance, ...
+```
+
 ## Properties
 
 | Property | Type | Required | Description |

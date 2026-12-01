@@ -7,6 +7,24 @@ A run with [`spec.splitConcerns`](/schema/settings/) writes `examples.yaml` as i
 
 A composition has no `instanceExamples` and no `images` registry of its own — those are api/examples-concern fields on [`ComponentExamplesDocument`](/schema/documents/component-examples/) that a composition has nothing to hold.
 
+## Example
+
+```yaml
+slotContent:
+  <fill name>:
+    anatomy:
+      root:
+        type: container
+    elements:
+      root:
+        content: # literal or $binding to a prop
+    layout:
+      - root: []
+images:
+  <image key>:
+    ...
+```
+
 ## Properties
 
 | Property | Type | Required | Description |

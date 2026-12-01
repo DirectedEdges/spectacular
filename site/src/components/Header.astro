@@ -22,21 +22,20 @@ const shouldRenderSearch =
 const SECTION_LINKS = [
   { label: 'Schema', href: '/schema/', prefixes: ['/schema/'] },
   { label: 'Figma', href: '/plugin/', prefixes: ['/plugin/'] },
-  { label: 'Command Line', href: '/cli/', prefixes: ['/cli/'] },
+  { label: 'Commands', href: '/cli/', prefixes: ['/cli/'] },
   {
     label: 'Code',
-    href: '/cli/commands/react/',
+    href: '/code/',
     prefixes: [
       '/cli/commands/react/',
       '/cli/commands/webcomponents/',
       '/code/',
       '/roles/',
       '/actions/',
+      '/versioning/',
     ],
   },
-  // Points at the Settings section home for now, per explicit instruction.
-  // TODO: point to the future consolidated Docs section landing page once Settings+Guides are merged.
-  { label: 'Docs', href: '/settings/', prefixes: ['/settings/'] },
+  { label: 'Settings', href: '/settings/', prefixes: ['/settings/'] },
 ];
 
 const pathname = Astro.url.pathname;

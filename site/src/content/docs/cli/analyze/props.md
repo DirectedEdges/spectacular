@@ -441,4 +441,4 @@ The date in the filename keeps multiple runs distinct as the library evolves. Th
 - [Analyze overview](/cli/analyze/)
 - [`styling` analyzer](/cli/analyze/styling/)
 - [`dependencies` analyzer](/cli/analyze/dependencies/)
-- [What gets emitted](/code/) — the files `specs react` and `specs webcomponents` write
+- [What gets emitted](/code/emitted/) — the files `specs react` and `specs webcomponents` write

@@ -19,6 +19,29 @@ The same shape is written at three scopes. An entry at a broader scope and one a
 | Every component | `components/supplemental.yaml` |
 | One foundation | `foundations/<concern>/supplemental.yaml` |
 
+## Example
+
+```yaml
+meta:
+  concern: button
+  status: proposed
+  author: Nathan Curtis
+  updated: 2026-11-09
+  sources:
+    - analysis/foundations.yaml
+motion:
+  - intent: "The hover background fades from transparent to opaque over 160ms, and back out over the same duration."
+    schemaGap:
+      path: styles.schema.json#/definitions/Styles
+      need: "the property set carries no transition, duration or easing key, so no variant delta can state how a style change is traversed"
+    platforms: [web]
+    checkedBy: manual
+  - intent: "Durations and easings resolve from library motion tokens rather than literals."
+    schemaGap:
+      path: analysis/foundations.yaml
+      need: "the library publishes colour, dimension, string and typography tokens only; no duration or easing token exists to reference"
+```
+
 ## Properties
 
 | Property | Type | Required | Description |
@@ -60,29 +83,6 @@ Each value names an emission target. `web` is a group covering both web targets,
 | `web` | Both web targets; expands to `react` and `webcomponents` |
 | `ios` | iOS, as Swift with SwiftUI |
 | `android` | Android, as Kotlin with Jetpack Compose |
-
-## Example
-
-```yaml
-meta:
-  concern: button
-  status: proposed
-  author: Nathan Curtis
-  updated: 2026-11-09
-  sources:
-    - analysis/foundations.yaml
-motion:
-  - intent: "The hover background fades from transparent to opaque over 160ms, and back out over the same duration."
-    schemaGap:
-      path: styles.schema.json#/definitions/Styles
-      need: "the property set carries no transition, duration or easing key, so no variant delta can state how a style change is traversed"
-    platforms: [web]
-    checkedBy: manual
-  - intent: "Durations and easings resolve from library motion tokens rather than literals."
-    schemaGap:
-      path: analysis/foundations.yaml
-      need: "the library publishes colour, dimension, string and typography tokens only; no duration or easing token exists to reference"
-```
 
 ## See Also
 

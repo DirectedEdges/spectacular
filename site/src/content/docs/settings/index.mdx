@@ -1,14 +1,15 @@
 ---
-title: "Configuration"
+title: "Settings"
+description: "The options that control what a spec contains and how it is shaped, shared by the Figma plugin and the CLI"
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 import Figure from '../../../components/Figure.astro';
 import pluginSettings from '../../../assets/plugin-settings.png';
 
-Configuration gives you technical control over how specs are created — the same options drive both the Figma plugin and the CLI, so a component produces the same structured output no matter which one generates it.
+Settings control what a spec contains and how it is shaped. The same options drive both the Figma plugin and the CLI, so a component produces the same structured output no matter which one generates it.
 
-Two kinds of value exist, whichever surface you set them on:
+The section is named for the larger of two kinds of declaration it covers, and which kind you are setting matters more than where you set it:
 
 - **Conventions are facts.** Every consumer reading the same library declares the same
   values, so a wrong value produces *incorrect* output — undetected glyphs, missed

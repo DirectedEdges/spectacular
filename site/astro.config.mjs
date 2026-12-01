@@ -139,6 +139,20 @@ export default defineConfig({
             { label: 'Specification', slug: 'schema/specification' },
             { label: 'Decision Records (ADRs)', slug: 'adr' },
             {
+              label: 'Documents',
+              collapsed: true,
+              items: [
+                { label: 'Component API', slug: 'schema/documents/component-api' },
+                { label: 'Component Variants', slug: 'schema/documents/component-variants' },
+                { label: 'Component Examples', slug: 'schema/documents/component-examples' },
+                { label: 'Composition API', slug: 'schema/documents/composition-api' },
+                { label: 'Composition Variants', slug: 'schema/documents/composition-variants' },
+                { label: 'Composition Examples', slug: 'schema/documents/composition-examples' },
+                { label: 'Supplemental', slug: 'schema/documents/supplemental' },
+                { label: 'Guidelines', slug: 'schema/documents/guidelines' },
+              ],
+            },
+            {
               label: 'Parts',
               collapsed: true,
               items: [
@@ -172,20 +186,6 @@ export default defineConfig({
             // `Shadow`. `Styles` is linked in the group above, and the pages
             // reach each other through the `Type` and `Path` sections that name
             // the relationship the sidebar cannot.
-            {
-              label: 'Documents',
-              collapsed: true,
-              items: [
-                { label: 'Component API', slug: 'schema/documents/component-api' },
-                { label: 'Component Variants', slug: 'schema/documents/component-variants' },
-                { label: 'Component Examples', slug: 'schema/documents/component-examples' },
-                { label: 'Composition API', slug: 'schema/documents/composition-api' },
-                { label: 'Composition Variants', slug: 'schema/documents/composition-variants' },
-                { label: 'Composition Examples', slug: 'schema/documents/composition-examples' },
-                { label: 'Supplemental', slug: 'schema/documents/supplemental' },
-                { label: 'Guidelines', slug: 'schema/documents/guidelines' },
-              ],
-            },
             {
               label: 'Conformance',
               collapsed: true,
@@ -279,19 +279,6 @@ export default defineConfig({
               ],
             },
             {
-              label: 'Versioning',
-              collapsed: true,
-              items: [
-                { label: 'Overview', slug: 'versioning' },
-                { label: 'Change Classification', slug: 'versioning/change-classification' },
-                { label: 'Version History', slug: 'versioning/history' },
-                { label: 'Renames & Identity', slug: 'versioning/identity' },
-                { label: 'Reports & Changelogs', slug: 'versioning/reports' },
-                { label: 'Figma Premerge Check', slug: 'versioning/figma-premerge' },
-                { label: 'Commands', slug: 'cli/commands/version' },
-              ],
-            },
-            {
               label: 'Skills',
               collapsed: true,
               items: [
@@ -312,13 +299,14 @@ export default defineConfig({
           collapsed: true,
           badge: experimental,
           items: [
+            { label: 'Overview', slug: 'code' },
             { label: 'react', slug: 'cli/commands/react' },
             { label: 'webcomponents', slug: 'cli/commands/webcomponents' },
             {
               label: 'What gets emitted',
               collapsed: true,
               items: [
-                { label: 'Overview', slug: 'code' },
+                { label: 'Overview', slug: 'code/emitted' },
                 { label: 'Contract', slug: 'code/contract' },
                 { label: 'CSS variables', slug: 'code/cssvars' },
                 { label: 'Scaffold', slug: 'code/scaffold' },
@@ -348,6 +336,19 @@ export default defineConfig({
                 { label: 'Overview', slug: 'testing', badge: experimental },
                 { label: 'Getting Started', slug: 'testing/getting-started', badge: experimental },
                 { label: 'testing visual', slug: 'cli/commands/testing', badge: experimental },
+              ],
+            },
+            {
+              label: 'Versioning',
+              collapsed: true,
+              items: [
+                { label: 'Overview', slug: 'versioning' },
+                { label: 'Change Classification', slug: 'versioning/change-classification' },
+                { label: 'Version History', slug: 'versioning/history' },
+                { label: 'Renames & Identity', slug: 'versioning/identity' },
+                { label: 'Reports & Changelogs', slug: 'versioning/reports' },
+                { label: 'Figma Premerge Check', slug: 'versioning/figma-premerge' },
+                { label: 'Commands', slug: 'cli/commands/version' },
               ],
             },
             {

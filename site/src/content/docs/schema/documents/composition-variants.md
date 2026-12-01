@@ -7,6 +7,26 @@ A run with [`spec.splitConcerns`](/schema/settings/) writes `variants.yaml` as i
 
 A composition does not vary by prop configuration the way a component does — it has no props — so there is no `default`/`variants` layering here. `elements` and `layout` are the whole of its one, unvarying appearance.
 
+## Example
+
+```yaml
+elements:
+  <element name>: # every element gets an entry
+    styles:
+      width:
+      layoutSizingHorizontal:
+      backgroundColor:
+      ... # style properties vary by element type
+    content: # literal or $binding to a prop
+    children: # reference to a slot property
+    propConfigurations: # for nested instances
+layout: # nested layout array structure
+  - root: # top node is always `root`
+    - <element name>:
+      - <element name>
+    ...
+```
+
 ## Properties
 
 | Property | Type | Required | Description |

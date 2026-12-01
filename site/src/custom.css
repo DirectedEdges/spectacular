@@ -1,5 +1,11 @@
 /* ── Layout overrides ── */
 
+/* Narrower left nav than Starlight's 18rem default. Starlight sizes the TOC and
+   content columns from this too, so the width it gives up goes to the page. */
+:root {
+	--sl-sidebar-width: 15rem;
+}
+
 /* 2× page padding and nav–content gutter at wide viewports */
 @media (min-width: 72rem) {
 	/* Content area padding */
@@ -136,28 +142,40 @@ nav.sidebar {
 	border-inline-start-color: transparent !important;
 }
 
-/* +4px spacing between left nav items */
+/* Dense left nav: one step down in type size, tight item padding, and a hairline
+   between items instead of Starlight's paragraph-sized gap. */
 .sidebar-content li {
-	margin-top: calc(0.75rem + 4px);
+	margin-top: 3px;
+}
+.sidebar-content ul.top-level > li + li {
+	margin-top: 1px;
 }
 .sidebar-content ul ul li {
 	margin-top: 0;
 }
 
-/* +2px padding within each left nav item (default 0.2em → 8px) */
 .sidebar-content {
-	--sl-sidebar-item-padding-inline: calc(0.5rem + 2px);
+	--sl-sidebar-item-padding-inline: 0.5rem;
 }
 .sidebar-content a {
-	padding-block: calc(0.2em + 5.2px);
+	font-size: var(--sl-text-xs);
 }
+/* Group headers read as headers by weight, not by size */
+.sidebar-content summary .large,
+.sidebar-content summary .group-label {
+	font-size: var(--sl-text-xs);
+}
+.sidebar-content a {
+	padding-block: 0.25em;
+}
+.sidebar-content summary,
 .sidebar-content .group-label {
-	padding-block: calc(0.3em + 2px);
+	padding-block: 0.1em;
 }
 
 /* Make top-level sidebar links match the style of links inside accordions */
 ul.top-level > li > a.large {
-	font-size: var(--sl-text-sm);
+	font-size: var(--sl-text-xs);
 	font-weight: normal;
 	color: var(--sl-color-gray-2);
 }
@@ -173,9 +191,11 @@ ul.top-level > li > a.large[aria-current='page']:focus {
 	background-color: var(--sl-color-text-accent);
 }
 
-/* Sidebar Pro badges (rendered by Starlight via `badge: pro`) — all caps */
+/* Pro and Experimental badges are hidden in the nav and kept on the pages
+   themselves. The `badge:` entries stay in the sidebar config, so a tier claim
+   is still declared in one place. */
 .sidebar-content .sl-badge {
-	text-transform: uppercase;
+	display: none;
 }
 
 /* Pro badge inline with page title */
@@ -333,9 +353,8 @@ mobile-starlight-toc {
 	display: none;
 }
 
-/* Add breathing room between tab labels and the tab bar */
 .tab > [role='tab'] {
-	padding-bottom: 0.5rem;
+	padding: 0.75rem 1.25rem;
 }
 
 /* ── Releases page: per-tab version navigation ── */
