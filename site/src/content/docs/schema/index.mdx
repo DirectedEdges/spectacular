@@ -3,175 +3,20 @@ title: "Schema"
 description: "How the parts of the Spectacular schema relate — components and compositions, the files a spec is written as, variants and styles, slots, content, references, conventions, and the reports derived from them"
 ---
 
-import { Tabs, TabItem } from '@astrojs/starlight/components';
+Spectactular's schema organizes **[components](/schema/component/)** and **[compositions](/schema/composition/)** into specs data that conforms to an explicit, predictable structure. 
 
-`specs-schema` organizes **[components](/schema/component/)** and **[compositions](/schema/composition/)** specs. Each spec is written as two or three files: `api`, `variants` and `examples` into a [`components/<component name>/`](/schema/component/) or [`composition/<composition name>/`](/schema/composition/) directory, respectively. Other generated files like `styling` are stored alongside but are not part of the formal spec.
+Each spec is written as two or three files: `api`, `variants` and `examples` into a [`components/<component name>/`](/schema/component/) or [`composition/<composition name>/`](/schema/composition/) directory, respectively. Other generated files like `styling` are stored alongside but are not part of the formal spec.
 
-<Tabs>
-<TabItem label="Component">
-## Component
-A component describes the instances wherever needed, including nested as an element inside another component, composed into another component's slot, or arranged inside a composition. When a component is only allowed to be nested inside one specific parent, it's a [subcomponent](/schema/subcomponents/) shipped with the parent rather than independently resuable.
+A component is reusable and takes props. A composition is a page type, template, pattern, or other scaffold arranging component instances into a fixed structure — it has no props, and nothing else references it. Both are written by the [`generate`](/cli/commands/generate/) command, and each file has a contract page carrying its properties and an example.
 
-| File | Holds | Command | Contract |
+| File | Kind | Holds | Contract |
 |---|---|---|---|
-| [`api.yaml`](/schema/documents/component-api) | [`anatomy`](/schema/anatomy/), [`props`](/schema/props/), `invalidPropCombinations` | [`generate`](/cli/commands/generate/) | [`ComponentApiDocument`](/schema/documents/component-api/) |
-| [`variants.yaml`](/schema/documents/component-variants) | [`layout`](/schema/layout/), [`styles`](/schema/styles/), [`content`](/schema/elements/#element) | [`generate`](/cli/commands/generate/) | [`ComponentVariantsDocument`](/schema/documents/component-variants/) |
-| [`examples.yaml`](/schema/documents/component-examples) | [`instance examples`](/schema/instance-examples/), [`slot content examples`](/schema/slot-content/) | [`generate`](/cli/commands/generate/) | [`ComponentExamplesDocument`](/schema/documents/component-examples/) |
-| `styling.yaml` | Component specific styling report | [`analyze`](/cli/analyze/) | — |
-| `analysis/` files | Catalogue-wide summaries derived from the specs above | [`analyze`](/cli/analyze/) | — |
-
-### [`api`](/schema/documents/component-api) file
-
-[`api`](/schema/documents/component-api) holds the [anatomy](/schema/anatomy/), [props](/schema/props/), and the prop combinations that are invalid
-
-```yaml
-anatomy:
-  root:
-    type: container
-  <element name>:
-    type: # text, glyph, container, nested instance, ...
-    instanceOf: # reference to another component
-props:
-  <prop name>:
-    type: # boolean, string, slot, ...
-    ...
-invalidPropCombinations:
-  ...
-```
-
-### [`variants`](/schema/documents/component-variants) file
-
-[`variants`](/schema/documents/component-variants) holds the default and varying [`layout`](/schema/layout/) structures, [`styles`](/schema/styles/) and [`content`](/schema/elements/#element).
-
-```yaml
-default:
-  layout: # nested layout array structure
-    - root: # top node is always `root`
-      - <element name>:
-        - <element name>
-      ...
-  elements:
-    <element name>: # every element gets an entry
-      styles:
-        width:
-        layoutSizingHorizontal:
-        backgroundColor:
-        ... # style properties vary by element type
-      content: # literal or $binding to a prop
-      children: # reference to a slot property
-      propConfigurations: # for nested instances
-variants: # zero or more deltas from the default, applied in order
-  - configurations:
-      ... # key/value pairs, like disabled:true
-    layout:
-      ... # same schema as default, of a complete different tree
-    elements:
-      ... # same schema as default, for impacted elements only
-```
-
-Variants are a [sparse differential patch](/guides/variant-layering/): only the differences are stored. The default variant is the complete baseline — every element fully described, with styles, content and layout. Every entry in `variants` stores only what a [`configuration`](/schema/prop-configurations/) of prop(s) changes about the layout, styles and/or content. A component's resolved state is the default with every matching variant's deltas applied in declaration order, which resolves the same way every time.
-
-### [`examples`](/schema/documents/component-examples) file
-
-[`examples`](/schema/documents/component-examples) holds ready-made instances as well as examples of the component's slot(s) (which are actually compositions themselves)
-
-```yaml
-slotContentExamples: # fills of referenced slots in examples and defaults
-  <fill name>:
-    anatomy:
-      root:
-        type: container
-    elements:
-      root:
-        content: # literal or $binding to a prop
-    layout:
-      - root: []
-instanceExamples: # ready-made instances of the component
-  <example name>:
-    componentId: # this component's own id — a ready-made instance of itself
-    propConfigurations:
-      ...
-images:
-  <image key>:
-    ...
-```
-
-**Slots cross all three files.** A slot prop is declared in [`api.yaml`](/schema/documents/component-api), example content lives in [`examples.yaml`](/schema/documents/component-examples), and bindings fill it in [`variants.yaml`](/schema/documents/component-variants).
-
-</TabItem>
-<TabItem label="Composition">
-## Composition
-
-A composition is a page type, template, pattern, or other scaffold arranging component instances into a fixed structure. It has no `props` and isn't reusable, since no other component or composition references it.
-
-| File | Holds | Command | Contract |
-|---|---|---|---|
-| `api.yaml` | [`anatomy`](/schema/anatomy/), `title`, `description` | [`generate`](/cli/commands/generate/) | [`CompositionApiDocument`](/schema/documents/composition-api/) |
-| `variants.yaml` | [`elements`](/schema/elements/), [`layout`](/schema/layout/) | [`generate`](/cli/commands/generate/) | [`CompositionVariantsDocument`](/schema/documents/composition-variants/) |
-| `examples.yaml` | `slotContent` fills | [`generate`](/cli/commands/generate/) | [`CompositionExamplesDocument`](/schema/documents/composition-examples/) |
-
-### [`api`](/schema/documents/composition-api) file
-
-[`api.yaml`](/schema/documents/composition-api) holds the composition's [anatomy](/schema/anatomy/), plus the `title` and `description` a component's `api.yaml` has no field for.
-
-```yaml
-title: # optional, human-readable label
-description: # optional, purpose and usage notes
-anatomy:
-  root:
-    type: container
-  <element name>:
-    type: # text, glyph, container, nested instance, ...
-```
-
-### [`variants`](/schema/documents/composition-variants) file
-
-[`variants.yaml`](/schema/documents/composition-variants) holds `elements` and `layout` — the composition's one, unvarying appearance.
-
-```yaml
-elements:
-  <element name>: # every element gets an entry
-    styles:
-      width:
-      layoutSizingHorizontal:
-      backgroundColor:
-      ... # style properties vary by element type
-    content: # literal or $binding to a prop
-    children: # reference to a slot property
-    propConfigurations: # for nested instances
-layout: # nested layout array structure
-  - root: # top node is always `root`
-    - <element name>:
-      - <element name>
-    ...
-```
-
-A composition does not vary by prop configuration — it has no props — so there is no `default`/`variants` split here the way a component has one. `elements` and `layout` are the whole of it.
-
-### [`examples.yaml`](/schema/documents/composition-examples) file
-
-[`examples.yaml`](/schema/documents/composition-examples) holds the composition's named `slotContent` fills — content bundled alongside the primary content, each one its own `anatomy`+`elements`+`layout` triplet.
-
-```yaml
-slotContent:
-  <fill name>:
-    anatomy:
-      root:
-        type: container
-    elements:
-      root:
-        content: # literal or $binding to a prop
-    layout:
-      - root: []
-images:
-  <image key>:
-    ...
-```
-
-**Following a slot content fill crosses two files, not three.** A composition has no prop to declare a slot. Named fills live in [`examples.yaml`](/schema/documents/composition-examples) and bindings in [`variants.yaml`](/schema/documents/composition-variants) — pointing at `#/compositions/<name>/slotContent/<fill>` rather than a component's `#/components/<name>/slotContentExamples/<fill>`.
-
-</TabItem>
-</Tabs>
+| [`api.yaml`](/schema/documents/component-api/) | Component | [anatomy](/schema/anatomy/), [props](/schema/props/), and the prop combinations that are invalid | [Component API](/schema/documents/component-api/) |
+| [`variants.yaml`](/schema/documents/component-variants/) | Component | the default [layout](/schema/layout/), [styles](/schema/styles/) and [content](/schema/elements/#element), plus one delta per variant | [Component Variants](/schema/documents/component-variants/) |
+| [`examples.yaml`](/schema/documents/component-examples/) | Component | ready-made instances, slot content examples, and the image registry | [Component Examples](/schema/documents/component-examples/) |
+| [`api.yaml`](/schema/documents/composition-api/) | Composition | [anatomy](/schema/anatomy/), plus the `title` and `description` a component's `api.yaml` has no field for | [Composition API](/schema/documents/composition-api/) |
+| [`variants.yaml`](/schema/documents/composition-variants/) | Composition | [elements](/schema/elements/) and [layout](/schema/layout/) — one unvarying appearance, with no `default`/`variants` split | [Composition Variants](/schema/documents/composition-variants/) |
+| [`examples.yaml`](/schema/documents/composition-examples/) | Composition | named `slotContent` fills bundled alongside the primary content | [Composition Examples](/schema/documents/composition-examples/) |
 
 ## `styles` and content
 
@@ -201,6 +46,10 @@ A slot is a prop a component exposes for content it does not define and is fille
 - **Named slot** — bound explicitly through a [`SlotContentRef`](/schema/slot-content-ref/) into the host component's slot. 
 
 Slot references are recorded as `slotContentExamples` for a component or "actual" `slotContent` of a composition.
+
+**For a component, slots cross all three files.** A slot prop is declared in [`api.yaml`](/schema/documents/component-api/), example content lives in [`examples.yaml`](/schema/documents/component-examples/), and bindings fill it in [`variants.yaml`](/schema/documents/component-variants/).
+
+**For a composition, following a fill crosses two files, not three.** A composition has no prop to declare a slot. Named fills live in [`examples.yaml`](/schema/documents/composition-examples/) and bindings in [`variants.yaml`](/schema/documents/composition-variants/) — pointing at `#/compositions/<name>/slotContent/<fill>` rather than a component's `#/components/<name>/slotContentExamples/<fill>`.
 
 ## References
 

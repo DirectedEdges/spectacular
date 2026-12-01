@@ -52,4 +52,4 @@ the completion output names it so the file is not a surprise.
 
 - [`analyze`](/cli/commands/analyze/) — the command reference: arguments, options, exit codes
 - [`react`](/cli/commands/react/) and [`webcomponents`](/cli/commands/webcomponents/) — the sibling commands that emit code artifacts
-- [What gets emitted](/code/) — the files `specs react` and `specs webcomponents` write
+- [What gets emitted](/code/emitted/) — the files `specs react` and `specs webcomponents` write

@@ -1,0 +1,33 @@
+---
+title: "Code"
+description: "Generating code from a spec, and what the attempt teaches you about the system you thought you had already described"
+---
+
+import { LinkCard } from '@astrojs/starlight/components';
+
+<script>document.querySelector('#_top').insertAdjacentHTML('beforeend',' <span class="sl-badge experimental-badge">Experimental</span>')</script>
+
+A generator cannot ask what you meant halfway through. It reads the spec, writes the files, and wherever the spec was vague the code comes out wrong in a way you can point at. That makes generating code the fastest way to learn which parts of a design system are actually described — and it answers to the contract the spec declares, not to one library's catalogue.
+
+**What comes out is prototyping-grade code, deliberately.** Good enough to prototype with is the goal; good enough to scaffold production code is a compliment, not an aim. The components are faithful to the spec's API and visual expression rather than idiomatic throughout, so an engineer extending one would duplicate it and evolve from there instead of hardening it in place. [Generating code from specs](https://nathanacurtis.substack.com/p/generating-code-from-specs) is the longer argument for why production grade is a direction, not a destination.
+
+<div class="preview-grid preview-grid--3col">
+<LinkCard href="/cli/commands/react/" title="React" description="Emit a typed React component tree from a spec workspace — contract, scaffold, styles, and stories" />
+<LinkCard href="/cli/commands/webcomponents/" title="Web Components" description="The same spec emitted as custom elements, with a shadow-DOM host stylesheet and declared parts" />
+<LinkCard href="/storybook/" title="Storybook" description="A browsable library assembled from the emitted stories, with foundations, analysis, and versioning views" />
+<LinkCard href="/testing/" title="Testing" description="Compare what the generated code renders against what the design file shows, component by component" />
+<LinkCard href="/roles/" title="Roles" description="Name what an element is for — a checkbox, a label, a dismiss target — so the generator can wire its behaviour" />
+<LinkCard href="/versioning/" title="Versioning" description="Track what changed between runs — classified by impact, recorded in a history, and reported as a changelog" />
+</div>
+
+## What a run writes
+
+Both targets emit a set of files per component rather than a single file, and each one answers to a different consumer: the props interface, the markup, the stylesheet, the stories, and the library-level custom properties. [What gets emitted](/code/emitted/) covers them one at a time.
+
+Everything a generator writes opens with a `Generated. Do not edit` header and is overwritten on the next run. The seam for code you own is a sibling file the commands never touch, which the stories import in place of the generated scaffold when it exists.
+
+## See Also
+
+- [What gets emitted](/code/emitted/) — each artifact in detail
+- [Prop Naming](/guides/prop-naming/) — how spec property names become code property names
+- [Code-Only Props](/guides/code-only-props/) — properties that exist for the code and not for the design file
