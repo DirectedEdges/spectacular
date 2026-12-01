@@ -2,7 +2,7 @@
 
 **Branch**: `feat/color-stacks`
 **Created**: 2026-11-30
-**Status**: DRAFT
+**Status**: ACCEPTED
 **Summary**: A `ColorStack` arm and a `colorStack` token type carry two or more colors or gradients on any paint property, the bottom one first.
 **Deciders**: Nathan Curtis (author)
 **Supersedes**: *(none)*
