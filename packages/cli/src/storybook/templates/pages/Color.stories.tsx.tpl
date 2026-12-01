@@ -17,6 +17,8 @@ interface Swatch {
   via: string | null;
   description: string;
   unresolved: string | null;
+  /** The stylesheet's custom property for this colour, where it declares one. */
+  cssProperty: string | null;
 }
 type Layout = 'stack' | 'row' | 'group';
 interface Row {
@@ -83,8 +85,12 @@ function rowsFor(swatches: Swatch[], layout: Layout, group: string): Row[] {
  * Live swatch: the background binds to the stylesheet's custom property where
  * one exists, so switching modes in the toolbar restyles it exactly as it
  * restyles components; the caption reads the computed value and follows. A
- * swatch with no property (a collection the stylesheet does not emit, a fill
- * style) stays its published value.
+ * swatch with no property — a collection the stylesheet does not emit — stays
+ * its published value.
+ *
+ * Fill styles bind too. They used to be forced onto the published string, so a
+ * style whose paints this page cannot render itself showed nothing, even where
+ * the stylesheet held every one of them.
  */
 function useLiveValue(cssProperty: string | null, published: string | null): string | null {
   const [value, setValue] = React.useState(published);
@@ -152,7 +158,7 @@ function ColorPage() {
   const sources = (data as { sources: Array<{
     source: string;
     collections: Array<{ name: string; modes: string[]; groups: Array<{ name: string; swatches: Swatch[] }> }>;
-    styles: Array<{ name: string; value: string | null; description: string; unresolved: string | null }>;
+    styles: Array<{ name: string; value: string | null; description: string; unresolved: string | null; cssProperty: string | null }>;
   }> }).sources;
 
   return (
@@ -228,7 +234,13 @@ function ColorPage() {
                         via: null,
                         description: style.unresolved ?? style.description,
                         unresolved: style.unresolved,
-                        cssProperty: null,
+                        // A style's own custom property, where the stylesheet
+                        // declares one. It was hardcoded null, so a style
+                        // swatch always used the value baked in at publish —
+                        // never theme-aware, and empty for any paint the page
+                        // cannot render itself, even though the property holds
+                        // exactly the right thing.
+                        cssProperty: style.cssProperty ?? null,
                       }],
                     }}
                   />

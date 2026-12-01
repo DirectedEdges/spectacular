@@ -506,6 +506,8 @@ Semantic rules — requirements JSON Schema cannot express. Each rule binds the 
 | DSPEC-77 | A token group whose identifier resolves to no name is omitted from `themes` rather than recorded as a raw identifier | producer | §4.7, ADR-123 |
 | DSPEC-78 | A `null` theme value selects nothing: a consumer drops the key from the effective set, and a layering variant writes `null` to remove a selection the layer beneath made | consumer | §4.7, ADR-123 |
 | DSPEC-79 | A `null` theme value is written only where a layer beneath selects that group — never in a `default` variant, a composition, or a slot fill, where an element that selects nothing omits the key instead | producer | §4.7, ADR-123 |
+| DSPEC-82 | A producer MUST write a `ColorStack` with the bottom value first, index 0 furthest back, in the order the source paint list holds, and MUST write the scalar form for a single value rather than a one-item array | producer | styles reference, ADR-130 |
+| DSPEC-83 | A consumer MUST composite a `ColorStack` in list order, index 0 furthest back, reversing the list where the platform paints the topmost layer first | consumer | styles reference, ADR-130 |
 
 The reference validator (§10) implements every **validator** row except DSPEC-33 and DSPEC-63, whose single-document limits §10 states.
 

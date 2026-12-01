@@ -87,8 +87,10 @@ const InitCommand = new Command('init')
         console.log('');
       }
       if (result.orphaned.length > 0) {
-        console.log('  These host files are left over from an older scaffold. Nothing imports them');
-        console.log('  now, and they are yours, so this run left them alone — delete them when ready:');
+        console.log('  These host files are left over from an older scaffold and were moved aside.');
+        console.log('  Vite loads every module under .storybook/ whether or not anything imports it,');
+        console.log('  so one of these stops Storybook starting at all. The content is kept — delete');
+        console.log('  the set-aside copies once you are sure you want nothing from them:');
         for (const file of result.orphaned) console.log(`      ${file}`);
         console.log('');
       }

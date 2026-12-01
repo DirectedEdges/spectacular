@@ -81,7 +81,10 @@ describe('Cache', () => {
       build();
       const cache = readCacheFile<StylesEntry>(dataDir, 'styles')!;
       expect(Object.keys(cache.entries).sort()).toEqual(['Color/Primary', 'Shadow/Low', 'Type/Body']);
-      expect(cache.entries['Color/Primary']).toEqual({ key: 'fillkey', type: 'FILL', file: 'library' });
+      // `id` is the style map's own key. It joins a style to the nodes that
+      // carry its value, which is where a style's value lives — without it a
+      // cache-sourced style can be named but never read.
+      expect(cache.entries['Color/Primary']).toEqual({ key: 'fillkey', type: 'FILL', file: 'library', id: 's1' });
     });
 
     it('carries the published flag through to variables', () => {

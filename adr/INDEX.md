@@ -4,7 +4,6 @@
 
 | # | Title | Highlights |
 |---|-------|------------|
-| 130 | Paint Stacks — A Layer's Fills and Strokes as an Ordered List | (reserved, draft on `130-color-stacks`) |
 | 129 | Consolidated Roots Record the Collapsed Child's Styles | (reserved, draft on `129-consolidated-root-child-styles`) |
 | 128 | Overriding a Member of a Bound Typography Token | (reserved, draft on `128-text-decoration-override`) |
 | 127 | Foundation Injection — Icon References, and Config-Declared Custom Foundation Sources | (reserved, draft on `127-foundation-injection`) |
@@ -26,6 +25,7 @@
 
 | # | Title | Highlights |
 |---|-------|------------|
+| 130 | Color Stacks — A Layered Fill or Stroke as an Ordered List | `ColorStack` arm on `ColorStyle` — two or more colors or gradients, bottom first; a `colorStack` token types a multi-paint style |
 | 125 | Instance-Example Orientation | `InstanceExamples` becomes `{ orientation?, items }` — the examples' row-or-column arrangement rides the spec; absent means VERTICAL |
 | 122 | Layout Grid — `layoutMode: GRID` and a Single Templated Axis | A fourth `layoutMode`; one axis templated by `gridColumns` or `gridRows`, the other sized by content; `itemSpacing` holds both gaps |
 | 124 | Styles on InstanceExample | `InstanceExample.styles` records the authored box — `layoutSizingHorizontal: FIXED` + `width` — applied by renders as the final step |

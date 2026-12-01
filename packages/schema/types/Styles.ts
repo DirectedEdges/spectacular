@@ -172,6 +172,8 @@ export interface TokenReference {
    * shadow, gradient, typography. "effects" is a Specs extension for EffectsGroup references
    * (multi-shadow + blur composite) with no DTCG equivalent. "image" is a Specs extension for
    * fill-style references whose styled paint is an image (ADR-063), likewise without a DTCG equivalent.
+   * "colorStack" is a Specs extension for fill- and stroke-style references holding two or more
+   * paints; the style's own paints live in the fetched styles data, not in the spec.
    */
   $type:
     | 'color'
@@ -183,7 +185,8 @@ export interface TokenReference {
     | 'gradient'
     | 'typography'
     | 'effects'
-    | 'image';
+    | 'image'
+    | 'colorStack';
   /** Tool-specific metadata per DTCG §5.2.3 (reverse domain name notation). Optional; not required for platform code generation. */
   $extensions?: {
     'com.figma'?: {
@@ -243,12 +246,29 @@ export interface ColorObject { /** Candidate */
 export type ColorString = string;
 
 /**
+ * Two or more colour values painted over each other, the bottom one first.
+ * Mirrors `ColorStack` in `schema/styles.schema.json`.
+ *
+ * The order is the contract and no consumer may re-derive it: index 0 is the value
+ * furthest back, which is the order Figma's paint arrays, SwiftUI's `ZStack` children
+ * and Jetpack Compose's `Box` children all use. CSS lists the top layer first, so a
+ * CSS consumer reverses (DSPEC-82).
+ *
+ * A single value always takes the scalar form — an array is itself the signal that a
+ * value is stacked, which is why the schema sets `minItems: 2`. An item takes the same
+ * forms a scalar does, minus the stack: a stack never nests.
+ *
+ * @since 0.42.0
+ */
+export type ColorStack = (ColorString | ColorObject | TokenReference | GradientValue)[];
+
+/**
  * Colour-specific style value type.
  * Mirrors `ColorStyleValue` in `schema/styles.schema.json`.
  * Used for `backgroundColor`, `fillColor`, `textColor`, and `strokes` — the four properties
  * whose values are always colour-semantics and may carry gradient data.
  */
-export type ColorStyle = ColorString | ColorObject | TokenReference | GradientValue | null;
+export type ColorStyle = ColorString | ColorObject | TokenReference | GradientValue | ColorStack | null;
 
 /**
  * A style value on the mathematical unit interval [0, 1].

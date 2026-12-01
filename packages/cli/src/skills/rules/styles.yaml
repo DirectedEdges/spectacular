@@ -72,6 +72,22 @@ gradients:
   guidelines:
     - must: "supply the gradient arm's required fields — `angle` for `LINEAR`, `center` for `RADIAL`/`ANGULAR` — with every stop's `position` and center x/y normalized 0–1"
       adr: 3
+colorStacks:
+  guidelines:
+    - must: "order a stacked paint bottom value first — index 0 is the paint furthest back"
+      must-not: "write a one-item array"
+      instead: "write the value itself; an array is what says a surface is layered, so it holds two or more"
+      example: "`backgroundColor: [<surface token>, <scrim gradient>]` paints the scrim over the surface"
+      adr: 130
+    - must-not: "nest a stack — neither an array item nor a `$token` whose `$type` is `colorStack`"
+      note: "a stack-valued token is a whole value, so it stands alone on the property"
+      adr: 130
+    - must: "restate a whole stack in a variant that changes any of it"
+      note: "a variant replaces the property, as it does for every style value — there is no merge by position, so a variant naming one paint drops the rest"
+      adr: 130
+    - should: "reach for a stack only where the paints genuinely composite — a gradient over a colour, or two gradients"
+      note: "an opaque solid above another hides it on every platform, which is what it does on the canvas too"
+      adr: 130
 structural:
   guidelines:
     - must-not: "put a `$token` or `$binding` on any property whose definition says \"Structural property — not token-bindable\""
