@@ -365,6 +365,24 @@ const glyphScalarFill: GlyphStructure = { fill: '#161616', children: [{ type: 'V
 const resolvedGlyphStructure: GlyphStructure | undefined = platform.glyphs?.structure;
 const resolvedGlyphMatch: string | undefined = platform.glyphs?.match;
 
+// ─── Glyph colour property (ADR-131) ────────────────────────────────────────
+
+// A stroked icon set, declared alongside a membership form
+const glyphStroked: PlatformConventions = {
+  glyphs: { match: 'Icon/{i}', colorProperty: 'strokes' },
+};
+
+// The fill value is writable too, stating what absence already means
+const glyphFilled: PlatformConventions = {
+  glyphs: { structure: { children: [{ type: 'VECTOR' }] }, colorProperty: 'fills' },
+};
+
+// @ts-expect-error — the property names a Figma paint property, not an arbitrary one
+const glyphBadProperty: PlatformConventions = { glyphs: { match: 'Icon/{i}', colorProperty: 'backgrounds' } };
+
+// The resolved shape carries it on the same terms
+const resolvedGlyphColor: 'fills' | 'strokes' | undefined = platform.glyphs?.colorProperty;
+
 // ─── objectProps — separator-folded object props (ADR-111) ───────────────────
 
 // opt-in with the default separator left implicit
