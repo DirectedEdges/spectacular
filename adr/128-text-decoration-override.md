@@ -419,6 +419,8 @@ oneOf:
 
 A consumer that switches exhaustively on the typography union gets a compile error and adopts deliberately. A consumer that tests for `$token` and otherwise assumes an inline composite reads the new form as a token reference and silently drops the divergence — the failure mode to call out in the CHANGELOG.
 
+Per-package implementation analysis: `specs-local-workspace/adr/128/plan.md` (maintained outside this repo).
+
 ---
 
 ## Semver Decision
