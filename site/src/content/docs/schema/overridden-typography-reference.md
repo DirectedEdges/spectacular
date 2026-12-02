@@ -29,11 +29,11 @@ It is required because an instance carrying no overrides is already a `TokenRefe
 
 ## What membership means
 
-A member appears here **only where it diverges** from the referenced style, and a member agreeing with the style is omitted (DSPEC-82). So an entry's presence is the statement that the rendered text differs from its token — not merely that someone touched it.
+A member appears here **only where it diverges** from the referenced style, and a member agreeing with the style is omitted (DSPEC-85). So an entry's presence is the statement that the rendered text differs from its token — not merely that someone touched it.
 
 A producer that cannot resolve the referenced style's own members writes the plain token reference instead. An absent `$overrides` therefore means *no divergence was found*, which is not quite the same as *there is none*.
 
-A consumer resolves the token first and applies `$overrides` over it member by member: the override wins for the members it names, and the token stands for the rest (DSPEC-83).
+A consumer resolves the token first and applies `$overrides` over it member by member: the override wins for the members it names, and the token stands for the rest (DSPEC-86).
 
 ## Example
 

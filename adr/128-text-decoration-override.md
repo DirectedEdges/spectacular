@@ -423,7 +423,7 @@ A consumer that switches exhaustively on the typography union gets a compile err
 
 ## Semver Decision
 
-**Target version**: `0.41.0` — the version of `packages/schema` on the active `release/next` branch this ADR merges into.
+**Target version**: `0.42.0` — the version of `packages/schema` on the active `release/next` branch this ADR merges into.
 
 **Change class**: `MINOR` — for CHANGELOG placement, not a version bump.
 
