@@ -67,7 +67,18 @@ Four of the six raise no override question at all. They are their own `Styles` p
 
 So the surface this ADR opens is, on present evidence, a **single member**: `textDecoration`. That bounds what the override block will hold in practice and it shapes two of the decisions below — Decision 1 Option F, which is at its most defensible against a one-member surface, and Decision 3, which declines to encode the set anyway. It is evidence about one tool's behaviour at one moment, not a contract fact, which is precisely why it is recorded here rather than in the schema.
 
-A round trip against a fixture overriding `textCase` settled the question for that member: applying it **detached the style**, and the captured spec came back as an inline composite with no token. So the narrowness is not merely what the panel offers — at least one other composite member cannot be replaced without breaking the binding at all. That is the behaviour Decision 3 declines to encode, and it is why the contract admits every member while the producer emits only what it finds.
+Round trips settled it per member, and the result is narrower than the panel suggests. Only `textDecoration` survives as an override; every other member tested **detached the style**, returning an inline composite with no token at all:
+
+| Overridden member | Style binding |
+|---|---|
+| `textDecoration` | survives |
+| `textCase` | detached |
+| `fontFamily` + `fontStyle` | detached |
+| `fontSize`, `letterSpacing` | detached |
+
+So the surface is one member, measured rather than inferred. This is exactly the behaviour Decision 3 declines to encode: it is one tool's, it is the kind of thing that changes between releases, and the contract admits every member precisely so a widening costs nothing. A producer emits what it finds diverging, and against this tool it will find one member.
+
+It also bounds what a fixture set can prove. A round trip cannot exercise a member Figma refuses to hold as an override, so the per-member coverage above is the whole of what is reachable that way; the rest is unit-tested against the contract.
 
 ### Why this is not the override surface already in flight
 
