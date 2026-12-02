@@ -226,6 +226,16 @@ export interface PlatformConventions {
      * @since 0.35.0
      */
     structure?: GlyphStructure;
+    /**
+     * The paint property a glyph's colour is read from, for a library that draws its
+     * icons with strokes rather than fills (ADR-131). Not a membership form: a declared
+     * block still carries `match`, `structure`, or both.
+     *
+     * Optional; absence means `fills`.
+     *
+     * @since 0.42.0
+     */
+    colorProperty?: 'fills' | 'strokes';
   };
   /** The code-only props container layer. Optional; absence means no such convention and code-only props are not extracted. */
   codeOnlyProps?: {
@@ -622,6 +632,8 @@ export interface ResolvedPlatformConventions {
     match?: string;
     /** Structural form — membership from child structure, naming from the component name. @since 0.35.0 */
     structure?: GlyphStructure;
+    /** The paint property a glyph's colour is read from. Absence means `fills`. @since 0.42.0 */
+    colorProperty?: 'fills' | 'strokes';
   };
   /** The code-only props container layer. Optional; absence means no such convention. */
   codeOnlyProps?: {
