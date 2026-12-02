@@ -27,6 +27,7 @@ The spec sits at the centre. Figma is an implementation *and* an expression surf
 | Render spec data onto the Figma canvas | spec → Figma | `render` |
 | Emit working code from spec data | spec → code | `react`, `webcomponents` |
 | Report across the library | spec → analysis | `analyze` |
+| Measure emitted code against the design | code ↔ Figma | `testing visual` — scaffold, Figma baselines, screenshots, pixel scoring and the report, all shipped. Never hand-build any part of it |
 
 Any implementation can be a surface in either direction. Nothing about the spec is Figma-shaped, and no transform is privileged.
 

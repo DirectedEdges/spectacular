@@ -41,6 +41,7 @@ import REF_STYLES from './references/styles.md';
 import COMPONENT_AUTHOR from './componentAuthor.md';
 import COMPONENT_COMPILE from './componentCompile.md';
 import GUIDELINES_PROPOSE from './guidelinesPropose.md';
+import TESTING_VISUAL from './testingVisual.md';
 import TEMPLATE_API from './templates/api.yaml';
 import TEMPLATE_VARIANTS from './templates/variants.yaml';
 import TEMPLATE_EXAMPLES from './templates/examples.yaml';
@@ -83,6 +84,7 @@ export const SKILL_ASSETS: SkillAsset[] = [
   { name: 'specs-cli.states.setup', markdown: STATES_SETUP },
   { name: 'specs-cli.icons.setup', markdown: ICONS_SETUP },
   { name: 'specs-cli.images.setup', markdown: IMAGES_SETUP },
+  { name: 'specs-cli.testing.visual', markdown: TESTING_VISUAL },
   {
     name: 'specs-cli.authoring.primer',
     markdown: AUTHORING_PRIMER,
