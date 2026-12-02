@@ -237,6 +237,15 @@ the work lives in the feature folder.
   whole instance with them. The order is a literal inside that function, and
   `concerns/components/index.ts` exports `viewLeaves()` for no reason except to
   let a test hold the two copies to the same names.
+- **The host's `staticDirs` are decided once, at boot, and every one of them is
+  conditional on the directory existing then.** A directory a command creates
+  later is never served, however correct everything downstream is — the visual
+  report page publishes, lists in `index.json`, and 404s on its own data. Three
+  places say so rather than one, because no single one of them can see the whole
+  sequence: `testing visual init` when it creates the directory under a live
+  host, `testing visual diff` when it requests the page's data path after
+  publishing it, and the template itself at boot when a published page has no
+  directory to mount.
 
 ## Key nodes
 
