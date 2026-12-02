@@ -523,8 +523,8 @@ Semantic rules — requirements JSON Schema cannot express. Each rule binds the 
 | DSPEC-82 | A producer MUST write a `ColorStack` with the bottom value first, index 0 furthest back, in the order the source paint list holds, and MUST write the scalar form for a single value rather than a one-item array | producer | styles reference, ADR-130 |
 | DSPEC-83 | A consumer MUST composite a `ColorStack` in list order, index 0 furthest back, reversing the list where the platform paints the topmost layer first | consumer | styles reference, ADR-130 |
 | DSPEC-84 | A producer MUST read a glyph's colour from the paint property `glyphs.colorProperty` names, treating an absent declaration as `fills`, and MUST record what it reads as `fillColor` whichever property carried it | producer | conventions reference, ADR-131 |
-| DSPEC-85 | A member appears in a typography reference's `$overrides` only where its resolved value differs from the value the referenced style declares; a member that agrees is omitted, and a producer that cannot resolve the style writes the reference alone | producer | §4.8, ADR-128 |
-| DSPEC-86 | A consumer resolves a typography reference and applies `$overrides` over the resolved value member by member, the override winning for the members it names and the token standing for the rest | consumer | §4.8, ADR-128 |
+| DSPEC-85 | A member appears in a `typography` reference's `$overrides` only where its resolved value differs from the value the referenced style declares; a member that agrees is omitted, and a producer that cannot resolve the style writes the reference alone | producer | §4.8, ADR-128 |
+| DSPEC-86 | A consumer resolves a `typography` reference and applies `$overrides` over the resolved value member by member, the override winning for the members it names and the token standing for the rest | consumer | §4.8, ADR-128 |
 
 The reference validator (§10) implements every **validator** row except DSPEC-33 and DSPEC-63, whose single-document limits §10 states.
 

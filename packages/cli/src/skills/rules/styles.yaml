@@ -66,6 +66,11 @@ typography|effects:
       must-not: "emit flat legacy keys"
       example: "`fontSize`, `lineHeight`, `effectStyleId` are the legacy keys"
       adr: [2, 5]
+    - must: "add `$overrides` beside `$token` when a layer keeps its text style and replaces one of its members, carrying only the members whose value differs from the style's"
+      must-not: "restate a member the style already declares, or drop the token and inline all thirteen members"
+      example: "`typography: { $token: Type/Body/Default, $type: typography, $overrides: { textDecoration: STRIKETHROUGH } }`"
+      reads: "a member replaced back to its default still diverges — a style carrying STRIKETHROUGH on a layer that turns it off records `textDecoration: NONE`"
+      adr: 128
     - should: "order `shadows` as an array where `inset: true` means inner; `layerBlur`/`backgroundBlur` are singular"
       adr: 2
 gradients:
