@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - DSPEC-82 and DSPEC-83 — a producer writes a stack bottom value first and uses the scalar form for one value; a consumer composites in list order, reversing where the platform paints the topmost layer first (ADR-130)
 - **A library declares which paint property colours its glyphs**: `glyphs.colorProperty` takes `fills` or `strokes` beside `match` and `structure`, so an icon set drawn as outlines has a capturable colour (ADR-131)
 - DSPEC-84 — a producer reads a glyph's colour from the property `glyphs.colorProperty` names, treats absence as `fills`, and records it as `fillColor` whichever property carried it (ADR-131)
+- **A text layer can keep its type token and still replace a member of it.** `styles.typography` and `contentStyles.$text.typography` admit a third form — a token reference carrying `$overrides` — so a locally struck-through line no longer has to discard either the token or the strikethrough (ADR-128)
+- `OverriddenTypographyReference` — `{ $token, $type: 'typography', $extensions?, $overrides }`, where `$overrides` is a `Typography` holding only the members whose resolved value differs from the referenced style's; required, since an instance without it is a `TokenReference` (ADR-128)
+- DSPEC-85 and DSPEC-86 — a member is written only where it diverges from the referenced style, and a consumer applies `$overrides` over the resolved token member by member (ADR-128)
 
 ### Changed
 

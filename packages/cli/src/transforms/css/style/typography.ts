@@ -38,6 +38,15 @@ export function typographyDecls(styles: Record<string, unknown>, tokensFormat: s
     // path below applied it correctly. `normal` for tokens that declare none.
     const companion = resolved.replace(/^var\((--[\w-]+)/, '$1').match(/^(--[\w-]+)/)?.[1];
     if (companion) decls.push(`letter-spacing: var(${companion}-letter-spacing, normal)`);
+
+    // A reference may carry the members that diverge from the style it names
+    // (ADR-128, DSPEC-86). They go through this same function so the member → CSS
+    // mapping has one owner, and they land after the shorthand and its companion so
+    // the cascade leaves the override winning rather than being reset by them.
+    const overrides = (v as { $overrides?: unknown }).$overrides;
+    if (overrides && typeof overrides === 'object') {
+      decls.push(...typographyDecls({ typography: overrides }, tokensFormat));
+    }
     return decls;
   }
 

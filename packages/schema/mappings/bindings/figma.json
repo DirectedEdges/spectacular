@@ -584,7 +584,7 @@
           "text"
         ],
         "target": "Typography.apply",
-        "notes": "Accepts Typography or TokenReference. A font that fails to load degrades to Inter Regular with a warning, never aborts.",
+        "notes": "Accepts Typography, TokenReference, or a reference carrying $overrides. A reference sets the named text style and then applies each overridden member on top, in that order — applying the style afterwards would reset them. A font that fails to load degrades to Inter Regular with a warning, never aborts.",
         "rule": "namedStyleVersusInline",
         "onAbsent": "unverified",
         "basis": "implementation"
