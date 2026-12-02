@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Workspace setup now offers visual testing as a fifth pass, and an installed skill drives it** through the staged run — scaffold, Figma baselines, screenshots, scoring, and the report page — with the costly baseline capture scoped before it spends your Figma quota.
 - **`glyphs.colorProperty` declares whether a library's icons carry their colour on a fill or a stroke**, scaffolded as a commented line beside the glyph forms; an invalid value warns and a glyph's colour is read from fills. Declaring it changes the block the icon cache keys on, so the next run refetches that source's icons once.
 - **`icons.setup` works out which paint property the icons carry their colour on** and writes `colorProperty` with the membership form — from the same leaf vectors it already samples for structure.
 
@@ -36,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Roles are now proposed from your specs with no Figma connection**, classifying each component's own control before its parts, so a text field is proposed as a text box; the plugin is needed only for the sweep that writes the approved annotations back.
+- **A visual-testing report page that cannot read its data now says so** — at the scaffold, at the diff that publishes it, and at the host's own boot. Static paths are resolved once, at boot, so the fix is a Storybook restart.
 - **`specs analyze` refuses to run on a tree whose fetched data is absent** — a source declaring `variables` or `styles` with no `<alias>.<kind>.json` on disk now fails before any report is written, naming each missing file and directing the reader to `specs fetch`. A source that declares neither kind stays silent, because a foundations file carrying no variables is a correct configuration. The raw payloads are gitignored while `data/cache/` stays committed, so a fresh clone or a new worktree has the cache index and none of the token universe behind it — analysed anyway, that tree reported `collections: []`, which cannot be told apart from a library that declares no themes.
 
 - **`specs generate` refuses to overwrite authored specs** — an existing spec with no `metadata.source` is authored work, and the run now aborts before writing anything, naming the components. Replacing authored specs requires an explicit `--overwrite`; the `specs run` pipeline can never pass it, so a watch chain is structurally incapable of destroying authored work. The posture skill's start command now carries `--skip scan generate`.

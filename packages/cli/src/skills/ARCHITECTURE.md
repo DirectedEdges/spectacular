@@ -109,6 +109,7 @@ The distinction that makes this safe: the parent *names* the invocation, so the 
 | `specs-cli.states.setup` | `statesSetup.md` | — |
 | `specs-cli.icons.setup` | `iconsSetup.md` | — |
 | `specs-cli.images.setup` | `imagesSetup.md` | — |
+| `specs-cli.testing.visual` | `testingVisual.md` | — |
 | `specs-cli.authoring.primer` | `authoringPrimer.md` | 9 × `rules/*.yaml`, 5 × `references/*.md` |
 | `specs-cli.guidelines.propose` | `guidelinesPropose.md` | `templates/rules.yaml` |
 | `specs-cli.component.author` | `componentAuthor.md` | 5 × `templates/*.yaml` |
@@ -126,6 +127,6 @@ The distinction that makes this safe: the parent *names* the invocation, so the 
 
 Each of these is a stale statement in the source, not a design question.
 
-- `../commands/skills.ts`'s doc comment and the `install` command description both name only *"premerge, release"*. Fourteen skills install, including the whole authoring set.
+- `../commands/skills.ts`'s doc comment and the `install` command description both name only *"premerge, release"*. Fifteen skills install, including the whole authoring set.
 - `templates/guidelinesRules.yaml` — installed as `specs-cli.guidelines.propose/templates/rules.yaml` — carries the pre-ADR-118 shape: a `guidelines/<area>/<topic>/rules.yaml` path that exists in no workspace, and the retired `must`/`never`/`should`/`could` modality keys. The skill body itself tells the reader to copy `templates/guidelines.yaml` from the component-author skill instead, so the installed template is dead weight pointing at a retired path.
 - `authoringPrimer.md`'s description line says *"the six references"*, which names its six pointer forms rather than its five reference files.
