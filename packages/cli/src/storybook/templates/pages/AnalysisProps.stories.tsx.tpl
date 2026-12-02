@@ -31,10 +31,22 @@ interface PropsAnalysis {
   slots: SlotEntry[];
 }
 
-const DATA: PropsAnalysis = {{ANALYSIS_DATA}};
-/* A workspace analyzed before the per-component type map existed publishes
-   without it; the page then falls back to the frequency rows' declared types. */
-const PROP_TYPES: PropsAnalysis['propTypes'] = DATA.propTypes || {};
+const RAW: Partial<PropsAnalysis> = {{ANALYSIS_DATA}};
+/* The analyzer always writes every section, but the published file can be
+   hand-edited or predate a section (propTypes landed after the first release).
+   Defaulting each section here means a partial file renders as empty sections
+   rather than a dead page. */
+const DATA: PropsAnalysis = {
+  summary: { totalProps: 0, totalComponents: 0, uniquePropNames: 0, typeDistribution: {}, ...RAW.summary },
+  propNameFrequency: RAW.propNameFrequency || [],
+  propTypes: RAW.propTypes || {},
+  typeDiscordance: RAW.typeDiscordance || [],
+  enumDiscordance: RAW.enumDiscordance || [],
+  booleanNamingPatterns: RAW.booleanNamingPatterns || { isPrefix: 0, hasPrefix: 0, canPrefix: 0, bare: 0 },
+  apiSurface: RAW.apiSurface || [],
+  slots: RAW.slots || [],
+};
+const PROP_TYPES = DATA.propTypes;
 
 const TYPE_ORDER = ['enum', 'string', 'boolean', 'slot', 'number', 'image', 'object'];
 const TYPE_COLORS: Record<string, string> = {
@@ -327,11 +339,13 @@ function PropsPage() {
       </div>
 
       <FilterTiles filter={filter} onToggle={(key) => setFilter((f) => f === key ? null : key)} />
-      <p className="fact">
-        {bp.bare === DATA.summary.typeDistribution.boolean
-          ? <>All <b>{bp.bare}</b> boolean props use bare names — none carry an <code>is</code>/<code>has</code>/<code>can</code> prefix.</>
-          : <>Boolean naming: {bp.bare} bare, {bp.isPrefix} <code>is</code>-, {bp.hasPrefix} <code>has</code>-, {bp.canPrefix} <code>can</code>-prefixed.</>}
-      </p>
+      {DATA.summary.typeDistribution.boolean ? (
+        <p className="fact">
+          {bp.bare === DATA.summary.typeDistribution.boolean
+            ? <>All <b>{bp.bare}</b> boolean props use bare names — none carry an <code>is</code>/<code>has</code>/<code>can</code> prefix.</>
+            : <>Boolean naming: {bp.bare} bare, {bp.isPrefix} <code>is</code>-, {bp.hasPrefix} <code>has</code>-, {bp.canPrefix} <code>can</code>-prefixed.</>}
+        </p>
+      ) : null}
       <p className="sub">
         {isName
           ? 'Every distinct prop name, its count of carrying components, and its declared type(s). Click a tile to filter; click a row for the components — and, where the catalogue disagrees, the full discordance.'
@@ -422,6 +436,7 @@ function PropsPage() {
 function Slots() {
   const [f, setF] = React.useState<'all' | 'constrained' | 'open'>('all');
   const rows = DATA.slots.filter((sl) => f === 'all' || (f === 'constrained' ? !!sl.anyOf : !sl.anyOf));
+  if (DATA.slots.length === 0) return null;
   const constrained = DATA.slots.filter((sl) => sl.anyOf).length;
   return (
     <div style={{ marginTop: 32 }}>

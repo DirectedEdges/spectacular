@@ -93,6 +93,17 @@ describe('analysis concern build', () => {
     expect(page!.content).not.toContain('Specs');
   });
 
+  it('builds the Props page from a partial file — missing sections default, never crash', async () => {
+    const analysis = path.join(dir, 'analysis');
+    fs.mkdirSync(analysis, { recursive: true });
+    // A hand-edited or truncated file: only a summary, every other section absent.
+    fs.writeFileSync(path.join(analysis, 'props.yaml'), 'summary:\n  totalProps: 0\n');
+    const files = await analysisConcern.build(ws());
+    const page = files.find((f) => f.path === 'Props.stories.tsx');
+    expect(page).toBeDefined();
+    expect(page!.content).toContain('"totalProps":0');
+  });
+
   it('keeps the generic two-tab page for analyses without a report', async () => {
     const analysis = path.join(dir, 'analysis');
     fs.mkdirSync(analysis, { recursive: true });
