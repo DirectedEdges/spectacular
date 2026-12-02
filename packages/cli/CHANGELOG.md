@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The published Storybook's Props page is a report, not a raw YAML dump** — a type census that doubles as a one-at-a-time filter bar, a By name / By component pivot with expandable rows detailing type and enum disagreements, and a slots table, all baked in at `specs storybook publish` time.
+- **`specs analyze props` counts a closed string as `enum` in the type census and writes each component's declared types into props.yaml** (`propTypes`).
 - **Workspace setup now offers visual testing as a fifth pass, and an installed skill drives it** through the staged run — scaffold, Figma baselines, screenshots, scoring, and the report page — with the costly baseline capture scoped before it spends your Figma quota.
 - **`glyphs.colorProperty` declares whether a library's icons carry their colour on a fill or a stroke**, scaffolded as a commented line beside the glyph forms; an invalid value warns and a glyph's colour is read from fills. Declaring it changes the block the icon cache keys on, so the next run refetches that source's icons once.
 - **`icons.setup` works out which paint property the icons carry their colour on** and writes `colorProperty` with the membership form — from the same leaf vectors it already samples for structure.
