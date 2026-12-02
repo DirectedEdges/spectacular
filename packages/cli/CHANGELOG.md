@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`glyphs.colorProperty` declares whether a library's icons carry their colour on a fill or a stroke**, scaffolded as a commented line beside the glyph forms; an invalid value warns and a glyph's colour is read from fills. Declaring it changes the block the icon cache keys on, so the next run refetches that source's icons once.
+- **`icons.setup` works out which paint property the icons carry their colour on** and writes `colorProperty` with the membership form — from the same leaf vectors it already samples for structure.
+
 - **`rules/props.yaml · stateProps` pairs a `state` enum with `disabled`** — active states are declared illegal while disabled through `invalidPropCombinations`.
 - **`rules/anatomy.yaml` rules out hand-authored `promotedPrimitive` blocks** — the extension is a generator capture record; authored elements declare `instanceOf` and render as instances. The slots reference carries the same caution.
 - **The slots reference states the slot-only component shape** — the root is the slot; a container root is earned by a sibling element, and generated exemplars showing a leftover wrapper are capture evidence, not the authored contract.

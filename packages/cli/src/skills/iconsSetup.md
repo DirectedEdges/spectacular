@@ -151,6 +151,27 @@ Say the refetch is coming before you start. On a large icon file it is the slowe
 
    A glyph has no properties by definition: a component that can be configured is a configurable component. If the set you identified in step 2 is property-bearing, the structural form cannot claim it and the name form is your only option — say so rather than building a matcher that will match nothing.
 
+10a. **Say which paint property carries the icons' colour.** Membership answers *which components are icons*; this answers *how one is coloured*, and the same leaf vectors you already read in step 3 answer it:
+
+   - Every leaf carries a visible **fill** and no stroke → declare nothing. `fills` is the default.
+   - Every leaf carries a visible **stroke** and an empty fill list → declare `colorProperty: strokes`.
+
+   ```yaml
+   glyphs:
+     match: 'Icon/{i}'
+     colorProperty: strokes
+   ```
+
+   Getting this wrong is silent and total. A glyph's colour is read from the declared property and nowhere else, so an outline set left at the default records **no colour on any icon in the library** — and a component exposing a colour prop over that set records no difference between its colour values, so every colour variant diffs as identical to the default and is dropped. The symptom is a colour prop whose variants have vanished, which points nowhere near this line.
+
+   Three things to get right:
+
+   - **It is not a membership form.** A block carrying only `colorProperty` declares no glyphs at all and is dropped whole. It accompanies `match`, `structure`, or both.
+   - **It is one value for the library.** A set that genuinely mixes filled and stroked icons cannot describe itself here; report that rather than picking the majority, because the minority then captures nothing.
+   - **A stroked set cannot use `structure.fill`.** That member tests for fills its leaves do not have, so it narrows the match to nothing. Identify a stroked population through `match`, or through `structure` without `fill`.
+
+   Declaring it changes the block, and the block is what the icon cache records as its identity — so the next run refetches that source's icons once. Expected, and worth saying in the report.
+
 11. **Two populations, and only one `match`.** A file often holds two patterned sets — `Icon / <{i}>` and `Icon object / <{i}>`, or a current generation beside a legacy one. `match` holds one pattern, so they cannot both be named that way.
 
    What is available:
@@ -168,6 +189,7 @@ Say the refetch is coming before you start. On a large icon file it is the slowe
 
    - the grouping from step 2, as counts
    - the form chosen, and why the other was rejected — for a structural match, the sampled components it was derived from
+   - which paint property the leaves carry their colour on, and so whether `colorProperty` was declared
    - recall and precision, as numbers
    - every component you called an icon that the convention does **not** match, named
    - anything it matches that you did not call an icon, named — this list should be empty, and if it is not, say why you are accepting it
