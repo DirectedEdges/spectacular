@@ -2,7 +2,7 @@
 
 **Branch**: `128-text-decoration-override`
 **Created**: 2026-11-23
-**Status**: DRAFT
+**Status**: ACCEPTED
 **Summary**: An `OverriddenTypographyReference` joins the token and inline forms of `typography`, carrying the members that diverge from the referenced style.
 **Decides**: the shape a `typography` value takes when it references a type token and one of that token's members is locally replaced; what presence in the override block asserts; which members may appear; whether the mechanism reaches other composite token-bindable values; the vocabulary for both the key and the new named type
 **Deciders**: Nathan Curtis (author)
@@ -37,17 +37,17 @@ That exclusivity holds a hidden assumption: a referenced type token fully determ
 
 A text layer can carry a named text style **and** a locally replaced member at the same time, without the style binding breaking. Applying a strikethrough is the case that surfaced this: the layer keeps its text-style binding, and the resolved text decoration is the local one.
 
-Both of the authoring surfaces the contract is captured from report the coexistence, and both report the resolved member values and the style binding together on the node. What they do **not** share is any way to attribute an override to a particular member, and the two differ in what it costs to find out:
+Both authoring surfaces report the coexistence, and both can be made to say which member diverges — but they put the two halves of that comparison in different places, so neither reads the answer directly off one field:
 
-- **The REST shape is documented.** `TypeStyle` carries every resolved typography member — `textDecoration`, whose documented values are `NONE`, `UNDERLINE` and `STRIKETHROUGH`, among them — while the node's style map carries the text-style id. It also carries `isOverrideOverTextStyle`, documented as "Whether overrides exist over a text style": one boolean for the whole node, saying some member was replaced without naming which. The style's own definition is a node in the library file, reachable by explicit id; the published-style listing carries `key`, `name`, `description`, `remote` and `style_type` and no member values, so the definition's members come from resolving that node.
-- **The plugin surface has no such boolean**, and does not need one. A text style resolves to an object carrying its own members directly — `textDecoration` among them — so the comparison is a property read rather than a second lookup. `isOverrideOverTextStyle` is a REST affordance only, and a reader should not go looking for it on the other side.
+- **REST reports both halves on the node.** The node's `style` block carries the **bound style's declared** members — not what the layer renders — while the applied members sit in the per-character `styleOverrideTable`, on an entry flagged `isOverrideOverTextStyle`. A strikethrough applied over an underlined style therefore reads `UNDERLINE` in `style` and `STRIKETHROUGH` in the override entry, and the difference between them *is* the override. Nothing else need be fetched: the published-style listing carries no member values, and it does not have to.
+- **The plugin reports the resolved members and nothing about the style.** The node carries what the layer renders, so the style's own members must be looked up — `getStyleByIdAsync` returns an object carrying `textDecoration` and the rest directly. That lookup already happens to resolve the style's name, so the members come free; the cost is a cache, not a request.
 
-The asymmetry runs opposite to intuition. The runtime with the override flag is the one that pays to answer the member-level question, because its style listing is metadata only; the runtime without the flag already has the definition in hand.
+The asymmetry is real but modest, and it runs opposite to the obvious guess. The runtime with an override flag never needs it for attribution, because it already holds both sides; the runtime without one pays a lookup it was making anyway.
 
 Two consequences follow, and they are the reason this is a contract decision rather than a capture bug:
 
-- **A member-level answer requires the definition.** Whether a resolved `STRIKETHROUGH` is a local replacement or something the token itself carries cannot be read off the layer. The unattributed boolean narrows the question; only the definition's own members answer it.
-- **A member replaced back to its default is invisible without the definition.** A style carrying `STRIKETHROUGH` on a layer that turns the decoration *off* resolves to `NONE` — the declared default, which a capture omits. So the layer reports no decoration at all, and "agrees with the style" and "overridden to none" are indistinguishable in the captured data. This is the case that makes the lookup obligatory rather than merely more precise, and it is why the comparison runs over default-filled values on both sides rather than over present-and-absent keys.
+- **A member-level answer requires both halves, wherever they live.** Whether a resolved `STRIKETHROUGH` is a local replacement or something the token itself carries cannot be read from a single field on either surface. It is always a comparison.
+- **A member replaced back to its default is invisible without that comparison.** A style carrying `STRIKETHROUGH` on a layer that turns the decoration *off* resolves to `NONE` — the declared default, which a capture omits. "Agrees with the style" and "overridden to none" are then indistinguishable from the rendered value alone. This is the case that makes the comparison obligatory rather than merely more precise, and it is why it runs over default-filled values on both sides rather than over present-and-absent keys.
 - **The spec has nowhere to put the answer.** Even once a producer knows that one member diverges, `TypographyStyleValue` admits no value that says "this token, with this member replaced". The honest options available today are both lossy: emit the token and discard the divergence, or discard the token and emit all thirteen resolved members inline. The first under-describes the text; the second destroys the token binding that the authoring file still holds, so a render back to the file would detach a style that was never detached.
 
 ### How narrow the surface is
@@ -230,7 +230,7 @@ A member appears in `$overrides` if and only if its resolved value differs from 
 - It makes the common case empty. Text that uses its token unmodified carries no `$overrides` at all, so the new arm appears only where it says something.
 
 **Cons / Trade-offs**:
-- It obliges the producer to resolve the style's definition, which is a strictly larger capability than reading the node. Where a definition is not resolvable — a style owned by a library the producer cannot read is the case to expect — divergence cannot be computed, and the producer emits the token alone, exactly as today. So absence carries a blind spot: "no divergence" and "divergence not determinable" look alike in the document. *(Whether a remote style's definition is reachable in practice is a producer-side question this ADR does not answer; it is noted because it bounds what absence proves.)*
+- It obliges the producer to hold both halves of the comparison, which the surfaces supply differently — one on the node, one through a style lookup. Where the declared side is unavailable, divergence cannot be computed and the producer emits the token alone, exactly as today. So absence carries a blind spot: "no divergence" and "divergence not determinable" look alike in the document. The blind spot is narrow rather than theoretical — both surfaces supply the declared side for a style the producer can see at all — but it is why DSPEC-85 states the degradation rather than assuming it never happens.
 - Determinism holds per run but not across producers with different access to the library.
 
 ---
@@ -450,7 +450,7 @@ Per-package implementation analysis: `specs-local-workspace/adr/128/plan.md` (ma
 
 - A spec can state that text uses a type token **and** that a member of it is locally replaced. Today it must discard one of the two facts.
 - The spec → file direction stops detaching bound text styles for a locally replaced member, and the file → spec → file round trip becomes stable for this case rather than compounding the loss on each pass.
-- Producing the new form requires resolving a referenced style's own member values, which is a larger capability than reading the node. Where a definition is unreachable, output is unchanged from today, and an absent `$overrides` therefore does not prove the absence of divergence.
+- Producing the new form requires both the layer's members and the style's declared ones. Neither surface demands a new request for that: REST carries both on the node, and the plugin's style lookup already runs to resolve the name. Where the declared side is unavailable, output is unchanged from today, and an absent `$overrides` therefore does not prove the absence of divergence.
 - `TypographyStyleValue` has three object forms. A consumer narrowing on the union must handle the third; one that tests only for `$token` degrades silently.
 - The pattern is set for `EffectsStyleValue`, which has the identical union shape, without this ADR extending to it. A later ADR adopting it adds one definition and one arm.
 - Two properties in the contract are named for overrides — `Element.overrides` (ADR-119, instance internals, keyed by element) and `$overrides` (this ADR, token members, inside a style value). The docs must state the distinction where both are reachable.
