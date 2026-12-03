@@ -92,12 +92,12 @@ const CSS = `
 .props-report .arrow { font-size: 10px; }
 .props-report .xrow { border-top: 1px solid rgba(0,0,0,0.08); }
 .props-report .xrow:first-of-type { border-top: none; }
-.props-report .xrow > button { width: 100%; padding: 8px 4px; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.props-report .xrow > button { width: 100%; padding: 8px 4px; background: none; border: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 .props-report .xrow > button:hover { background: rgba(0,0,0,0.04); }
-.props-report .ename { font-size: 11.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.props-report .ename { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .props-report .n { font-variant-numeric: tabular-nums; text-align: right; opacity: 0.75; }
 .props-report .n.main { opacity: 1; font-weight: 600; }
-.props-report .typechips { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11.5px; opacity: 0.85; }
+.props-report .typechips { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; opacity: 0.85; }
 .props-report .typechips .k { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .props-report .rbadges { display: flex; gap: 6px; justify-content: flex-end; }
 .props-report .chev { opacity: 0.5; font-size: 11px; }
