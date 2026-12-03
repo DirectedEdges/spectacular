@@ -62,7 +62,7 @@ const CATEGORY_FALLBACK_TYPE: Record<CategoryKey, string | null> = {
 };
 
 const CSS = `
-.styling-report { font-size: 14px; line-height: 1.45; }
+.styling-report { font-family: "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.45; }
 .styling-report .mono, .styling-report code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.93em; }
 .styling-report .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .styling-report .ptabs { display: flex; gap: 6px; }
