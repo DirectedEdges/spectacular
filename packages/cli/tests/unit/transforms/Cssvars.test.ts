@@ -182,9 +182,16 @@ describe('CssvarsTransformer', () => {
     expect(out).not.toContain('--elevation-raised:');
   });
 
-  it('emits fill styles from the topmost visible paint as gradient functions', async () => {
+  it('emits every visible paint of a fill style as a background layer list', async () => {
     const out = await runFinalize();
-    expect(out).toContain('--brand-gradient: linear-gradient(180deg, #ffffff 0%, #000000 100%);');
+    // This style holds two paints — a solid black under a gradient. Emitting
+    // only the topmost gave the custom property one paint of two, so a spec
+    // referencing the style painted a surface that looked nothing like it
+    // (ADR-130). CSS lists the top layer first, so the gradient leads and the
+    // solid follows as the degenerate single-stop gradient a layer must be.
+    expect(out).toContain(
+      '--brand-gradient: linear-gradient(180deg, #ffffff 0%, #000000 100%), linear-gradient(#000000 0 0);'
+    );
   });
 
   it('emits text styles as font shorthands', async () => {

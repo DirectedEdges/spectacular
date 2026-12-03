@@ -24,6 +24,11 @@
 #     children:
 #       - type: VECTOR
 #         name: 'Vector'
+#   # Which paint property carries a glyph's colour (default 'fills'). Declare
+#   # 'strokes' for an icon set drawn as outlines, whose vectors carry no fill —
+#   # otherwise a glyph's colour is read from fills and found nowhere.
+#   # Changing this block refetches the library's icons once.
+#   colorProperty: strokes
 
 # Layer holding code-only props — https://spectacular.systems/settings/code-only-props-pattern/
 # codeOnlyProps:

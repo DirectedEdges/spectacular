@@ -95,6 +95,13 @@ interface PropsAggregate {
     typeDistribution: Record<string, number>;
   };
   propNameFrequency: PropNameEntry[];
+  /**
+   * name → component → effective type: which type each component declares the
+   * name as, with a closed string reported as `enum`. The frequency row's
+   * `types` says a name diverges; this says which component holds which side,
+   * which is what a report needs to mark the components rather than the name.
+   */
+  propTypes: Record<string, Record<string, string>>;
   typeDiscordance: TypeDiscordanceEntry[];
   enumDiscordance: EnumDiscordanceEntry[];
   booleanNamingPatterns: Record<string, number>;
@@ -194,12 +201,24 @@ function extractProps(scopeKey: string, comp: Record<string, unknown>): PropEntr
   return results;
 }
 
+/**
+ * The type a reader of the catalogue experiences: a string with a closed value
+ * set is an `enum`, every other prop is its declared type. Only strings split —
+ * a number with a closed set (a size scale) still reads as a number. Declared
+ * types elsewhere in this report stay declared: enumDiscordance compares open
+ * and closed declarations within one declared type, which the split would part.
+ */
+function effectiveType(e: PropEntry): string {
+  return e.type === 'string' && e.hasEnum ? 'enum' : e.type;
+}
+
 function buildAggregate(results: PropEntry[]): PropsAggregate {
   const totalComponents = new Set(results.map(r => r.component)).size;
 
   const typeDist: Record<string, number> = {};
   for (const r of results) {
-    typeDist[r.type] = (typeDist[r.type] ?? 0) + 1;
+    const t = effectiveType(r);
+    typeDist[t] = (typeDist[t] ?? 0) + 1;
   }
 
   const nameIndex = new Map<string, PropEntry[]>();
@@ -221,6 +240,11 @@ function buildAggregate(results: PropEntry[]): PropsAggregate {
         ...(types.length > 1 ? { typeConflict: true as const } : {}),
       };
     });
+
+  const propTypes: Record<string, Record<string, string>> = {};
+  for (const [name, entries] of nameIndex.entries()) {
+    propTypes[name] = Object.fromEntries(entries.map(e => [e.component, effectiveType(e)]));
+  }
 
   // A name two components spell with different types is read as one prop and is
   // not one: a `placeholder` that is text here and a flag there cannot be
@@ -318,6 +342,7 @@ function buildAggregate(results: PropEntry[]): PropsAggregate {
   return {
     summary: { totalProps: results.length, totalComponents, uniquePropNames: nameIndex.size, typeDistribution: typeDist },
     propNameFrequency,
+    propTypes,
     typeDiscordance,
     enumDiscordance,
     booleanNamingPatterns: boolPatterns,

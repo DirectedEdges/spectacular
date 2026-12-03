@@ -42,6 +42,18 @@ const baselinesDir = [
   path.resolve(here, '../visualtesting/baselines'),
 ].find((d) => fs.existsSync(d)) ?? path.resolve(here, '../../testing/visual');
 
+// staticDirs is read once, at boot. A visual-testing directory created after
+// that is never mounted, so the published report page loads and its data fetch
+// 404s — with nothing between the two to say so. Say it here, where the skip
+// happens, and only in a workspace that has published a report page.
+if (!fs.existsSync(baselinesDir) && fs.existsSync(path.join(contentDir, 'visualtesting'))) {
+  console.warn(
+    `[specs] A visual-testing report page is published, but ${path.relative(workspaceRoot, baselinesDir)} ` +
+      `does not exist — /baselines is not mounted and that page will have no data to read. ` +
+      `Run \`specs testing visual init\`, then restart this Storybook: static paths are resolved at boot.`,
+  );
+}
+
 // Generated elements under ../../webcomponents/ import 'lit' from outside this
 // project root, where node resolution finds no node_modules — pin it here.
 function litAlias(): Record<string, string> {

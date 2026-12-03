@@ -50,7 +50,7 @@ export type Styles = Partial<{
   strokeWeight: Style | Sides;
   /** Dash pattern for a stroke. Present (non-null) when the stroke is dashed; null or absent when solid. Structural property — not token-bindable. @since 0.27.0 */
   strokeDashPattern: StrokeDashPattern | null;
-  typography: TokenReference | Typography;
+  typography: TokenReference | OverriddenTypographyReference | Typography;
   /** Horizontal text alignment using logical inline-axis directions (`START`/`END`). `JUSTIFY` maps from Figma's `JUSTIFIED`. Structural property — not token-bindable. Present on TEXT element type only. @since 0.29.0 */
   textAlignHorizontal: TextAlignHorizontal;
   /** Where text sits within the height available to it. Structural property — not token-bindable. @since 0.40.0 */
@@ -103,7 +103,7 @@ export type TextContentStyles = Partial<{
   /** Text color of the content. */
   textColor: ColorStyle;
   /** Typography of the content, as a composite or a type-token reference. */
-  typography: TokenReference | Typography;
+  typography: TokenReference | OverriddenTypographyReference | Typography;
   /** Horizontal text alignment, using logical inline-axis directions (`START`/`END`). */
   textAlignHorizontal: TextAlignHorizontal;
   /** Vertical text alignment. */
@@ -172,6 +172,8 @@ export interface TokenReference {
    * shadow, gradient, typography. "effects" is a Specs extension for EffectsGroup references
    * (multi-shadow + blur composite) with no DTCG equivalent. "image" is a Specs extension for
    * fill-style references whose styled paint is an image (ADR-063), likewise without a DTCG equivalent.
+   * "colorStack" is a Specs extension for fill- and stroke-style references holding two or more
+   * paints; the style's own paints live in the fetched styles data, not in the spec.
    */
   $type:
     | 'color'
@@ -183,7 +185,8 @@ export interface TokenReference {
     | 'gradient'
     | 'typography'
     | 'effects'
-    | 'image';
+    | 'image'
+    | 'colorStack';
   /** Tool-specific metadata per DTCG §5.2.3 (reverse domain name notation). Optional; not required for platform code generation. */
   $extensions?: {
     'com.figma'?: {
@@ -197,6 +200,31 @@ export interface TokenReference {
       rawValue?: string | number | boolean | ColorObject;
     };
   };
+}
+
+/**
+ * A type token reference carrying the members whose resolved value differs from the
+ * ones the referenced style declares.
+ *
+ * Identical to {@link TokenReference} but for `$overrides` and a `$type` narrowed to
+ * `'typography'`. A text layer can hold a named text style and a locally replaced member
+ * at once without the binding breaking, and this is the form that states both: the token
+ * for a consumer that resolves tokens, the diverging members for one that renders text.
+ *
+ * `$overrides` is required. An instance with no overrides is a {@link TokenReference},
+ * and an optional member would let one value match two arms of the union — which fails
+ * validation rather than degrading.
+ * @since 0.41.0
+ */
+export interface OverriddenTypographyReference {
+  /** DTCG dot-separated token path, as {@link TokenReference.$token}. */
+  $token: string;
+  /** Narrowed to the one token type whose value has members to override. */
+  $type: 'typography';
+  /** Tool-specific metadata per DTCG §5.2.3, as {@link TokenReference.$extensions}. */
+  $extensions?: TokenReference['$extensions'];
+  /** The members whose resolved value differs from the referenced style's own. */
+  $overrides: Typography;
 }
 
 /**
@@ -243,12 +271,29 @@ export interface ColorObject { /** Candidate */
 export type ColorString = string;
 
 /**
+ * Two or more colour values painted over each other, the bottom one first.
+ * Mirrors `ColorStack` in `schema/styles.schema.json`.
+ *
+ * The order is the contract and no consumer may re-derive it: index 0 is the value
+ * furthest back, which is the order Figma's paint arrays, SwiftUI's `ZStack` children
+ * and Jetpack Compose's `Box` children all use. CSS lists the top layer first, so a
+ * CSS consumer reverses (DSPEC-82).
+ *
+ * A single value always takes the scalar form — an array is itself the signal that a
+ * value is stacked, which is why the schema sets `minItems: 2`. An item takes the same
+ * forms a scalar does, minus the stack: a stack never nests.
+ *
+ * @since 0.42.0
+ */
+export type ColorStack = (ColorString | ColorObject | TokenReference | GradientValue)[];
+
+/**
  * Colour-specific style value type.
  * Mirrors `ColorStyleValue` in `schema/styles.schema.json`.
  * Used for `backgroundColor`, `fillColor`, `textColor`, and `strokes` — the four properties
  * whose values are always colour-semantics and may carry gradient data.
  */
-export type ColorStyle = ColorString | ColorObject | TokenReference | GradientValue | null;
+export type ColorStyle = ColorString | ColorObject | TokenReference | GradientValue | ColorStack | null;
 
 /**
  * A style value on the mathematical unit interval [0, 1].

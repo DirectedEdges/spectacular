@@ -26,6 +26,7 @@ import { reportNameWarnings } from './css/values/nameWarnings.js';
 import { recordExternalWrite } from './externalWrites.js';
 import { loadFoundations, type FoundationsData } from '../utilities/loadFoundations.js';
 import { SectionedFile } from '../utilities/sectionedFile.js';
+import { collectStyleDefinitions } from '../utilities/styleDefinitions.js';
 
 type Json = Record<string, any>;
 
@@ -268,10 +269,16 @@ export class CssvarsTransformer implements Transformer {
       if (emittedFill.has(name)) continue;
       const fills = defs.fill.get(s.id);
       if (!fills) continue;
-      // Topmost visible paint is what renders (Figma paints bottom→top).
-      const paint = [...fills].reverse().find((p: Json) => p.visible !== false);
-      if (!paint) continue;
-      const value = paint.type === 'SOLID' ? colorToCss(paint.color) : gradientCss(paint, boundVar);
+      // Figma paints bottom→top, so the visible list is already in spec order.
+      const visible = (fills as Json[]).filter((p: Json) => p.visible !== false);
+      if (visible.length === 0) continue;
+      // A style holding two or more paints is what `$type: colorStack` points
+      // at (ADR-130). Emitting only the topmost gave the custom property one
+      // paint of several, so a spec referencing the style painted a surface
+      // that looked nothing like the style.
+      const value = visible.length > 1
+        ? fillStackCss(visible, boundVar)
+        : paintCss(visible[0], boundVar);
       if (value) {
         emittedFill.add(name);
         fillLines.push(`  ${name}: ${value};`);
@@ -352,29 +359,11 @@ ${modeBlocks.join('\n\n')}
 // style (node.styles.text/effect/fill → node.style/effects/fills).
 // ---------------------------------------------------------------------------
 
-interface StyleDefs {
-  text: Map<string, Json>;
-  effect: Map<string, Json[]>;
-  fill: Map<string, Json[]>;
-}
-
-function collectStyleDefs(fileJsons: Json[]): StyleDefs {
-  const defs: StyleDefs = { text: new Map(), effect: new Map(), fill: new Map() };
-  const walk = (node: Json | undefined): void => {
-    if (!node) return;
-    const styles = node.styles ?? {};
-    if (styles.text && node.style && !defs.text.has(styles.text)) defs.text.set(styles.text, node.style);
-    if (styles.effect && Array.isArray(node.effects) && node.effects.length && !defs.effect.has(styles.effect)) {
-      defs.effect.set(styles.effect, node.effects);
-    }
-    if (styles.fill && Array.isArray(node.fills) && node.fills.length && !defs.fill.has(styles.fill)) {
-      defs.fill.set(styles.fill, node.fills);
-    }
-    (node.children ?? []).forEach(walk);
-  };
-  for (const fj of fileJsons) walk(fj.document);
-  return defs;
-}
+// The walk moved to `utilities/styleDefinitions`, where the Storybook Color
+// page and the foundations analysis read it too. A style's value lives on the
+// nodes that use it, so every consumer that wants one has to sample a usage —
+// and three of them had grown their own copy of this.
+const collectStyleDefs = collectStyleDefinitions;
 
 // ---------------------------------------------------------------------------
 // Value rendering
@@ -440,6 +429,33 @@ const pct = (n: number): string => `${round2(n * 100)}%`;
  * screen space: θ = atan2(dx, −dy). Angular sweeps start at Figma's 3 o'clock
  * (CSS `from 90deg`); rotation is an accepted limitation (no schema support).
  */
+/** One paint as a CSS value — a colour for a solid, a function for a gradient. */
+function paintCss(p: Json, boundVar: (bv: Json | undefined) => string | null): string | null {
+  return p.type === 'SOLID' ? colorToCss(p.color) : gradientCss(p, boundVar);
+}
+
+/**
+ * A style's paints as a CSS `background` layer list.
+ *
+ * CSS lists the top layer first and Figma's array holds the bottom paint
+ * first, so the list reverses (DSPEC-83). A solid becomes a degenerate
+ * single-stop gradient, since a background layer is an image and a bare colour
+ * in the comma list is not one.
+ *
+ * Null when any paint fails to render: a custom property holding a partial
+ * stack is worse than one holding nothing, because nothing is visible as a
+ * missing declaration while a partial stack silently looks wrong.
+ */
+function fillStackCss(paints: Json[], boundVar: (bv: Json | undefined) => string | null): string | null {
+  const layers: string[] = [];
+  for (const p of [...paints].reverse()) {
+    const value = paintCss(p, boundVar);
+    if (!value) return null;
+    layers.push(p.type === 'SOLID' ? `linear-gradient(${value} 0 0)` : value);
+  }
+  return layers.join(', ');
+}
+
 function gradientCss(p: Json, boundVar: (bv: Json | undefined) => string | null): string | null {
   const h = p.gradientHandlePositions;
   if (!h || !Array.isArray(p.gradientStops) || p.gradientStops.length < 2) return null;

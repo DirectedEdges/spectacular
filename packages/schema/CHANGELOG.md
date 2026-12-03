@@ -5,13 +5,30 @@ All notable changes to the Specs schema will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.42.0] - Unreleased
+## [0.42.0] - 2026-12-02
+
+- **A fill or stroke can layer several colors or gradients**, carried as an ordered stack a consumer composites bottom-up, so a scrim over a gradient or a layered brand fill survives the round trip intact.
+- **A text layer can keep its typography token and still differ in one member**, recording only what diverges, so a locally struck-through line no longer discards the token that styles everything else.
+- **An icon library can say its glyphs are coloured by strokes rather than fills**, so outline-drawn icon sets get their colour captured instead of losing it.
 
 ### Added
 
-### Changed
+- **A paint property carries a stack of two or more colors or gradients**: `backgroundColor`, `fillColor`, `textColor`, `strokes` and the two `contentStyles` paints take a `ColorStack`, bottom value first, and a single value keeps the scalar form (ADR-130)
+- **A reference to a fill or stroke style holding two or more paints says what it resolves to**: `TokenReference.$type` takes `colorStack`, joining the `effects` and `image` extensions, while a style holding one paint keeps `color` or `gradient` (ADR-130)
+- DSPEC-82 and DSPEC-83 — a producer writes a stack bottom value first and uses the scalar form for one value; a consumer composites in list order, reversing where the platform paints the topmost layer first (ADR-130)
+- **A library declares which paint property colours its glyphs**: `glyphs.colorProperty` takes `fills` or `strokes` beside `match` and `structure`, so an icon set drawn as outlines has a capturable colour (ADR-131)
+- DSPEC-84 — a producer reads a glyph's colour from the property `glyphs.colorProperty` names, treats absence as `fills`, and records it as `fillColor` whichever property carried it (ADR-131)
+- **A text layer can keep its type token and still replace a member of it.** `styles.typography` and `contentStyles.$text.typography` admit a third form — a token reference carrying `$overrides` — so a locally struck-through line no longer has to discard either the token or the strikethrough (ADR-128)
+- `OverriddenTypographyReference` — `{ $token, $type: 'typography', $extensions?, $overrides }`, where `$overrides` is a `Typography` holding only the members whose resolved value differs from the referenced style's; required, since an instance without it is a `TokenReference` (ADR-128)
+- DSPEC-85 and DSPEC-86 — a member is written only where it diverges from the referenced style, and a consumer applies `$overrides` over the resolved token member by member (ADR-128)
 
-### Removed
+### ADRs
+
+#### Accepted
+
+- [128](../../adr/128-text-decoration-override.md) — Overriding a Member of a Bound Typography Token
+- [130](../../adr/130-color-stacks.md) — Color stacks — a layered fill or stroke as an ordered list
+- [131](../../adr/131-glyph-color-property.md) — A library declares which paint property colours its glyphs
 
 
 ## [0.41.1] - 2026-11-23

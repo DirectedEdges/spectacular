@@ -63,7 +63,7 @@
         },
         "glyphs": {
           "type": "object",
-          "description": "Glyph content assets. Absence means the library has no glyph convention. A declared block carries at least one form — match, structure, or both; membership is the union.",
+          "description": "Glyph content assets. Absence means the library has no glyph convention. A declared block carries at least one membership form — match, structure, or both; membership is the union. colorProperty is not a membership form and does not satisfy that requirement.",
           "properties": {
             "match": {
               "type": "string",
@@ -71,6 +71,21 @@
             },
             "structure": {
               "$ref": "#/definitions/GlyphStructure"
+            },
+            "colorProperty": {
+              "description": "The paint property a glyph's colour is read from, for a library that draws its icons with strokes rather than fills.",
+              "default": "fills",
+              "examples": ["strokes"],
+              "oneOf": [
+                {
+                  "const": "fills",
+                  "description": "The colour is a fill, which is the assumption a library makes by declaring nothing."
+                },
+                {
+                  "const": "strokes",
+                  "description": "The colour is a stroke, for an icon set drawn as outlines."
+                }
+              ]
             }
           },
           "anyOf": [

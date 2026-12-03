@@ -10,9 +10,11 @@
 // scoring judgments, and every one of them is a decision --force has no
 // business discarding.
 import fs from 'fs-extra';
+import net from 'net';
 import path from 'path';
 import type { VisualWorkspace } from './paths.js';
 import { SCORING_DEFAULTS } from './ignore.js';
+import { resolveStorybookPort } from '../../storybook/port.js';
 
 const PACKAGE_JSON = {
   name: 'specs-visual-testing',
@@ -79,7 +81,7 @@ $defaults:
 #     note: awaiting image fixtures
 `;
 
-export function runInit(vw: VisualWorkspace, opts: { force?: boolean }): void {
+export async function runInit(vw: VisualWorkspace, opts: { force?: boolean }): Promise<void> {
   const pkgPath = path.join(vw.root, 'package.json');
   if (fs.existsSync(pkgPath) && !opts.force) {
     seedIgnore(vw);
@@ -87,6 +89,11 @@ export function runInit(vw: VisualWorkspace, opts: { force?: boolean }): void {
     printInstall(vw);
     return;
   }
+  // The host decides whether to mount this directory as /baselines once, at
+  // boot. Creating it under a running Storybook therefore produces a report
+  // page whose data path 404s, with nothing anywhere saying why — and init is
+  // the only command that knows the directory is new.
+  const isNew = !fs.existsSync(vw.root);
   fs.mkdirSync(vw.root, { recursive: true });
   fs.writeFileSync(pkgPath, JSON.stringify(PACKAGE_JSON, null, 2) + '\n');
   const giPath = path.join(vw.root, '.gitignore');
@@ -94,6 +101,35 @@ export function runInit(vw: VisualWorkspace, opts: { force?: boolean }): void {
   seedIgnore(vw);
   console.log('✓ scaffolded testing/visual/ — one install, yours, and it is ready:');
   printInstall(vw);
+  if (isNew) await warnIfStorybookRunning(vw);
+}
+
+/**
+ * Says to restart Storybook, and only when one is actually answering: an
+ * unconditional warning about a restart nobody needs is the kind that gets
+ * read past by the time it matters.
+ */
+async function warnIfStorybookRunning(vw: VisualWorkspace): Promise<void> {
+  const { port } = resolveStorybookPort(vw.ws);
+  if (!(await isListening(port))) return;
+  console.log(
+    `! Storybook is answering on :${port}, and it mounted its static paths at boot — before this ` +
+      `directory existed. Restart it, or its report page loads with no data to read.`,
+  );
+}
+
+function isListening(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = net.connect({ port, host: '127.0.0.1' });
+    const settle = (answer: boolean) => {
+      socket.destroy();
+      resolve(answer);
+    };
+    socket.setTimeout(400);
+    socket.once('connect', () => settle(true));
+    socket.once('timeout', () => settle(false));
+    socket.once('error', () => settle(false));
+  });
 }
 
 /** Write visual-ignore.yaml only when absent — never on --force. */

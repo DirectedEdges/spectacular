@@ -24,8 +24,9 @@
 import { frontmatter } from '../lib/markdown.mjs';
 import { kebab } from '../lib/naming.mjs';
 import {
-  BANNER, JOINTLY_INTRO, RULES, SOURCE_SECTION, fallbackDescription,
+  BANNER, JOINTLY_INTRO, SOURCE_SECTION, fallbackDescription,
 } from '../content/style-pages.mjs';
+import { rulesFor, ruleRow } from '../lib/dspec.mjs';
 import { exampleParts } from './style-sections/examples.mjs';
 import { valueSection as buildValueSection } from './style-sections/value.mjs';
 import {
@@ -119,11 +120,7 @@ ${
     decisions ? `\n## Decisions\n\n${decisions}` : ''
   }${furtherReading}${
     isStyleKey
-      ? `\n## Rules\n\n| Rule | Statement |\n|---|---|\n${RULES.dspec44}\n${RULES.dspec45}\n${
-          siblingList
-            ? `${RULES.dspec47}\n`
-            : ''
-        }`
+      ? `\n## Rules\n\n| Rule | Statement |\n|---|---|\n${rulesFor(key, Boolean(siblingList)).map(ruleRow).join('\n')}\n`
       : ''
   }
 ${SOURCE_SECTION}

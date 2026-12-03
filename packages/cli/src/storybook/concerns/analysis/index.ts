@@ -5,6 +5,7 @@
 // creates it.
 import fs from 'fs-extra';
 import path from 'path';
+import yaml from 'yaml';
 import type { Concern, BuiltFile } from '../types.js';
 import type { Workspace } from '../../workspace.js';
 import { readTemplate, renderTemplate } from '../../templates.js';
@@ -67,6 +68,38 @@ export const analysis: Concern = {
       { path: 'data/analyses.json', content: JSON.stringify({ analyses }, null, 2) + '\n' },
     ];
     for (const entry of analyses) {
+      // Props has a real report (specs#637): the analysis data is parsed here
+      // and baked into the page, so the published Storybook fetches nothing.
+      // Other analyses keep the generic Report-placeholder + YAML page until
+      // their reports land (specs#638–#640).
+      if (entry.id === 'props') {
+        const dir = resolveSpecsLayout(ws.specsDir).analysisDir();
+        const data = yaml.parse(fs.readFileSync(path.join(dir, entry.files[0]), 'utf-8')) as unknown;
+        out.push({
+          path: `${entry.title}.stories.tsx`,
+          content: renderTemplate(readTemplate('pages/AnalysisProps.stories.tsx.tpl'), {
+            ANALYSIS_DATA: JSON.stringify(data),
+          }),
+        });
+        continue;
+      }
+      // Styling's report (specs#638) bakes two documents: the token→usage and
+      // component→usage inversions. styling.unused.* is deliberately not shown yet.
+      const stylingByToken = entry.files.find((f) => f.startsWith('styling.byToken.'));
+      const stylingByComponent = entry.files.find((f) => f.startsWith('styling.byComponent.'));
+      if (entry.id === 'styling' && stylingByToken && stylingByComponent) {
+        const dir = resolveSpecsLayout(ws.specsDir).analysisDir();
+        const read = (file: string): unknown =>
+          yaml.parse(fs.readFileSync(path.join(dir, file), 'utf-8'));
+        out.push({
+          path: `${entry.title}.stories.tsx`,
+          content: renderTemplate(readTemplate('pages/AnalysisStyling.stories.tsx.tpl'), {
+            BY_TOKEN_DATA: JSON.stringify(read(stylingByToken)),
+            BY_COMPONENT_DATA: JSON.stringify(read(stylingByComponent)),
+          }),
+        });
+        continue;
+      }
       out.push({
         path: `${entry.title}.stories.tsx`,
         content: renderTemplate(template, {

@@ -18,7 +18,7 @@ Properties group by the shape of their value. A property not in this table does 
 | Group | Properties | Value shape |
 |---|---|---|
 | Numbers | `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `opacity`, `rotation`, `cornerSmoothing`, `maxLines` | number, `$token`, or null (`NumberStyleValue`) |
-| Colors | `backgroundColor`, `textColor`, `fillColor`, `strokes` | `{r,g,b,a}` object, gradient, `$token`, or null (`ColorStyleValue`) |
+| Colors | `backgroundColor`, `textColor`, `fillColor`, `strokes` | `ColorObject` (`colorSpace` + `components`), colour string, gradient, `$token`, an array of two or more of those, or null (`ColorStyleValue`) |
 | Sides | `padding`, `strokeWeight` | single value or `{top, end, bottom, start}`, each number or `$token` (`SidesStyleValue`) |
 | Corners | `cornerRadius` | single value or `{topStart, topEnd, bottomEnd, bottomStart}` — logical inline-axis keys — each number or `$token` (`CornersStyleValue`) |
 | Deep: typography | `typography` | `$token` naming a text style, **or** an inline `Typography` object — members and their defaults are declared on the `Typography` definition |
