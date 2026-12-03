@@ -298,7 +298,7 @@ function StylingPage() {
     filter ? apps.filter((a) => a.type === (filter === 'untyped' ? null : filter)) : apps;
 
   return (
-    <div className="styling-report">
+    <div className="styling-report sb-unstyled">
       <style>{CSS}</style>
       <div className="head-row">
         <div className="ptabs" role="tablist">
