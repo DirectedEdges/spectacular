@@ -9,7 +9,7 @@
 //   specs testing visual baseline    capture Figma exports (overt, never implicit)
 //   specs testing visual shoot       screenshot Storybook renders
 //   specs testing visual diff        score pairs, write the report
-//   specs testing visual report      regenerate report views from stored JSON
+//   specs testing visual report      rewrite the markdown reports from stored JSON
 //   specs testing visual accept      promote renders → accepted/ (regression)
 //   specs testing visual             shoot → diff (baseline capture NEVER implied)
 //
@@ -69,7 +69,7 @@ Visual.command('init')
   .action(async (options: SharedOptions & { force: boolean }) => {
     try {
       const { runInit } = await import('../testing/visual/init.js');
-      runInit(resolveVisual(options.config), options);
+      await runInit(resolveVisual(options.config), options);
     } catch (err) {
       fail(err);
     }
@@ -177,7 +177,9 @@ Visual.command('diff')
   });
 
 Visual.command('report')
-  .description('Regenerate report views from the stored JSON — never re-scores')
+  .description(
+    'Rewrite the markdown report files from the stored JSON — never re-scores, and never republishes the Storybook page',
+  )
   .option('--config <path>', 'Path to a config/ directory')
   .option('--format <format>', 'md (default) | json (print to stdout)', 'md')
   .action(async (options: { config?: string; format: string }) => {

@@ -334,6 +334,24 @@ const plainValueSection = (page, ctx) => {
   const node = deref(defs, spec);
   if (!node) return null;
 
+  /**
+   * An array whose items are a union of value forms. The forms are the whole
+   * question a reader brings to the page — what may go in a stack — so they
+   * get the same `####`-per-form treatment a key's own forms get, rather than
+   * the bare type line an array of a union fell to.
+   *
+   * Examples are withheld from the delegated call and left to the page's own
+   * `Examples` section: the examples here are whole arrays, so no single item
+   * form admits one and every example would go unplaced.
+   */
+  if (node.type === 'array' && (node.items?.oneOf || node.items?.anyOf)) {
+    const forms = unionValueSection(
+      { ...page, spec: node.items, schemaExamples: [], hasDefault: false },
+      ctx,
+    );
+    if (forms) return { kind: 'plain', heading: 'Value', body: `${ARRAY_OF}\n\n${forms.body}` };
+  }
+
   // An array of a named type: the item type carries the members.
   const itemType = node.type === 'array' ? defName(node.items?.$ref) : null;
   if (itemType && Object.keys(defs[itemType]?.properties ?? {}).length) {

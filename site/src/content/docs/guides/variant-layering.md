@@ -227,12 +227,13 @@ padding:
 
 **Layering rule**: Padding replacement is **property-level**, not field-level. When a variant specifies `padding`, the entire prior value is discarded and replaced with the new value.
 
-### Color: Primitives, Gradients, and Token References
+### Color: Primitives, Gradients, Stacks, and Token References
 
 The `backgroundColor`, `fillColor`, `textColor`, and `strokes` properties can be:
 - A hex string (e.g., `"#FF5733"`)
 - A `TokenReference` object (token path, type, optional Figma extensions)
 - A `GradientValue` object (linear, radial, or angular gradient)
+- A `ColorStack` — an array of two or more of the above, the bottom value first
 - `null` (no fill/stroke)
 
 **Default variant** — token reference:
@@ -261,7 +262,38 @@ variants:
 
 The hex string replaces the token reference entirely. The consumer receives a literal color, not a token path.
 
-**Layering rule**: Color replacement is **property-level**. The value type (hex vs. token vs. gradient) is irrelevant to the merge algorithm — the entire property is replaced by the later variant's value.
+A stack behaves the same way, which is the part worth seeing written out — a variant never edits one of its values by position.
+
+**Default variant** — a scrim gradient over a surface token:
+```yaml
+default:
+  elements:
+    root:
+      styles:
+        backgroundColor:
+          - $token: DS Color.Background.Primary
+            $type: color
+          - type: LINEAR
+            angle: 180
+            stops:
+              - { position: 0, color: "#00000000" }
+              - { position: 1, color: "#000000B3" }
+```
+
+**Variant: `appearance: warning`** — a single value replaces both:
+```yaml
+variants:
+  - configuration:
+      appearance: warning
+    elements:
+      root:
+        styles:
+          backgroundColor: "#FFA500"
+```
+
+**Resolution for `appearance: warning`**: one opaque orange fill. The gradient is gone, not merged under the orange. A variant that wanted the scrim kept would restate it alongside the new surface value.
+
+**Layering rule**: Color replacement is **property-level**. The value type — hex, token, gradient, or stack — is irrelevant to the merge algorithm, and so is the number of values a stack holds: the entire property is replaced by the later variant's value.
 
 ### Typography: Text Style vs. Individual Properties
 

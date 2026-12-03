@@ -6,7 +6,7 @@ import { TokenReference, ColorObject, ColorString } from "./Styles.js";
 export interface GradientStop {
   /** Position along the gradient vector, normalised 0–1. */
   position: number;
-  /** Stop color. A stop cannot itself hold a gradient, so this is `ColorStyle` without the gradient and null arms. */
+  /** Stop color. A stop holds one solid colour, so this is `ColorStyle` without the gradient, stack and null arms. */
   color: ColorString | ColorObject | TokenReference;
 }
 

@@ -8,6 +8,7 @@ import { PropsAnalyzer, propIsNullable } from '../../../src/analyze/Props.js';
 type AggregateYaml = {
   summary: { totalProps: number; totalComponents: number; uniquePropNames: number; typeDistribution: Record<string, number> };
   propNameFrequency: Array<{ name: string; occurrences: number; components: string[]; types: string[]; typeConflict?: true }>;
+  propTypes: Record<string, Record<string, string>>;
   typeDiscordance: Array<{ propName: string; typeSets: Array<{ type: string; components: string[] }> }>;
   enumDiscordance: Array<{ propName: string; type: string; valueSets: Array<{ values?: string[]; open?: true; components: string[] }>; openAndClosed?: true }>;
   booleanNamingPatterns: Record<string, number>;
@@ -64,7 +65,8 @@ describe('PropsAnalyzer', () => {
     expect(names).toContain('margin.compact');
     expect(names).toContain('margin.emphasized');
     expect(names).not.toContain('margin');
-    expect(aggregate.summary.typeDistribution).toEqual({ string: 1, boolean: 1 });
+    // margin.compact carries a closed value set, so the census reads it as an enum.
+    expect(aggregate.summary.typeDistribution).toEqual({ enum: 1, boolean: 1 });
   });
 
   it('writes analysis/props.yaml when outputFormat is YAML', async () => {
@@ -131,6 +133,30 @@ describe('PropsAnalyzer', () => {
     expect(summary.typeDistribution.string).toBe(1);
     expect(summary.typeDistribution.boolean).toBe(1);
     expect(summary.typeDistribution.slot).toBe(1);
+  });
+
+  it('summary.typeDistribution splits a closed string into enum; a closed number stays number', async () => {
+    const { summary } = await runAnalyzer({
+      compA: {
+        props: {
+          appearance: { type: 'string', enum: ['Filled', 'Outline'] },
+          label: { type: 'string' },
+          size: { type: 'number', enum: [20, 24, 32] },
+        },
+      },
+    });
+    expect(summary.typeDistribution).toEqual({ enum: 1, string: 1, number: 1 });
+  });
+
+  it('propTypes maps each name to the effective type every component declares', async () => {
+    const agg = await runAnalyzer({
+      compA: { props: { size: { type: 'string', enum: ['Small', 'Large'] }, label: { type: 'string' } } },
+      compB: { props: { size: { type: 'number' } } },
+    });
+    expect(agg.propTypes).toEqual({
+      size: { compA: 'enum', compB: 'number' },
+      label: { compA: 'string' },
+    });
   });
 
   it('includes the componentKey on each prop entry', async () => {

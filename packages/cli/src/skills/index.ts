@@ -16,21 +16,11 @@
  * and `watch` scripts. A new skill is a new `.md` plus a row below; adding one
  * without the loader flag fails the build rather than shipping an empty skill.
  *
- * ## The primer is a prerequisite, not a preamble
- *
- * `primer.md` is what Specs *is* — a schema and a CLI over strongly structured data,
- * and why that makes an inference a defect rather than a shortcut. Every other skill
- * names it in a prerequisite line instead of carrying a copy.
- *
- * That is a context decision, not a tidiness one. Inlining it charged every skill
- * read for the same 450 words, so an onboarding session that touches three skills
- * paid for it three times. As a prerequisite an agent reads it once and the rest of
- * the session is already taught. The cost is one extra read, once; the saving scales
- * with how many skills a session uses.
- *
- * Skills that hold a judgment — `icons.setup`, `states.setup`, `roles.propose` —
- * depend on the primer most, because each one decides something from a library's own
- * data and the primer is what says which artifact may be believed.
+ * `ARCHITECTURE.md` beside this file is the map: the layers an authoring agent reads
+ * and which one a new fact belongs in, the obligation vocabulary, the delivery path,
+ * the roster, and the two doctrines that govern how skills cite each other — the
+ * primer as a prerequisite rather than a preamble, and a parent-named step as a
+ * sub-skill rather than a choice.
  */
 
 import PRIMER from './primer.md';
@@ -43,10 +33,15 @@ import STATES_SETUP from './statesSetup.md';
 import ICONS_SETUP from './iconsSetup.md';
 import IMAGES_SETUP from './imagesSetup.md';
 import AUTHORING_PRIMER from './authoringPrimer.md';
+import REF_PROPS from './references/props.md';
+import REF_SLOTS from './references/slots.md';
+import REF_SUBCOMPONENTS from './references/subcomponents.md';
+import REF_LAYOUT from './references/layout.md';
 import REF_STYLES from './references/styles.md';
-import REF_SLOTS_LAYOUT from './references/slots-layout.md';
 import COMPONENT_AUTHOR from './componentAuthor.md';
+import COMPONENT_COMPILE from './componentCompile.md';
 import GUIDELINES_PROPOSE from './guidelinesPropose.md';
+import TESTING_VISUAL from './testingVisual.md';
 import TEMPLATE_API from './templates/api.yaml';
 import TEMPLATE_VARIANTS from './templates/variants.yaml';
 import TEMPLATE_EXAMPLES from './templates/examples.yaml';
@@ -89,6 +84,7 @@ export const SKILL_ASSETS: SkillAsset[] = [
   { name: 'specs-cli.states.setup', markdown: STATES_SETUP },
   { name: 'specs-cli.icons.setup', markdown: ICONS_SETUP },
   { name: 'specs-cli.images.setup', markdown: IMAGES_SETUP },
+  { name: 'specs-cli.testing.visual', markdown: TESTING_VISUAL },
   {
     name: 'specs-cli.authoring.primer',
     markdown: AUTHORING_PRIMER,
@@ -102,8 +98,11 @@ export const SKILL_ASSETS: SkillAsset[] = [
       { path: 'rules/slots.yaml', content: RULES_SLOTS },
       { path: 'rules/subcomponents.yaml', content: RULES_SUBCOMPONENTS },
       { path: 'rules/variants.yaml', content: RULES_VARIANTS },
+      { path: 'references/props.md', content: REF_PROPS },
+      { path: 'references/slots.md', content: REF_SLOTS },
+      { path: 'references/subcomponents.md', content: REF_SUBCOMPONENTS },
+      { path: 'references/layout.md', content: REF_LAYOUT },
       { path: 'references/styles.md', content: REF_STYLES },
-      { path: 'references/slots-layout.md', content: REF_SLOTS_LAYOUT },
     ],
   },
   {
@@ -122,4 +121,5 @@ export const SKILL_ASSETS: SkillAsset[] = [
       { path: 'templates/guidelines.yaml', content: TEMPLATE_GUIDELINES },
     ],
   },
+  { name: 'specs-cli.component.compile', markdown: COMPONENT_COMPILE },
 ];

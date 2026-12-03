@@ -12,7 +12,7 @@ When enabled, a component whose root is a container holding exactly one child is
 | **Type** | boolean |
 | **Default** | `true` |
 
-The eligibility rules below are what make this safe as a default: a wrapper that carries a style the leaf cannot hold is not collapsed, so the setting never silently discards design intent. Turn it off when you want the Figma layer structure preserved exactly — most often to keep a role annotated on a collapsing component's child, as the last section explains.
+The eligibility rules below are what make this safe as a default. Two conditions carry it: the wrapper must carry no style the child cannot hold, and the child must *be* the wrapper's box. Collapse is a claim that the two layers were one box all along, so a child that only occupies part of its wrapper is kept as its own element, where its position and its own size still mean something. Turn the setting off when you want the Figma layer structure preserved exactly — most often to keep a role annotated on a collapsing component's child, as the last section explains.
 
 ## Example
 
@@ -34,7 +34,7 @@ anatomy:
     parent: root
 ```
 
-**With** collapse (`true`) the wrapper is stripped and the leaf becomes root:
+**With** collapse (`true`) the wrapper is stripped and the leaf becomes root, carrying the wrapper's box and the leaf's own styling:
 
 ```yaml
 anatomy:
@@ -42,6 +42,13 @@ anatomy:
     type: text
     $extensions:
       com.figma.name: Label
+elements:
+  root:
+    styles:
+      width: 200
+      height: 40
+      textColor: "#000000FF"
+    content: Label
 ```
 
 The `$extensions.com.figma.name` field on the anatomy root carries the Figma layer name so the source layer remains traceable.
@@ -67,14 +74,36 @@ For a **leaf** child:
 - The child has no children of its own.
 - The root carries no slot binding on its children.
 - The root carries none of the following styles after default/zero values are stripped: `clipsContent`, `cornerRadius`, `strokes`, `strokeAlign`, `strokeWeight`, `itemSpacing`, `padding`, `effects`, `backgroundColor`, `cornerSmoothing`.
+- The child fills the root exactly — flush at its origin, and the same width and height.
 
 For a **slot** child:
 
 - That child is a container whose `children` is bound to a slot property, and that property is the component's only slot.
 - No variant overrides the binding.
-- No style test applies — both nodes are containers, so nothing is discarded. Where both carry a style key, the slot's value is kept.
+- The slot fills the root exactly — the same requirement as a leaf, with no exemption for a padded root.
+- No style test applies — both nodes are containers, so nothing is discarded. Where both carry a style key, the slot's value is kept, except for a size the root binds to a token.
 
-Collapse is **all-or-nothing**: if any variant in the component set fails the eligibility check, no collapse occurs for any variant.
+The one-box requirement is the only geometric test, and it is why a padded root wrapping a filling slot stays two elements. Two containers discard nothing between them where *style keys* are concerned, which is what ADR-083 rests on; geometry is the exception, because the root's measured size and the slot's `FILL` are both true of their own layer and contradict each other on one.
+
+Collapse is **all-or-nothing**: if any variant in the component set fails the eligibility check, no collapse occurs for any variant. The one-box test is checked per variant too — a size variant whose child stops filling its wrapper disqualifies the whole component.
+
+## What the collapsed element carries
+
+Two Figma layers become one element, so every style key has to resolve to one layer's value.
+
+| Key group | Resolves to |
+|---|---|
+| `rotation`, `visible`, `opacity`, `locked` | the child's, or the root's where the child has none |
+| `layoutSizingHorizontal`, `layoutSizingVertical` | the child's, or the root's where the child has none |
+| `width`, `height`, `minWidth`, `minHeight`, `maxWidth`, `maxHeight` | whichever layer binds a variable; the root's when both do, the child's when neither does |
+| `position`, `top`, `bottom`, `start`, `end`, `centerHorizontalOffset`, `centerVerticalOffset` | **dropped** |
+| everything else | the child's — it is the layer that survives |
+
+**A bound size beats a measured one.** A token names what the design system declares; a raw number is only what Figma measured. So a root bound to `DS Sizing/icon/small` wrapping a child Figma measured at 16 collapses to the token, not the 16. Where both layers bind a token, the root's wins — it is the component's outer boundary, and its token is what a consumer means by the component's size.
+
+**Placement is dropped, not conveyed.** Offsets describe where an element sits inside its parent, and the collapsed element *is* the root — a root has no parent bounds to be positioned within, so capture records no `position` and no offsets on one. Because collapse requires the two boxes to be the same, the child's offsets are flush by construction and describe a wrapper that no longer exists.
+
+This matters most for a child of a root with no auto-layout. Capture writes `position: ABSOLUTE` for any element placed by coordinates rather than by a parent's stack — *the parent not stacking is what triggers it*, whatever the child's own Figma `layoutPositioning` says. So a glyph sitting flush in a plain 16×16 frame is recorded as absolutely positioned with four `0%` edges, and carrying those onto the root would tell render to stretch the recreated glyph to its parent's box instead of sizing it from its own token.
 
 ## Collapsing a slot
 

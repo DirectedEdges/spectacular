@@ -19,7 +19,7 @@ export interface Shadow {
   offsetY: number | TokenReference;
   blur: number | TokenReference;
   spread: number | TokenReference;
-  /** Shadow color. A shadow cannot hold a gradient, so this is `ColorStyle` without the gradient and null arms. */
+  /** Shadow color. A shadow holds one solid colour, so this is `ColorStyle` without the gradient, stack and null arms. */
   color: ColorString | ColorObject | TokenReference;
 }
 

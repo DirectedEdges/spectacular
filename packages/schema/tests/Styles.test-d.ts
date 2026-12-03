@@ -5,7 +5,8 @@
  */
 import type {
   Styles, Shadow, Blur, Effects, Typography,
-  TokenReference, ColorStyle, ColorObject, GradientStop, GradientCenter, LinearGradient, RadialGradient,
+  TokenReference, OverriddenTypographyReference,
+  ColorStyle, ColorStack, ColorObject, GradientStop, GradientCenter, LinearGradient, RadialGradient,
   AngularGradient, GradientValue, AspectRatioValue, AspectRatioStyle,
   Sides, Corners, ItemSpacing, LayoutMode, GridTracks, AdaptiveGridTracks, WrapAlignment,
   MainAxisAlignment, CrossAxisAlignment, Position, PositionOffset,
@@ -75,6 +76,48 @@ const csGradient: ColorStyle = {
 // null is valid (no color)
 const csNull: ColorStyle = null;
 
+// ColorStack arm — two or more values, bottom one first
+const csStack: ColorStyle = [
+  { $token: 'DS Color.Surface', $type: 'color' },
+  {
+    type: 'LINEAR',
+    angle: 180,
+    stops: [
+      { position: 0, color: '#00000000' },
+      { position: 1, color: '#000000B3' },
+    ],
+  },
+] satisfies ColorStack;
+
+// Every scalar arm but the stack itself is admitted as an item, in any mix
+const _csStackMixed: ColorStack = [
+  '#1B1B1BFF',
+  { colorSpace: 'srgb', components: [1, 1, 1], alpha: 0.2 },
+  { $token: 'DS Color.Scrim', $type: 'color' } satisfies TokenReference,
+];
+
+// @ts-expect-error: a stack never nests — an item cannot itself be a stack
+const _csStackNested: ColorStack = [['#000000FF', '#FFFFFFFF'], '#FF0000FF'];
+
+// A reference to a fill or stroke style holding two or more paints. The style's
+// own paints live in the fetched styles data, so the spec carries the reference
+// and nothing else.
+const csStackToken: ColorStyle = {
+  $token: 'Overlay/Scrim on surface',
+  $type: 'colorStack',
+} satisfies TokenReference;
+
+// A stack-valued token is a whole value, never an item. TypeScript admits it
+// here because every TokenReference satisfies the item arm; the schema is what
+// rejects it, which `ColorStack.items` states with a `not` on `$type`.
+const _csStackTokenAsItem: ColorStack = [
+  { $token: 'Overlay/Scrim on surface', $type: 'colorStack' },
+  '#000000FF',
+];
+
+// @ts-expect-error: null is not an item — an empty surface is the scalar null
+const _csStackNullItem: ColorStack = ['#000000FF', null];
+
 // @ts-expect-error: number is not valid for ColorStyle
 const _csNumber: ColorStyle = 0xff007f;
 
@@ -127,6 +170,18 @@ const withNoFillColor: Styles = {};
 // String arms are valid — covers formatted color strings when Config.format.color is non-OBJECT
 const _withBgHexString: Styles = { backgroundColor: '#ff007f' };
 const _withTextColorHexString: Styles = { textColor: '#000000' };
+
+// ─── Styles with a stacked paint ──────────────────────────────────────────
+
+// All four paint properties take a stack, since all four share ColorStyle
+const _withBgStack: Styles = { backgroundColor: ['#1B1B1BFF', '#FFFFFF33'] };
+const _withTextColorStack: Styles = { textColor: ['#1B1B1BFF', '#FFFFFF33'] };
+const _withFillColorStack: Styles = { fillColor: ['#1B1B1BFF', '#FFFFFF33'] };
+const _withStrokesStack: Styles = { strokes: ['#1B1B1BFF', '#FFFFFF33'] };
+
+// Both content-style paints reach it through the same type
+const _textContentStack: TextContentStyles = { textColor: ['#1B1B1BFF', '#FFFFFF33'] };
+const _glyphContentStack: GlyphContentStyles = { fillColor: ['#1B1B1BFF', '#FFFFFF33'] };
 
 // ─── Shadow ────────────────────────────────────────────────────────────────
 
@@ -367,6 +422,56 @@ const withTypographyGroup: Styles = {
 
 // typography is optional — no typography key at all is valid
 const withNoTypography: Styles = {};
+
+// ─── Styles.typography — the token with locally replaced members ───────────
+
+const withOverriddenTextStyle: Styles = {
+  typography: {
+    $token: 'Type/Body/Default',
+    $type: 'typography',
+    $overrides: { textDecoration: 'STRIKETHROUGH' },
+  } satisfies OverriddenTypographyReference,
+};
+
+// $overrides is required — without it the value is a TokenReference, and an
+// optional member would let one value match two arms of the union
+// @ts-expect-error: $overrides is required on this arm
+const _noOverrides: OverriddenTypographyReference = { $token: 'T', $type: 'typography' };
+
+// $type is narrowed to the one token type whose value has members
+const _wrongTokenType: OverriddenTypographyReference = {
+  // @ts-expect-error: only 'typography' carries overridable members
+  $token: 'T', $type: 'color', $overrides: { textDecoration: 'STRIKETHROUGH' },
+};
+
+// The payload is Typography, so a member's own value set still binds
+const _badOverrideValue: OverriddenTypographyReference = {
+  // @ts-expect-error: 'WAVY' is not a textDecoration value
+  $token: 'T', $type: 'typography', $overrides: { textDecoration: 'WAVY' },
+};
+
+// Members keep their inline types — a member may itself be token-bound
+const withTokenBoundOverride: OverriddenTypographyReference = {
+  $token: 'T',
+  $type: 'typography',
+  $overrides: { fontSize: { $token: 'Size/Large', $type: 'dimension' } },
+};
+
+// The arm reaches content styles too, which carry typography as one composite
+const contentWithOverride: TextContentStyles = {
+  typography: {
+    $token: 'Type/Body/Default',
+    $type: 'typography',
+    $overrides: { textDecoration: 'STRIKETHROUGH' },
+  },
+};
+
+// The members are Typography's, not a second vocabulary — no flat sibling form
+const _flatSibling: OverriddenTypographyReference = {
+  $token: 'T', $type: 'typography',
+  // @ts-expect-error: a member does not sit beside $token
+  textDecoration: 'STRIKETHROUGH',
+};
 
 // ─── Verify flat typography properties removed from Styles ────────────────
 

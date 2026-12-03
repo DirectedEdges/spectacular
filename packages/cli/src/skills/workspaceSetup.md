@@ -434,14 +434,15 @@ Then end with a short `Next steps` section naming what is still available, and *
 
 > **Next steps**
 >
-> Four passes can improve what you're looking at: resolving your icons to named
+> Five passes can improve what you're looking at: resolving your icons to named
 > assets, pulling your library's images in the same way, classifying your states
-> so the CSS uses `:disabled` instead of data attributes, and adding roles so a
-> checkbox emits a real `<input>`.
+> so the CSS uses `:disabled` instead of data attributes, adding roles so a
+> checkbox emits a real `<input>`, and pixel-diffing this Storybook against your
+> Figma exports to see where the code does not match the design.
 >
 > Reply **continue** when you want to go through them.
 
-Do not start Step 10. Do not describe the three passes beyond that sentence each. Do not ask which they want — Step 10 does that, and asking twice is worse than asking once. If they reply with anything other than a request to continue, answer it and wait again.
+Do not start Step 10. Do not describe the five passes beyond that sentence each. Do not ask which they want — Step 10 does that, and asking twice is worse than asking once. If they reply with anything other than a request to continue, answer it and wait again.
 
 ---
 ---
@@ -450,12 +451,17 @@ Do not start Step 10. Do not describe the three passes beyond that sentence each
 
 They now have a working Storybook. This is the point to stop, show it to them, and let them choose what to improve — not before, when none of it would have meant anything yet.
 
-Everything up to here was mechanical: the pipeline read Figma and wrote down what it found. Three facts about a library are **not** in Figma, so nothing upstream can supply them. Each one is a separate pass, each improves the code they are currently looking at, and each is theirs to choose.
+Everything up to here was mechanical: the pipeline read Figma and wrote down what it found. Four facts about a library are **not** in Figma, so nothing upstream can supply them, and one question — does the emitted code look like the design? — nothing upstream has asked. Each is a separate pass, each improves what they are currently looking at, and each is theirs to choose.
 
-**Present them as a checklist and ask which they want.** One question, four items, in this order:
+**Run one check before you present the list.** `specs bridge status`, once. Only the *applying* half of roles needs it, and the list has to say which half they are getting rather than discovering it three passes later:
+
+- Bridge connected to one of their `data.sources` keys → the Roles line reads as written below.
+- Bridge not running → keep Roles on the list and change its last line to `Changes: nothing yet — proposes the roles from your specs, and writes to Figma only after you open the plugin and approve the report.` The proposal needs no Figma access at all.
+
+**Present them as a checklist and ask which they want.** One question, five items, in this order:
 
 ```
-Your Storybook is running. Four things I can improve from here —
+Your Storybook is running. Five things I can improve from here —
 tell me which you'd like, in any combination:
 
   [ ] Icons — resolve your icon components to named, reusable assets.
@@ -473,12 +479,18 @@ tell me which you'd like, in any combination:
   [ ] Roles — make a checkbox emit a real <input type="checkbox"> with
         the right ARIA, instead of a <div>.
         Changes: writes annotations into your Figma file.
+
+  [ ] Visual testing — pixel-diff every variant of your emitted Storybook
+        against its Figma export, and get a scored report of where the code
+        does not match the design.
+        Changes: adds testing/visual/ and one install you run. Reads only.
 ```
 
 Rules for this gate:
 
-- **Adapt the list to the workspace.** Drop the icons line if there is no icons source. Keep the other three always — images needs no convention to find fill styles, so it has something to do in any library.
+- **Adapt the list to the workspace.** Drop the icons line if there is no icons source. Keep the other four always — images needs no convention to find fill styles, and visual testing needs only the Storybook that is already running, so each has something to do in any library.
 - **Say what each changes, as above.** Roles is the only one that touches anything outside the workspace, and that has to be visible in the list itself rather than explained afterwards.
+- **Never offer to build visual testing yourself.** `specs testing visual` is a shipped command set — scaffold, manifest, Figma baseline capture, screenshot, score, report. Writing a Playwright harness, a diff script, or a report format for a workspace is building a second copy of a feature it already has, and that copy is what the user then maintains.
 - **Take their answer as given.** Any combination, or none, is normal. "None" is a complete onboarding — say so once, go to Step 11, and do not re-offer.
 
 ### Propose in parallel, apply in sequence
@@ -494,6 +506,7 @@ When they pick more than one, **do not run the passes end to end.** Each spends 
 | Icons | `config/conventions/figma.yaml`, then refetches that source's glyphs | changes what `generate` produces, which is what states reads |
 | States | `config/conventions/specs.yaml` | config only — the one pass that conflicts with nothing |
 | Roles | the Figma file, then refetch and regenerate | two passes refetching and regenerating at once corrupt each other |
+| Visual testing | `testing/visual/` only | measures the emitted code, so it runs last — a pass still to be applied changes what it would be measuring |
 
 Icons and roles both end in a refetch and a regenerate into the same workspace. **Never have two of those running together**, and never apply anything while a subagent is still proposing.
 
@@ -511,6 +524,7 @@ Step 2a installed them in `.claude/skills/`. **Read the `SKILL.md` and follow it
 | Images | `.claude/skills/specs-cli.images.setup/SKILL.md` |
 | States | `.claude/skills/specs-cli.states.setup/SKILL.md` |
 | Roles | `specs-cli.roles.propose/SKILL.md`, then `specs-cli.roles.apply/SKILL.md` |
+| Visual testing | `.claude/skills/specs-cli.testing.visual/SKILL.md` |
 
 ### 10b. Icons, if they asked for it
 
@@ -554,7 +568,8 @@ What they are agreeing to:
 
 - **Annotations are written into their Figma file.** The write is additive — existing notes, `action:` lines and prose all survive, and an element that already carries a role is skipped — but it is a real change to their source of truth, made across many components.
 - Two gates are built in. `roles.propose` only writes a report, and `roles.apply` goes one Figma page at a time so they can watch it and stop.
-- It needs the plugin bridge connected to **this user's file**. Run `specs bridge status` before proposing anything, and read the file key it prints:
+- **The proposal half needs no Figma access.** `roles.propose` reads the specs — anatomy, element types, the Figma layer names in `$extensions['com.figma'].name`, props, and `analysis/roles.yaml` — and a live bridge only adds variant coverage and any annotation written since the last generate. So when the bridge is down, **propose anyway**: write the report, hand it over, and tell them the plugin is what the applying step waits on. Never park the whole pass on a dark bridge; a report they can read is worth more than a message saying one was not written.
+- **The applying half needs the plugin bridge connected to this user's file.** Run `specs bridge status` before `roles.apply`, and read the file key it prints:
 
   ```
   Bridge running (pid 36652). 1 plugin connected:
@@ -565,11 +580,23 @@ What they are agreeing to:
 - Generated specs carry what was written because `spec.roles` is `true` in the scaffold. Do not change it.
 - `specs fetch` and `specs generate` both have to run again afterwards to pick the annotations up. Say this before they start, not after.
 
-If the bridge is not connected, or is connected to a file that is not theirs, say what to open and stop there. Do not write roles into the specs by hand as a substitute, and do not continue to `roles.apply` without them having seen the proposal report.
+If the bridge is not connected, or is connected to a file that is not theirs, **the proposal still runs** — say what to open, hand over the report, and stop before `roles.apply`. Do not write roles into the specs by hand as a substitute, and do not continue to `roles.apply` without them having seen the proposal report.
 
-`specs/analysis/roles.yaml` from Step 9 is the read-only way to answer a roles question with the bridge unavailable — it reports which elements carry a role and which concepts the library has never used, without touching Figma.
+`specs/analysis/roles.yaml` from Step 9 is the before-measure the proposal starts from: which elements carry a role and which concepts the library has never used. It measures and never proposes, so it is an input to that report rather than a substitute for it.
 
 A user who starts roles and changes their mind mid-sweep has lost nothing: what was applied is valid, and the rest can be applied later or never.
+
+### 10f. Visual testing, if they asked for it
+
+Follow `specs-cli.testing.visual`. It scaffolds `testing/visual/`, prints the one install the user runs, builds the manifest, captures Figma exports as the baseline, screenshots the Storybook that is already up, and scores the pairs into a report.
+
+**Use the commands. Build nothing.** `specs testing visual` owns every stage, including the pixel scoring, the report format, and the per-workspace tolerance file. An agent that reaches for Playwright directly has replaced a maintained feature with a script the user now owns.
+
+Two facts it needs that only this flow knows: `specs run` from Step 9 is serving the Storybook it screenshots, on the port recorded in 8a, and the fetched payloads it locates each spec's Figma node in are on disk from Step 5.
+
+Run it last of the chosen passes. It measures the emitted code, so a states or roles change still to be applied would change the thing being measured.
+
+When it finishes, show the user the report's failing rows and one triptych from `testing/visual/diff/` — the baseline, the render, and the mask side by side — rather than reporting a pass rate on its own.
 
 ---
 
@@ -627,6 +654,7 @@ During this flow, never:
 - Install Specs CLI into an existing `package.json` project's dependencies without asking whether they want that vs. a global install.
 - Start Storybook with anything other than `specs run` — never `npm run storybook` or a raw `storybook dev`, including the command `specs storybook init` prints. The raw command prompts for telemetry consent and for a fallback port, and when those prompts go unanswered it exits without starting anything while a stale server keeps answering on the port.
 - Run the pipeline steps individually once `specs run` is up. It owns scan, generate, analyze, both emits, and Storybook.
+- Write a visual-testing harness of any kind — a Playwright script, a diff utility, a screenshot runner, a report format. `specs testing visual` is the feature, and a hand-built copy is one the user maintains forever.
 - Ask the user about a setting this procedure tells you to apply.
 
 ---

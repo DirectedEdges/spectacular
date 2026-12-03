@@ -4,6 +4,7 @@ import yaml from 'yaml';
 import type { Transformer, TransformerContext, AnalyzerFoundations, AnalyzerSetup } from '../transforms/transformer.js';
 import { formatKey, type FormatKeys } from '../utilities/formatKey.js';
 import { ANALYSIS_DIR } from '../utilities/specsLayout.js';
+import { readStyleDefinitions, fillStyleType } from '../utilities/styleDefinitions.js';
 
 /**
  * The foundations manifest: the workspace's token language, icons, and named
@@ -79,18 +80,21 @@ const VARIABLE_TYPES: Record<string, string> = {
   BOOLEAN: 'boolean',
 };
 
-/** Figma named-style type → `$type`. GRID styles bind to nothing a spec styles, so they are omitted. */
+/**
+ * Figma named-style type → `$type`. GRID styles bind to nothing a spec styles,
+ * so they are omitted; FILL is absent because what it resolves to depends on
+ * the paints it holds, which `fillStyleType` reads.
+ */
 const STYLE_TYPES: Record<string, string> = {
   TEXT: 'typography',
   // Plural: `effects` is what TokenReference.$type accepts for an effect-style
   // reference. The singular reads naturally and is not in the enum, so a report
   // spelling it that way hands the author a value validation rejects.
   EFFECT: 'effects',
-  FILL: 'color',
 };
 
 /** The section order of the report — fixed, so two runs diff cleanly. */
-const TYPE_ORDER = ['color', 'dimension', 'string', 'boolean', 'typography', 'effects'];
+const TYPE_ORDER = ['color', 'gradient', 'colorStack', 'dimension', 'string', 'boolean', 'typography', 'effects'];
 
 export class FoundationsAnalyzer implements Transformer {
   readonly name = 'foundations';
@@ -137,8 +141,13 @@ export class FoundationsAnalyzer implements Transformer {
     // Named styles: the endpoint data when the library publishes, the fetch
     // cache otherwise — a file's local styles never reach the REST styles
     // endpoint, but the cache records them all.
+    // A fill style's type depends on what it holds, so the paints are read
+    // once here rather than per style.
+    const styleDefs = readStyleDefinitions(this._dataDir);
     for (const style of this.namedStyles(foundations)) {
-      const $type = STYLE_TYPES[style.type];
+      const $type = style.type === 'FILL'
+        ? fillStyleType(style.id ? styleDefs.fill.get(style.id) : undefined)
+        : STYLE_TYPES[style.type];
       if (!$type) continue;
       const entry: TokenEntry = { $token: style.name, $type, source: 'style' };
       if (style.description) entry.description = style.description;
@@ -227,16 +236,19 @@ export class FoundationsAnalyzer implements Transformer {
    * style under both its node id and its key hash — and backfilled from the
    * fetch cache, whose entries carry name and type for file-local styles.
    */
-  private namedStyles(foundations?: AnalyzerFoundations): Array<{ name: string; type: string; description?: string }> {
-    const byIdentity = new Map<string, { name: string; type: string; description?: string }>();
+  private namedStyles(foundations?: AnalyzerFoundations): Array<{ name: string; type: string; description?: string; id?: string }> {
+    // `id` rides along so a fill style can be joined to its sampled paints,
+    // which is what decides whether it resolves to a colour, a gradient or a
+    // stack. A cache-only style has no id and keeps the plain answer.
+    const byIdentity = new Map<string, { name: string; type: string; description?: string; id?: string }>();
     for (const style of foundations?.styles.values() ?? []) {
       byIdentity.set(`${style.type}|${style.name}`, style);
     }
     for (const [name, entry] of Object.entries(this.cacheEntries('styles.yaml'))) {
-      const type = (entry as { type?: string })?.type;
+      const { type, id: nodeId } = (entry as { type?: string; id?: string }) ?? {};
       if (!type) continue;
-      const id = `${type}|${name}`;
-      if (!byIdentity.has(id)) byIdentity.set(id, { name, type });
+      const identity = `${type}|${name}`;
+      if (!byIdentity.has(identity)) byIdentity.set(identity, { name, type, ...(nodeId ? { id: nodeId } : {}) });
     }
     return [...byIdentity.values()];
   }

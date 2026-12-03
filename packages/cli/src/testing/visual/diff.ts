@@ -17,6 +17,7 @@ import { readJson, writeJson, sanitizeNodeId } from './paths.js';
 import { loadPngjs, loadPixelmatch } from './deps.js';
 import { createPngKit, type PngKit } from './png.js';
 import { loadIgnore, scoringFor, SCORING_DEFAULTS } from './ignore.js';
+import { resolveStorybookPort } from '../../storybook/port.js';
 import {
   manifestEntries,
   reportNameFor,
@@ -403,6 +404,39 @@ async function publishReportPage(vw: VisualWorkspace, mode: DiffMode, target: Ta
       `⚠ The report is written, but its Storybook page could not be published: ${err instanceof Error ? err.message : String(err)}`,
     );
   }
+  await warnIfPageCannotRead(vw, mode, target);
+}
+
+/**
+ * Check that the page we just claimed to publish can actually read its data.
+ *
+ * The page is a client-side fetch of the report JSON through the host's
+ * `/baselines` static mount, and that mount is resolved once, at boot. So a
+ * workspace whose `testing/visual/` was scaffolded under a running Storybook
+ * gets a published page, a success line, and a 404 at view time — three
+ * artifacts that each look right in isolation.
+ *
+ * Silent unless a Storybook answers and the data does not: nothing serving is
+ * the ordinary case (a diff in CI, a scripted run), and a warning there would
+ * be noise on every such run.
+ */
+async function warnIfPageCannotRead(vw: VisualWorkspace, mode: DiffMode, target: Target): Promise<void> {
+  const { port } = resolveStorybookPort(vw.ws);
+  const dataPath = `/baselines/report/${reportNameFor(mode, target)}.json`;
+  let status: number;
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}${dataPath}`, {
+      signal: AbortSignal.timeout(1500),
+    });
+    status = res.status;
+  } catch {
+    return;
+  }
+  if (status === 200) return;
+  console.warn(
+    `⚠ Storybook on :${port} answers ${status} for ${dataPath}, so its report page will show no data. ` +
+      `Static paths are resolved at boot — restart Storybook; the report itself is fine.`,
+  );
 }
 
 /**

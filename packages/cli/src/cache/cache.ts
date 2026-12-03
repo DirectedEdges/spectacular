@@ -152,7 +152,8 @@ function currentProvenance(
  * a render may target a file no configured source points at.
  */
 export interface ComponentsEntry { key?: string; name: string; file: string; fileKey?: string }
-export interface StylesEntry { key: string; type: 'FILL' | 'TEXT' | 'EFFECT'; file: string }
+/** `id` is the style's node id, which joins it to the nodes carrying its value. */
+export interface StylesEntry { key: string; type: 'FILL' | 'TEXT' | 'EFFECT'; file: string; id?: string }
 export interface VariablesEntry { key: string; id: string; published: boolean; file: string }
 export interface IconsEntry { id: string; key?: string; file: string }
 
@@ -567,10 +568,16 @@ function buildFileConcerns(
   slice.components.sources = byAlias(alias, fileSource);
 
   const styles = (data.styles as Record<string, { styleType?: string; name?: string; key?: string }> | undefined) ?? {};
-  for (const meta of Object.values(styles)) {
+  for (const [id, meta] of Object.entries(styles)) {
     const type = meta.styleType;
     if ((type === 'EFFECT' || type === 'TEXT' || type === 'FILL') && meta.name && meta.key) {
-      slice.styles.entries[meta.name] = { key: meta.key, type, file: alias };
+      // The id is the map's own key and was being discarded. It is how a
+      // style joins the nodes that use it — a style's *value* lives on those
+      // nodes, never in the style record — so without it a cache-sourced
+      // style could be named but never read. That is why every local fill
+      // style reported `color`, gradients included: the paints that would
+      // have said otherwise were unreachable.
+      slice.styles.entries[meta.name] = { key: meta.key, type, file: alias, id };
     }
   }
   slice.styles.sources = byAlias(alias, fileSource);

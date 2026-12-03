@@ -10,6 +10,8 @@ type RawValue = string | number | boolean;
 interface StylingRow {
   category: StylingCategory;
   name: string;
+  /** The reference's declared DTCG `$type`. Absent under name-shaped profiles, which carry no declaration. */
+  type?: string;
   appliedAs: string;
   rawValue?: RawValue;
   appliedTo: Map<string, number>;
@@ -17,6 +19,7 @@ interface StylingRow {
 
 interface StylingRowJson {
   name: string;
+  type?: string;
   appliedAs: string;
   rawValue?: RawValue;
   appliedTo: Record<string, number>;
@@ -31,6 +34,7 @@ interface StylingJson {
 
 interface ByTokenEntry {
   component: string;
+  type?: string;
   appliedAs: string;
   appliedTo: Record<string, number>;
 }
@@ -189,7 +193,12 @@ export class StylingAnalyzer implements Transformer {
       for (const groupKey of CATEGORY_KEYS) {
         for (const row of data[groupKey]) {
           const entries = collected[groupKey].get(row.name) ?? [];
-          entries.push({ component: scopeKey, appliedAs: row.appliedAs, appliedTo: row.appliedTo });
+          entries.push({
+            component: scopeKey,
+            ...(row.type !== undefined ? { type: row.type } : {}),
+            appliedAs: row.appliedAs,
+            appliedTo: row.appliedTo,
+          });
           collected[groupKey].set(row.name, entries);
         }
       }
@@ -265,7 +274,12 @@ function buildStylingJson(rows: Map<string, StylingRow>): StylingJson {
     const appliedTo: Record<string, number> = Object.fromEntries(
       Array.from(row.appliedTo.entries()).sort((a, b) => a[0].localeCompare(b[0]))
     );
-    const jsonRow: StylingRowJson = { name: row.name, appliedAs: row.appliedAs, appliedTo };
+    const jsonRow: StylingRowJson = {
+      name: row.name,
+      ...(row.type !== undefined ? { type: row.type } : {}),
+      appliedAs: row.appliedAs,
+      appliedTo,
+    };
     if (row.rawValue !== undefined) jsonRow.rawValue = row.rawValue;
     output[CATEGORY_KEY[row.category]].push(jsonRow);
   }
@@ -348,21 +362,21 @@ function collectTokens(
 ): void {
   if (value === null || value === undefined) return;
 
-  const addRow = (category: StylingCategory, name: string, rawValue?: RawValue): void => {
+  const addRow = (category: StylingCategory, name: string, type?: string, rawValue?: RawValue): void => {
     const appliedAs = keyPath.join('.');
-    const rowKey = `${category}\x00${name}\x00${appliedAs}`;
+    const rowKey = `${category}\x00${name}\x00${type ?? ''}\x00${appliedAs}`;
     const existing = rows.get(rowKey);
     if (existing) {
       existing.appliedTo.set(elementName, (existing.appliedTo.get(elementName) ?? 0) + 1);
     } else {
-      rows.set(rowKey, { category, name, appliedAs, rawValue, appliedTo: new Map([[elementName, 1]]) });
+      rows.set(rowKey, { category, name, type, appliedAs, rawValue, appliedTo: new Map([[elementName, 1]]) });
     }
   };
 
   const tokenRef = asTokenReference(value);
   if (tokenRef) {
     const { name, rawValue, category } = resolveToken(tokenRef, keyPath, elementType);
-    addRow(category, name, rawValue);
+    addRow(category, name, tokenRef.$type, rawValue);
     return;
   }
 

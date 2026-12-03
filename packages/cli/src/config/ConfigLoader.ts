@@ -597,18 +597,26 @@ export class ConfigLoader {
       platform.naming = naming as ResolvedPlatformConventions['naming'];
     }
 
-    // glyphs — at least one declared form survives (ADR-103): a non-empty match
-    // string, and/or a structure whose children is a non-empty array. A block
-    // carrying neither is dropped.
+    // glyphs — at least one declared MEMBERSHIP form survives (ADR-103): a non-empty
+    // match string, and/or a structure whose children is a non-empty array. A block
+    // carrying neither is dropped. `colorProperty` rides along but cannot keep a block
+    // alive on its own: it says how a glyph is coloured, not which components are glyphs
+    // (ADR-131).
     if (raw.glyphs !== undefined && raw.glyphs !== null && typeof raw.glyphs === 'object') {
       const match = raw.glyphs.match;
       const structure = raw.glyphs.structure as { children?: unknown[] } | undefined;
+      const colorProperty = raw.glyphs.colorProperty;
       const glyphs: NonNullable<ResolvedPlatformConventions['glyphs']> = {};
       if (typeof match === 'string' && match.trim() !== '') {
         glyphs.match = match;
       }
       if (structure && typeof structure === 'object' && Array.isArray(structure.children) && structure.children.length > 0) {
         glyphs.structure = structure as NonNullable<ResolvedPlatformConventions['glyphs']>['structure'];
+      }
+      if (colorProperty === 'fills' || colorProperty === 'strokes') {
+        glyphs.colorProperty = colorProperty;
+      } else if (colorProperty !== undefined) {
+        console.warn(`${where}: glyphs.colorProperty must be 'fills' or 'strokes' — ignored, so a glyph's colour is read from fills.`);
       }
       if (glyphs.match || glyphs.structure) {
         platform.glyphs = glyphs;

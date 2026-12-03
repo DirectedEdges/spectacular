@@ -5,6 +5,23 @@ description: "The api.yaml file contract for a component — ComponentApiDocumen
 
 A run with [`spec.splitConcerns`](/schema/settings/) writes `api.yaml` as its own file rather than folding it into a single component document. `ComponentApiDocument` is that file's type: it requires what the `api` concern carries and permits nothing else — no `default` block, no `layout`, no `styles`.
 
+## Example
+
+```yaml
+anatomy:
+  root:
+    type: container
+  <element name>:
+    type: # text, glyph, container, nested instance, ...
+    instanceOf: # reference to another component
+props:
+  <prop name>:
+    type: # boolean, string, slot, ...
+    ...
+invalidPropCombinations:
+  ...
+```
+
 ## Properties
 
 | Property | Type | Required | Description |

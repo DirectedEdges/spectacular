@@ -8,18 +8,34 @@ Conventions used to detect glyph content assets (e.g. icon glyphs). A library fa
 | | |
 |---|---|
 | **File** | `config/conventions/figma.yaml` |
-| **Path** | `glyphs.match` and `glyphs.structure` |
-| **Type** | block with `match` (string) and/or `structure` (object) — at least one |
+| **Path** | `glyphs.match`, `glyphs.structure` and `glyphs.colorProperty` |
+| **Type** | block with `match` (string) and/or `structure` (object) — at least one — plus optional `colorProperty` |
 | **Default** | absent (no glyph convention) |
 
 ## Options
 
-A declared block carries at least one of two forms; a component matching either is a glyph:
+A declared block carries at least one of two membership forms; a component matching either is a glyph:
 
 | Form | Membership | Glyph name |
 |------|------------|------------|
 | `match` | component name matches the pattern | the `{i}` capture |
 | `structure` | component's children match the declared structure | the component name (through `structure.name`) |
+
+`colorProperty` is not a membership form — it identifies no components, and a block carrying it alone is invalid.
+
+| Property | Values | Default | Reads a glyph's colour from |
+|---|---|---|---|
+| `colorProperty` | `fills` \| `strokes` | `fills` | the named paint property, descending to whichever layer inside the glyph carries it |
+
+Declare `strokes` when the library draws its icons as outlines. An icon set whose vectors carry `fills: []` and a stroked path has no colour to capture otherwise, and a component exposing a colour prop over such a set records no difference between its colour values — so every colour variant diffs as identical to the default and is dropped.
+
+```yaml
+glyphs:
+  match: 'Icon/{i}'
+  colorProperty: strokes
+```
+
+A stroked library cannot use `structure.fill`, which tests fills its glyphs do not have, so it identifies membership through `match`.
 
 ## Example
 

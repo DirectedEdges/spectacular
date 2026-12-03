@@ -135,4 +135,4 @@ See [Getting Started](/cli/getting-started/) for installation instructions.
 
 - [Getting Started](/cli/getting-started/) - Installation, license, and quick start
 - [Workflows](/cli/workflows/) - Real-world usage patterns and CI/CD
-- [Configuration](/settings/) - Config file reference
+- [Settings](/settings/) - Config file reference

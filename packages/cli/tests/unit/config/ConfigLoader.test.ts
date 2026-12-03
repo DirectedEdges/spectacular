@@ -520,6 +520,34 @@ slotPrimitives: true
       expect(config.conventions.platforms!.figma.glyphs).toBeUndefined();
     });
 
+    it('carries glyphs.colorProperty alongside a membership form (ADR-131)', () => {
+      writeSplitFile('conventions/figma.yaml', "glyphs:\n  match: 'Icon/{i}'\n  colorProperty: strokes");
+
+      const config = configLoader.load();
+      expect(config.conventions.platforms!.figma.glyphs).toEqual({ match: 'Icon/{i}', colorProperty: 'strokes' });
+    });
+
+    it('leaves glyphs.colorProperty absent when the library declares none', () => {
+      writeSplitFile('conventions/figma.yaml', "glyphs:\n  match: 'Icon/{i}'");
+
+      const config = configLoader.load();
+      expect(config.conventions.platforms!.figma.glyphs?.colorProperty).toBeUndefined();
+    });
+
+    it('drops an invalid glyphs.colorProperty and keeps the membership form', () => {
+      writeSplitFile('conventions/figma.yaml', "glyphs:\n  match: 'Icon/{i}'\n  colorProperty: backgrounds");
+
+      const config = configLoader.load();
+      expect(config.conventions.platforms!.figma.glyphs).toEqual({ match: 'Icon/{i}' });
+    });
+
+    it('does not let glyphs.colorProperty alone keep a block alive — it names no components', () => {
+      writeSplitFile('conventions/figma.yaml', 'glyphs:\n  colorProperty: strokes');
+
+      const config = configLoader.load();
+      expect(config.conventions.platforms!.figma.glyphs).toBeUndefined();
+    });
+
     it('should default subcomponents.scope to NESTED when a valid match is given', () => {
       writeSplitFile('conventions/figma.yaml', `
 subcomponents:

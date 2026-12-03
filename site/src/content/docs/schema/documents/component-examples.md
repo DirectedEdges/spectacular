@@ -5,6 +5,29 @@ description: "The examples.yaml file contract for a component — ComponentExamp
 
 A run with [`spec.splitConcerns`](/schema/settings/) writes `examples.yaml` as its own file. `ComponentExamplesDocument` is that file's type: it requires only `metadata` — everything else in this file is optional, ready-made content rather than the structural contract `api.yaml` and `variants.yaml` carry.
 
+## Example
+
+```yaml
+slotContentExamples: # fills of referenced slots in examples and defaults
+  <fill name>:
+    anatomy:
+      root:
+        type: container
+    elements:
+      root:
+        content: # literal or $binding to a prop
+    layout:
+      - root: []
+instanceExamples: # ready-made instances of the component
+  <example name>:
+    componentId: # this component's own id — a ready-made instance of itself
+    propConfigurations:
+      ...
+images:
+  <image key>:
+    ...
+```
+
 ## Properties
 
 | Property | Type | Required | Description |

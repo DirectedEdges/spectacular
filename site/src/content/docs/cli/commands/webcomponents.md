@@ -74,7 +74,7 @@ Storybook glue lands in `storybook/lib/`, not here. A Lit element renders inside
 | [`stories.ts`](/code/stories/) | Storybook CSF: controls typed from the contract, a story per variant axis, a sticker sheet |
 | [`cssvars.css`](/code/cssvars/) | The library's custom properties — what every `var()` above resolves against |
 
-Every one of them opens with a `Generated. Do not edit` header and is overwritten on each run. The seam for code you own is a sibling `component.ts`, which no command writes and the stories import instead of the scaffold when it exists. [What gets emitted](/code/) covers all of it.
+Every one of them opens with a `Generated. Do not edit` header and is overwritten on each run. The seam for code you own is a sibling `component.ts`, which no command writes and the stories import instead of the scaffold when it exists. [What gets emitted](/code/emitted/) covers all of it.
 
 ## Two stylesheets, not one
 
@@ -157,5 +157,5 @@ The same seams as [`react`](/cli/commands/react/): the element, its contract, it
 ## See Also
 
 - [react](/cli/commands/react/) — the peer target
-- [What gets emitted](/code/) — each artifact in detail
+- [What gets emitted](/code/emitted/) — each artifact in detail
 - [Roles](/roles/) — and [precedence](/roles/precedence/) for how a shadow host carries state

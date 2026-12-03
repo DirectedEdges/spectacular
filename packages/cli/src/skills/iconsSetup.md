@@ -19,7 +19,7 @@ Establish the [`glyphs` convention](https://spectacular.systems/settings/glyphs/
 
 With no `glyphs` block, glyph detection does not run at all. An icon layer is typed as an ordinary element, and the spec records its geometry but not which icon it is. With the block, the layer is typed `glyph` and the icon's name lands in the element's `content`.
 
-This skill **authors a convention**, like `states.setup` and `roles.propose`. The shape of the evidence — a name pattern, a child structure — is mechanical and checkable. What is not mechanical is **which components in a file are icons at all.** An icon file usually also holds illustrations, logos, UI chrome, and parts other components instance. No rule separates those from the icon set; that is the judgment, and getting it wrong is how a convention claims 400 components that are not icons.
+This skill **authors a convention**, like `states.setup` and `roles.propose`. The evidence — a name pattern, a child structure — is mechanical and checkable. **Which components are icons at all** is not: an icon file also holds illustrations, logos, UI chrome, and parts other components instance, and no rule separates those from the icon set. That judgment is where a convention ends up claiming 400 components that are not icons.
 
 ## Order matters, and it costs a refetch
 
@@ -30,11 +30,11 @@ The `icons` fetch kind **cannot run before this convention exists** — `specs f
 3. `icons` is added to the source's fetch list
 4. **that source is refetched**, which is when icons are actually pulled
 
-Say the refetch is coming before you start. On a large icon file it is the slowest step in the whole setup, and a user who is not expecting it will think something looped.
+Say the refetch is coming before you start — on a large icon file it is the slowest step in the setup, and unannounced it reads as a loop.
 
 ## Steps
 
-1. **Know which artifact answers which question.** This is the whole discipline of this skill, and getting it wrong is the one failure that reliably produces a confident wrong answer:
+1. **Know which artifact answers which question.** Getting this wrong is what produces a confident wrong answer:
 
    | Artifact | States | Does **not** state |
    |---|---|---|
@@ -71,14 +71,14 @@ Say the refetch is coming before you start. On a large icon file it is the slowe
    | The component is a `COMPONENT` whose parent is **not** a `COMPONENT_SET`, and it declares no component properties | A glyph is a static asset; a configurable component is not a glyph | the node's `type`, its parent's `type`, and `componentPropertyDefinitions` |
    | It contains at least one `VECTOR`, or a group of nodes that would export cleanly as an SVG | This is what makes it a glyph rather than a small composed component | the node's `children` |
 
-   Then gather corroborating evidence. **None of it is conclusive on its own**, and all of it is worth stating because a reviewer can sanity-check it instantly:
+   Then gather corroborating evidence — none of it conclusive alone, all of it worth stating because a reviewer can check it instantly:
 
    - Are they all the same size?
    - Are they all square?
    - Are they all small — 16×16, 24×24, that order of magnitude?
    - Is the structure shallow, rather than a deep tree of frames?
 
-   **Then look for the disproof.** Deliberately sample for components in the population that do *not* share the uniformity — a different size, a deeper structure, properties, a set parent. Report what you find. A population with a handful of outliers is still an icon set with outliers worth naming; a population where the outliers are half of it was never one population, and the name pattern is doing the wrong work.
+   **Then look for the disproof.** Deliberately sample for components that do *not* share the uniformity — a different size, a deeper structure, properties, a set parent — and report what you find. A handful of outliers is an icon set with outliers worth naming; outliers that are half the population mean it was never one population.
 
    When naming, structure and uniformity all align, the name form is justified — go to step 5. When the structure test fails, the population is not glyphs however it is named, and saying so is the correct outcome.
 
@@ -151,16 +151,31 @@ Say the refetch is coming before you start. On a large icon file it is the slowe
 
    A glyph has no properties by definition: a component that can be configured is a configurable component. If the set you identified in step 2 is property-bearing, the structural form cannot claim it and the name form is your only option — say so rather than building a matcher that will match nothing.
 
+10a. **Say which paint property carries the icons' colour**, from the same leaf vectors step 3 already read: a visible fill and no stroke means declare nothing, `fills` being the default; a visible stroke and an empty fill list means `colorProperty: strokes`.
+
+   ```yaml
+   glyphs:
+     match: 'Icon/{i}'
+     colorProperty: strokes
+   ```
+
+   Wrong here is silent — an outline set left at the default records no colour on any icon, and a colour prop over it loses every variant as empty.
+
+   - **Not a membership form.** A block carrying only `colorProperty` declares no glyphs and is dropped whole; it accompanies `match`, `structure`, or both.
+   - **One value for the library.** Report a set that genuinely mixes the two rather than picking the majority, which captures nothing for the minority.
+   - **A stroked set cannot use `structure.fill`**, which tests for fills its leaves do not have. Identify it through `match`, or `structure` without `fill`.
+   - **Declaring it refetches that source's icons once**, since the block is the icon cache's identity.
+
 11. **Two populations, and only one `match`.** A file often holds two patterned sets — `Icon / <{i}>` and `Icon object / <{i}>`, or a current generation beside a legacy one. `match` holds one pattern, so they cannot both be named that way.
 
    What is available:
 
    - **Both forms together.** `match` and `structure` may both be declared, and a component matching *either* is a glyph. If the second population shares a child structure the first one's non-icons do not, `structure` can cover it.
-   - **Pick the larger population and report the rest.** Name every component in the uncovered set, say what it is, and say plainly that it stays undetected. A user who knows 38 icons are missing can decide what to do; a user told "icons are set up" cannot.
+   - **Pick the larger population and report the rest.** Name every component in the uncovered set, say what it is, and say plainly that it stays undetected.
 
    **Do not widen `match` to span both.** A pattern loose enough to catch two populations catches whatever sits between them, and `{i}` is greedy. Two sets with one covered correctly beats both covered wrongly.
 
-   If this is the case you are in, say so in the report as a limitation of the convention rather than a judgment you made — it is the config shape, not the library.
+   Report it as a limitation of the config shape, not as a judgment you made.
 
 12. **Write the block, and write the report.** The `glyphs` block goes into `config/conventions/figma.yaml`. The reasoning behind it goes to `reports/<YYYY-MM-DD>.icons-setup.proposal.md`, creating the directory if it does not exist — not into `analysis/` or `specs/`, which are regenerated. Name that path when you hand it over.
 
@@ -168,6 +183,7 @@ Say the refetch is coming before you start. On a large icon file it is the slowe
 
    - the grouping from step 2, as counts
    - the form chosen, and why the other was rejected — for a structural match, the sampled components it was derived from
+   - which paint property the leaves carry their colour on, and so whether `colorProperty` was declared
    - recall and precision, as numbers
    - every component you called an icon that the convention does **not** match, named
    - anything it matches that you did not call an icon, named — this list should be empty, and if it is not, say why you are accepting it
