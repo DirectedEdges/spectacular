@@ -302,6 +302,7 @@ export default defineConfig({
             { label: 'Overview', slug: 'code' },
             { label: 'react', slug: 'cli/commands/react' },
             { label: 'webcomponents', slug: 'cli/commands/webcomponents' },
+            { label: 'swiftui', slug: 'cli/commands/swiftui' },
             {
               label: 'What gets emitted',
               collapsed: true,
@@ -312,6 +313,7 @@ export default defineConfig({
                 { label: 'Scaffold', slug: 'code/scaffold' },
                 { label: 'Stories', slug: 'code/stories' },
                 { label: 'Styles', slug: 'code/styles' },
+                { label: 'SwiftUI output', slug: 'code/swiftui' },
               ],
             },
             {

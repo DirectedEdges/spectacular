@@ -31,6 +31,7 @@ import { Analyze } from './commands/analyze.js';
 import { ApplyCustomTokens } from './commands/applyCustomTokens.js';
 import { React } from './commands/react.js';
 import { WebComponents } from './commands/webcomponents.js';
+import { SwiftUI } from './commands/swiftui.js';
 import { Render } from './commands/render.js';
 import { Validate } from './commands/validate.js';
 import { Author } from './commands/author.js';
@@ -47,7 +48,7 @@ declare const __SPECS_CLI_VERSION__: string;
 // Backward compatibility: export Scan also as Audit
 export const Audit = Scan;
 
-export { Generate, Scan, Fetch, Init, Migrate, ApplyCustomTokens, React, WebComponents, Analyze, Render, Bridge, Version, Skills, Storybook, Build, Run };
+export { Generate, Scan, Fetch, Init, Migrate, ApplyCustomTokens, React, WebComponents, SwiftUI, Analyze, Render, Bridge, Version, Skills, Storybook, Build, Run };
 
 export const commands = {
   Init,
@@ -60,6 +61,7 @@ export const commands = {
   ApplyCustomTokens,
   React,
   WebComponents,
+  SwiftUI,
   Analyze,
   Render,
   Bridge,
@@ -89,6 +91,7 @@ export function createProgram(): Command {
   program.addCommand(ApplyCustomTokens);
   program.addCommand(React);
   program.addCommand(WebComponents);
+  program.addCommand(SwiftUI);
   program.addCommand(Analyze);
   program.addCommand(Validate);
   program.addCommand(Author);
