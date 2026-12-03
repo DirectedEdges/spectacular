@@ -5,6 +5,15 @@ All notable changes to the Specs schema will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.43.0] - Unreleased
+
+### Added
+
+### Changed
+
+### Removed
+
+
 ## [0.42.0] - 2026-12-02
 
 - **A fill or stroke can layer several colors or gradients**, carried as an ordered stack a consumer composites bottom-up, so a scrim over a gradient or a layered brand fill survives the round trip intact.
