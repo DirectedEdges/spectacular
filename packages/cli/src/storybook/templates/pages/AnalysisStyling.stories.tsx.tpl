@@ -63,12 +63,17 @@ const TYPE_COLORS: Record<string, string> = {
 };
 const SPACE_PROPS = new Set(['padding', 'itemSpacing']);
 const SIZE_PROPS = new Set(['width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight']);
+/* Shape is border geometry: corner radius and stroke weight. A dimension
+   applied inside a typography or effects value belongs to that facet. */
+const SHAPE_PROPS = new Set(['cornerRadius', 'strokeWeight']);
 function facetType(type: string | null, appliedAs: string): string | null {
   if (type !== 'dimension') return type;
   const root = appliedAs.split('.')[0];
   if (SPACE_PROPS.has(root)) return 'space';
   if (SIZE_PROPS.has(root)) return 'size';
-  if (root === 'cornerRadius') return 'shape';
+  if (SHAPE_PROPS.has(root)) return 'shape';
+  if (root === 'typography') return 'typography';
+  if (root === 'effects') return 'effects';
   return 'dimension';
 }
 const CATEGORY_FALLBACK_TYPE: Record<CategoryKey, string | null> = {
@@ -397,8 +402,16 @@ function StylingPage() {
               <span className="kind">{KIND_LABEL[r.category]}</span>
               <span className="n main">{r.count}</span>
               <span className="typechips">
-                {r.properties.slice(0, 4).map((p) => <span className="k" key={p}><code>{p}</code></span>)}
-                {r.properties.length > 4 ? <span className="k">+{r.properties.length - 4} more</span> : null}
+                {(() => {
+                  // Under an active type filter, show only the properties that match it.
+                  const props = [...new Set(filterApps(r.apps).map((a) => a.appliedAs))].sort();
+                  return (
+                    <>
+                      {props.slice(0, 4).map((p) => <span className="k" key={p}><code>{p}</code></span>)}
+                      {props.length > 4 ? <span className="k">+{props.length - 4} more</span> : null}
+                    </>
+                  );
+                })()}
               </span>
             </button>
             {isOpen && (
