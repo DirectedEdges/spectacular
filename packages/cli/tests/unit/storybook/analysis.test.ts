@@ -107,6 +107,55 @@ describe('analysis concern build', () => {
   it('keeps the generic two-tab page for analyses without a report', async () => {
     const analysis = path.join(dir, 'analysis');
     fs.mkdirSync(analysis, { recursive: true });
+    fs.writeFileSync(path.join(analysis, 'naming.yaml'), 'a: 1');
+    const files = await analysisConcern.build(ws());
+    const page = files.find((f) => f.path === 'Naming.stories.tsx');
+    expect(page).toBeDefined();
+    expect(page!.content).toContain('fetch(');
+  });
+
+  it('bakes both styling documents into the Styling report page', async () => {
+    const analysis = path.join(dir, 'analysis');
+    fs.mkdirSync(analysis, { recursive: true });
+    fs.writeFileSync(path.join(analysis, 'styling.byToken.yaml'), [
+      'variables:',
+      '  DS Color/Text/Primary:',
+      '    - component: dsBadge',
+      '      type: color',
+      '      appliedAs: textColor',
+      '      appliedTo:',
+      '        label: 1',
+      'colorStyles: {}',
+      'textStyles: {}',
+      'effectStyles: {}',
+    ].join('\n'));
+    fs.writeFileSync(path.join(analysis, 'styling.byComponent.yaml'), [
+      'dsBadge:',
+      '  variables:',
+      '    - name: DS Color/Text/Primary',
+      '      type: color',
+      '      appliedAs: textColor',
+      '      appliedTo:',
+      '        label: 1',
+      '  colorStyles: []',
+      '  textStyles: []',
+      '  effectStyles: []',
+    ].join('\n'));
+    fs.writeFileSync(path.join(analysis, 'styling.unused.yaml'), 'summary: {}');
+    const files = await analysisConcern.build(ws());
+    const page = files.find((f) => f.path === 'Styling.stories.tsx');
+    expect(page).toBeDefined();
+    // Both documents arrive inline — parsed from YAML, no fetch in the page.
+    expect(page!.content).toContain('"DS Color/Text/Primary"');
+    expect(page!.content).toContain('"dsBadge"');
+    expect(page!.content).not.toContain('fetch(');
+    // The unused document stays out of the report.
+    expect(page!.content).not.toContain('"summary"');
+  });
+
+  it('keeps the generic page for styling when either document is missing', async () => {
+    const analysis = path.join(dir, 'analysis');
+    fs.mkdirSync(analysis, { recursive: true });
     fs.writeFileSync(path.join(analysis, 'styling.byToken.yaml'), 'variables: {}');
     const files = await analysisConcern.build(ws());
     const page = files.find((f) => f.path === 'Styling.stories.tsx');

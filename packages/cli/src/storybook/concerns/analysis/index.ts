@@ -83,6 +83,23 @@ export const analysis: Concern = {
         });
         continue;
       }
+      // Styling's report (specs#638) bakes two documents: the token→usage and
+      // component→usage inversions. styling.unused.* is deliberately not shown yet.
+      const stylingByToken = entry.files.find((f) => f.startsWith('styling.byToken.'));
+      const stylingByComponent = entry.files.find((f) => f.startsWith('styling.byComponent.'));
+      if (entry.id === 'styling' && stylingByToken && stylingByComponent) {
+        const dir = resolveSpecsLayout(ws.specsDir).analysisDir();
+        const read = (file: string): unknown =>
+          yaml.parse(fs.readFileSync(path.join(dir, file), 'utf-8'));
+        out.push({
+          path: `${entry.title}.stories.tsx`,
+          content: renderTemplate(readTemplate('pages/AnalysisStyling.stories.tsx.tpl'), {
+            BY_TOKEN_DATA: JSON.stringify(read(stylingByToken)),
+            BY_COMPONENT_DATA: JSON.stringify(read(stylingByComponent)),
+          }),
+        });
+        continue;
+      }
       out.push({
         path: `${entry.title}.stories.tsx`,
         content: renderTemplate(template, {

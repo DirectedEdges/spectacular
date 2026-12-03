@@ -62,11 +62,11 @@ const CRITICAL = '#d03b3b';
 const SERIOUS = '#ec835a';
 
 const CSS = `
-.props-report { font-size: 14px; line-height: 1.45; }
+.props-report { font-family: "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.45; }
 .props-report .mono, .props-report code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.93em; }
 .props-report .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-.props-report .ptabs { display: flex; gap: 6px; }
-.props-report .ptab { padding: 10px 20px; border: none; background: none; color: inherit; opacity: 0.7; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
+.props-report .ptabs { display: flex; gap: 28px; }
+.props-report .ptab { padding: 10px 0; border: none; background: none; color: inherit; opacity: 0.7; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
 .props-report .ptab[aria-selected="true"] { opacity: 1; border-bottom-color: #256abf; }
 .props-report input[type=search] { border: 1px solid rgba(0,0,0,0.15); border-radius: 6px; padding: 7px 11px; font: inherit; width: 200px; background: inherit; color: inherit; }
 .props-report .tile-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 2px 0 6px; }
@@ -84,24 +84,28 @@ const CSS = `
 .props-report .mark { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex: none; }
 .props-report .fact { font-size: 13px; opacity: 0.75; margin: 10px 0 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(0,0,0,0.1); }
 .props-report .sub { font-size: 13px; opacity: 0.75; margin: 2px 0 14px; }
-.props-report .row-grid { display: grid; gap: 12px; align-items: center; }
+/* One grid holds the header and every row; rows join it via subgrid, so a
+   column is exactly as wide as its widest cell — header included — and the
+   templates never guess character widths. */
+.props-report .xtable { display: grid; column-gap: 12px; align-items: center; }
+.props-report .row-grid { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
 .props-report .xhead { padding: 6px 4px; border-bottom: 1px solid rgba(0,0,0,0.1); }
 .props-report .hcell { font-size: 12px; font-weight: 600; opacity: 0.75; text-align: left; background: none; border: none; font-family: inherit; color: inherit; padding: 0; }
 .props-report button.hcell { cursor: pointer; }
 .props-report .hcell.num { text-align: right; }
-.props-report .arrow { font-size: 10px; }
-.props-report .xrow { border-top: 1px solid rgba(0,0,0,0.08); }
+.props-report .arrow { font-size: 10px; display: inline-block; width: 13px; }
+.props-report .xrow { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; border-top: 1px solid rgba(0,0,0,0.08); }
 .props-report .xrow:first-of-type { border-top: none; }
-.props-report .xrow > button { width: 100%; padding: 8px 4px; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.props-report .xrow > button { width: 100%; padding: 8px 4px; background: none; border: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 .props-report .xrow > button:hover { background: rgba(0,0,0,0.04); }
-.props-report .ename { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.props-report .ename { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .props-report .n { font-variant-numeric: tabular-nums; text-align: right; opacity: 0.75; }
 .props-report .n.main { opacity: 1; font-weight: 600; }
 .props-report .typechips { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; opacity: 0.85; }
 .props-report .typechips .k { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .props-report .rbadges { display: flex; gap: 6px; justify-content: flex-end; }
 .props-report .chev { opacity: 0.5; font-size: 11px; }
-.props-report .xdetail { padding: 2px 4px 14px 32px; }
+.props-report .xdetail { grid-column: 1 / -1; padding: 2px 4px 14px 32px; }
 .props-report .dlabel { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.55; margin: 14px 0 7px; }
 .props-report .xdetail > .dlabel:first-child { margin-top: 4px; }
 .props-report .chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -134,8 +138,8 @@ const CSS = `
 .props-report .accepts-any { opacity: 0.6; font-style: italic; font-size: 12.5px; }
 `;
 
-const NAME_COLS = '16px minmax(150px,220px) 6ch 1fr auto';
-const COMP_COLS = '16px minmax(150px,240px) 6ch 9ch 9ch 1fr';
+const NAME_COLS = '16px minmax(150px,220px) max-content 1fr auto';
+const COMP_COLS = '16px minmax(150px,240px) max-content max-content max-content 1fr';
 
 function Dot({ type }: { type: string }) {
   return <i className="dot" style={{ background: TYPE_COLORS[type] || '#898781' }} />;
@@ -302,11 +306,17 @@ function PropsPage() {
   });
   const toggleSort = (key: string) => setSort((s) =>
     s.key === key ? { key, dir: -s.dir } : { key, dir: key === 'name' || key === 'component' ? 1 : -1 });
-  const headCell = (key: string | null, label: string, num?: boolean) => key ? (
-    <button className={`hcell${num ? ' num' : ''}`} onClick={() => toggleSort(key)}>
-      {label} <span className="arrow">{sort.key === key ? (sort.dir < 0 ? '▼' : '▲') : ''}</span>
-    </button>
-  ) : <span className={`hcell${num ? ' num' : ''}`}>{label}</span>;
+  /* The arrow slot has a fixed width and sits before a numeric label, so the
+     header's right edge stays flush with the numbers and never shifts on sort. */
+  const headCell = (key: string | null, label: string, num?: boolean) => {
+    if (!key) return <span className={`hcell${num ? ' num' : ''}`}>{label}</span>;
+    const arrow = <span className="arrow">{sort.key === key ? (sort.dir < 0 ? '▼' : '▲') : ''}</span>;
+    return (
+      <button className={`hcell${num ? ' num' : ''}`} onClick={() => toggleSort(key)}>
+        {num ? <>{arrow}{label}</> : <>{label}{arrow}</>}
+      </button>
+    );
+  };
 
   let nameRows: FreqEntry[] = [];
   let compRows: SurfaceEntry[] = [];
@@ -327,7 +337,7 @@ function PropsPage() {
   const bp = DATA.booleanNamingPatterns;
 
   return (
-    <div className="props-report">
+    <div className="props-report sb-unstyled">
       <style>{CSS}</style>
       <div className="head-row">
         <div className="ptabs" role="tablist">
@@ -352,7 +362,8 @@ function PropsPage() {
           : 'How much API each component carries. A type tile filters to components carrying that type; a discordance tile to components involved in one. Click a row for its props.'}
       </p>
 
-      <div className="row-grid xhead" style={{ gridTemplateColumns: cols }}>
+      <div className="xtable" style={{ gridTemplateColumns: cols }}>
+      <div className="row-grid xhead">
         {isName ? (
           <>
             <span />{headCell('name', 'Name')}{headCell('count', 'Count', true)}<span className="hcell">Type(s)</span><span />
@@ -370,7 +381,7 @@ function PropsPage() {
         const isOpen = open.name.has(f.name);
         return (
           <div className="xrow" key={f.name}>
-            <button className="row-grid" style={{ gridTemplateColumns: cols }} aria-expanded={isOpen} onClick={() => toggleOpen(f.name)}>
+            <button className="row-grid" aria-expanded={isOpen} onClick={() => toggleOpen(f.name)}>
               <span className="chev">{isOpen ? '▼' : '▶'}</span>
               <span className="ename mono">{f.name}</span>
               <span className="n main">{f.occurrences}</span>
@@ -404,7 +415,7 @@ function PropsPage() {
         const props = componentProps[c.component] || [];
         return (
           <div className="xrow" key={c.component}>
-            <button className="row-grid" style={{ gridTemplateColumns: cols }} aria-expanded={isOpen} onClick={() => toggleOpen(c.component)}>
+            <button className="row-grid" aria-expanded={isOpen} onClick={() => toggleOpen(c.component)}>
               <span className="chev">{isOpen ? '▼' : '▶'}</span>
               <span className="ename mono">{c.component}</span>
               <span className="n main">{c.props}</span>
@@ -421,6 +432,8 @@ function PropsPage() {
           </div>
         );
       })}
+
+      </div>
 
       {total > limit && (
         <button className="showmore" onClick={() => setLimits((l) => ({ ...l, [pivot]: Infinity }))}>
