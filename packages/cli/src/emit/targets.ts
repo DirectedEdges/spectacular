@@ -17,6 +17,7 @@ import { ReactTransformer, StoriesTransformer, proEntitled as reactProEntitled }
 import { WebComponentsTransformer, WcStoriesTransformer, proEntitled as wcProEntitled } from '@directededges/webcomponents-from-specs';
 import { SwiftUITransformer, proEntitled as swiftuiProEntitled } from '@directededges/swiftui-from-specs';
 import { SwiftTokensTransformer } from '../transforms/SwiftTokens.js';
+import { SwiftGlyphsTransformer } from '../transforms/SwiftGlyphs.js';
 import type { Transformer } from '../transforms/transformer.js';
 import { runEmitters, emitOnce, type EmitOptions, type EmitResult } from './run.js';
 
@@ -46,7 +47,7 @@ function transformersFor(target: TargetId, stories: boolean): Transformer[] {
   // including the platform-neutral cssvars file, which is still a CSS artifact —
   // have nothing to say to this tree. Its token definitions are the swifttokens
   // transform, the cssvars sibling that writes compiled constants instead.
-  if (target === 'swiftui') return [new SwiftTokensTransformer(), new SwiftUITransformer()];
+  if (target === 'swiftui') return [new SwiftTokensTransformer(), new SwiftGlyphsTransformer(), new SwiftUITransformer()];
   const emit: Transformer[] =
     target === 'react'
       ? [new ReactTransformer(), ...(stories ? [new StoriesTransformer()] : [])]

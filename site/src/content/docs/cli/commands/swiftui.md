@@ -43,6 +43,8 @@ swiftui/
 │   ├── _Runtime.swift              shared helpers, one per tree
 │   ├── tokens/
 │   │   └── Tokens.swift            the library's design tokens as constants
+│   ├── glyphs/
+│   │   └── Glyphs.swift            the library's icons, compiled to Path code
 │   └── components/
 │       └── Badge/
 │           ├── Badge.swift         the SwiftUI view
@@ -89,7 +91,7 @@ The same surface as [`react`](/cli/commands/react/): `--components <keys...>`, `
 
 Stated as gaps, not surprises:
 
-- **Icons** draw as dashed placeholder boxes at the right size and color — the icon asset pipeline has not reached this target.
+- **An icon the glyph compiler cannot speak** (outside strokes, clipping, gradients) draws as a dashed placeholder box at the right size and color, and the run names it. Flat fill icons — the overwhelming majority of an icon set — compile to native `Path` code, tinted like any view.
 - **Interaction states** (hover, press, disabled styling driven by a state machine) are not emitted; views render each configuration statically.
 - **Themes** resolve at each collection's default mode; mode switching has no Swift surface yet.
 - **Custom font families** fall back to the system font at the token's size and weight.

@@ -45,7 +45,7 @@ The merged layout tree walks into `HStack`/`VStack`/`ZStack` by the spec's `layo
 |---|---|
 | `container` | a stack of its children |
 | `text` | `Text`, bound to its prop or carrying its literal content |
-| `glyph` | a sized, colored placeholder (icon assets have no pipeline here yet) |
+| `glyph` | the icon's compiled `Path`, drawn from the generated registry and tinted by the spec's fill color |
 | `instance` | the other view, called with the arguments its spec configures |
 | `slot` | the stored content view, wrapped in the slot's own layout box |
 | `rectangle` | a bare surface carrying its paint, radius, and border |
