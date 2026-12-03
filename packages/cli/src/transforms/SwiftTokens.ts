@@ -129,7 +129,13 @@ export class SwiftTokensTransformer implements Transformer {
         Math.abs(cur[0] - (def.fontWeight ?? 400)) < Math.abs(best[0] - (def.fontWeight ?? 400)) ? cur : best,
       )[1];
       const italic = def.italic || /italic/i.test(def.fontPostScriptName || '') ? '.italic()' : '';
-      lines.push(`    public static let ${member}: Font = .system(size: ${size}, weight: ${weight})${italic}`);
+      // The style's family, when the machine has it — Font.custom falls back
+      // to the system font where it is not installed, the same degrade the
+      // CSS `"<family>", sans-serif` stack performs.
+      const base = def.fontFamily
+        ? `.custom(${JSON.stringify(def.fontFamily)}, size: ${size}).weight(${weight})`
+        : `.system(size: ${size}, weight: ${weight})`;
+      lines.push(`    public static let ${member}: Font = ${base}${italic}`);
     }
 
     const source = `// Generated. Do not edit — regenerate with \`specs swiftui\`.
