@@ -5,7 +5,11 @@ All notable changes to `@directededges/specs-cli` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.41.0] - Unreleased
+## [0.41.0] - 2026-12-02
+
+- **The published Storybook reports on your system's styling and props** — sortable pivots over every token and prop with search, filters, and expandable detail rows, baked in at publish time, replacing raw data dumps.
+- **The authoring rules now speak in obligations** — RFC 2119 levels with explicit replacements, examples, and reading lists — and `specs author start` scaffolds templates that carry no live data, so a round begins from something that validates.
+- **Authored work is protected from the pipeline** — `specs generate` refuses to overwrite a spec you wrote unless explicitly told to, and a watch chain can never pass that flag.
 
 ### Added
 
@@ -50,6 +54,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - **`specs validate` no longer reports platform style support** — the unsupported-key advisory block and its `platformGaps` JSON field are gone. Validation is the spec's own contract; what a platform does with a key lives in the schema package's bindings, which the authoring skill directs authors to read.
+
+### Dependency updates
+
+- **A layered fill or stroke survives as a stack of colors or gradients.** Via `@directededges/specs-schema` 0.42.0, a paint property holding two or more values records them bottom-first, so a scrim over a gradient round-trips instead of collapsing to one value.
+
+- **A text layer keeps its typography token while differing in one member.** Via the same release, a spec records only the members that diverge from the referenced style, so a locally struck-through line no longer discards its token.
+
+- **An outline-drawn icon set gets its glyph colour captured.** Via `@directededges/specs-schema` 0.42.0 and `@directededges/specs-from-figma` 0.42.0, the `glyphs.colorProperty` convention names whether glyphs are coloured by fills or strokes, and generation reads the colour from the property it names.
+
+- **A render colours glyphs through the same declaration.** Via `@directededges/figma-from-specs` 0.9.0, spec→Figma rendering writes a glyph's colour to the paint property `glyphs.colorProperty` names, and an element sized from its parent's edges keeps its dimension token.
+
+- **Storybook controls for open string props are text fields.** Via `@directededges/react-from-specs` and `@directededges/webcomponents-from-specs` 0.9.0, only a prop declaring `enum` gets a select; sample values no longer present as the whole of what a prop accepts, and a slot's plain text fill emits as the bare string a consumer would write.
 
 
 ## [0.40.0] - 2026-11-23
