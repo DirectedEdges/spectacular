@@ -439,7 +439,7 @@
     "PrimitiveEntry": {
       "examples": [{ "elementType": "text", "map": [{ "source": "typography.fontStyle", "prop": "weight" }] }],
       "type": "object",
-      "description": "One component a captured primitive layer can be promoted to, and how its styles become that component's props. Promotion runs during capture, over composed example content only. Several entries may share a kind; a declared match selects by name and takes precedence, and otherwise selection is by how many rules resolve, where at least one must. The table also governs the reverse direction: a consumer rendering back restores an instanceOf naming an entry as that entry's elementType, reversing map for values — composed content only, unless the element carries render: instance. (ADR-074, ADR-075, ADR-100, ADR-132)",
+      "description": "One component a captured primitive layer can be promoted to, and how its styles become that component's props. Promotion runs during capture, over composed example content only. Several entries may share a kind; a declared match is a precondition — the entry is selected by name or not at all (ADR-133) — and only a matchless entry is selected by evidence, counting values-form resolutions, where at least one must. The table also governs the reverse direction: a consumer rendering back restores an instanceOf naming an entry as that entry's elementType, reversing map for values — composed content only, unless the element carries render: instance. (ADR-074, ADR-075, ADR-100, ADR-132)",
       "properties": {
         "elementType": {
           "$ref": "#/definitions/PrimitiveKind",
@@ -451,7 +451,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Layer-name prefixes selecting this entry, within the entries whose elementType matches. A name matches when the captured layer's name starts with one of these strings — exact, case-sensitive, no normalisation, and nothing read out of the name. A resolved match selects the entry immediately: no score is computed and no rule in map need resolve. Where several entries match, the longest matching prefix wins, so selection never depends on authored key order. Absence means this entry is selected by score. (ADR-100)"
+          "description": "Layer-name prefixes selecting this entry, within the entries whose elementType matches. A name matches when the captured layer's name starts with one of these strings — exact, case-sensitive, no normalisation, and nothing read out of the name. A resolved match selects the entry immediately: no score is computed and no rule in map need resolve. Where several entries match, the longest matching prefix wins, so selection never depends on authored key order. Declaring it is a precondition: the entry is selected by these prefixes or not at all, and a producer warns when the exclusion left resolving rules unused. Absence means this entry is selected by rule evidence instead. (ADR-100, ADR-133)"
         },
         "map": {
           "type": "array",

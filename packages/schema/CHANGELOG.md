@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **The `conventions.primitives` table governs rendering a promoted element back to Figma**, so content-only promotions, empty-map matches and hand-authored instances all restore; `promotedPrimitive` is deprecated to a read-only legacy flag no capture writes (ADR-132)
+- **A primitives entry declaring `match` is selected by name or not at all**, and a matchless entry is selected by its `values` rules alone — a table edit can no longer claim layers an entry never named (ADR-133)
+- DSPEC-90 through DSPEC-92 — a producer honours `match` as a precondition, counts only `values`-form resolutions as selection evidence, and warns when a declared `match` excluded a layer whose rules resolved (ADR-133)
 
 ### Removed
 

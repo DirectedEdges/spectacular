@@ -74,6 +74,10 @@ Whether a promoted element renders back to Figma as the layer it stood for is go
 
 `multipleMatches` marks an element where more than one entry resolved and the highest scorer was chosen. Two components claiming one layer may be a true description of the design system, or a conventions file that has drifted — either way the ambiguity is recorded on the element rather than announced once in a run log.
 
+## Selection
+
+An entry that declares `match` is selected by name — the layer's name starts with one of the declared prefixes — **or not at all**: its `map` never claims a layer the names exclude, and capture warns when that exclusion left resolving rules unused. An entry with no `match` is selected by evidence: its `values` rules, which fire only on the exact values they declare. A `prop` rule passes any value through and is translation, never evidence — it does not select. (ADR-133)
+
 `content` holds the text string or glyph name the promotion consumed. Its value also sits in `propConfigurations`, but only under whichever prop the table named — the record answers when the current table no longer maps the value.
 
 `styles` holds what the promotion consumed, verbatim. A render restores values from the current table first; this record stands in for a removed values row, a renamed entry, or a reverse lookup two rows answer equally.

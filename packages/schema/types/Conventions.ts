@@ -117,10 +117,12 @@ export interface PrimitiveRule {
  * entries may share an `elementType`: a design system with a text, a heading and a body
  * component is three entries, and selection between them is by one of two rules.
  *
- * A declared `match` selects by **name** and takes precedence: where it resolves, that
- * entry is selected immediately, no score is computed, and no rule in `map` need resolve
- * (ADR-100). Otherwise selection is by **score** — how many of an entry's rules resolve
- * against the element — and at least one must, so `elementType` alone never promotes.
+ * A declared `match` is a **precondition** (ADR-133): the entry is selected by name —
+ * immediately, no score computed, no rule in `map` need resolve (ADR-100) — or not at
+ * all. Only an entry declaring no `match` is selected by **evidence**: how many of its
+ * `values`-form rules resolve against the element, at least one required, so
+ * `elementType` alone never promotes. A `prop`-form rule resolves on any value and is
+ * translation, never evidence — it does not count toward selection (ADR-133).
  *
  * The target need not itself be a primitive. `elementType` describes the layer shape a
  * promotion starts *from*, not the component it lands on: a component with its own
@@ -159,7 +161,10 @@ export interface PrimitiveEntry {
    * authored order of a keyed map. Two entries declaring the same string is a table defect,
    * resolved to the first in authored order with a warning naming both components.
    *
-   * Optional; absence means this entry is selected by score (ADR-100).
+   * Declaring it is a statement of scope (ADR-133): the entry is selected by these
+   * prefixes or not at all — a layer the names exclude is never claimed through the
+   * `map`, and a producer warns when that exclusion left resolving rules unused.
+   * Optional; absence means this entry is selected by rule evidence instead.
    *
    * @since 0.35.0
    */

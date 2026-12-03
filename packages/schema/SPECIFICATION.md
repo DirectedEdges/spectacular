@@ -530,6 +530,9 @@ Semantic rules — requirements JSON Schema cannot express. Each rule binds the 
 | DSPEC-87 | A consumer rendering a document back to its source platform MUST resolve whether an `instanceOf` element restores as a primitive from the `conventions.primitives` entry it names — `elementType` for the kind, the entry's `map` reversed for values — falling back to the recorded `content`/`styles` for values the current table cannot reverse, and MUST render the instance where no entry exists | consumer | §7.2, ADR-132 |
 | DSPEC-88 | An element carrying `$extensions['com.figma'].render: 'instance'` MUST be rendered as the component instance `instanceOf` names, overriding the `conventions.primitives` table and any capture record | consumer | §7.2, ADR-132 |
 | DSPEC-89 | Primitive restoration applies within composed content only — slot content, compositions, instance examples — and MUST NOT be applied to an element of a component's own anatomy | consumer | §7.2, ADR-132 |
+| DSPEC-90 | A producer selects a `primitives` entry that declares `match` by name prefix only; an entry whose declared `match` does not resolve MUST NOT be selected by rule evidence | producer | conventions reference, ADR-133 |
+| DSPEC-91 | A producer selects an entry declaring no `match` by rule evidence, counting only `values`-form resolutions; a `prop`-form rule MUST NOT count toward selection | producer | conventions reference, ADR-133 |
+| DSPEC-92 | A producer MUST warn, naming the layer and the entry, when an entry's rules resolved against a layer that its declared `match` excluded | producer | conventions reference, ADR-133 |
 
 The reference validator (§10) implements every **validator** row except DSPEC-33 and DSPEC-63, whose single-document limits §10 states.
 
