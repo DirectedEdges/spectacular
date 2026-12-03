@@ -2,7 +2,7 @@
 
 **Branch**: `132-primitive-render-authority` *(shares the ADR-132 branch and PR by request — the two merge together)*
 **Created**: 2026-12-03
-**Status**: DRAFT
+**Status**: ACCEPTED
 **Summary**: A declared `match` gates its entry — selected by name or not at all — and matchless entries score `values` rules only.
 **Deciders**: Nathan Curtis (author)
 **Supersedes**: *(none — amends the selection semantics of ADR-100)*

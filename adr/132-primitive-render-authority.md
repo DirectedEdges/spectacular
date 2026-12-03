@@ -2,7 +2,7 @@
 
 **Branch**: `132-primitive-render-authority`
 **Created**: 2026-12-03
-**Status**: DRAFT
+**Status**: ACCEPTED
 **Summary**: A `render: 'instance'` opt-out joins the capture record, whose restoration authority passes to the `conventions.primitives` table.
 **Deciders**: Nathan Curtis (author)
 **Supersedes**: *(none — amends the restoration rationale of ADR-074/075/076/090; supersedes the solution direction of issue DirectedEdges/spectacular#1019)*
