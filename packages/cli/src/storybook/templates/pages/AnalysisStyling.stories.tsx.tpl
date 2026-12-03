@@ -50,13 +50,27 @@ const KIND_LABEL: Record<CategoryKey, string> = {
 };
 
 /* Declared DTCG $type, in display order. Rows the analyzer met without a
-   declaration (name-shaped token profiles) fall back to their category. */
-const TYPE_ORDER = ['color', 'gradient', 'colorStack', 'image', 'typography', 'shadow', 'effects', 'dimension', 'number', 'string', 'boolean'];
+   declaration (name-shaped token profiles) fall back to their category.
+   `dimension` is split into space / size / shape facets by the style property
+   the token is applied as; a dimension property outside those families keeps
+   the residual `dimension` pill. */
+const TYPE_ORDER = ['color', 'gradient', 'colorStack', 'image', 'typography', 'shadow', 'effects', 'space', 'size', 'shape', 'dimension', 'number', 'string', 'boolean'];
 const TYPE_COLORS: Record<string, string> = {
   color: '#2a78d6', gradient: '#7b5bd6', colorStack: '#4a3aa7', image: '#e87ba4',
-  typography: '#1baf7a', shadow: '#898781', effects: '#6b6963', dimension: '#eda100',
+  typography: '#1baf7a', shadow: '#898781', effects: '#6b6963',
+  space: '#eda100', size: '#8d6e63', shape: '#a1548e', dimension: '#c9a227',
   number: '#eb6834', string: '#2a9db0', boolean: '#c0564f',
 };
+const SPACE_PROPS = new Set(['padding', 'itemSpacing']);
+const SIZE_PROPS = new Set(['width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight']);
+function facetType(type: string | null, appliedAs: string): string | null {
+  if (type !== 'dimension') return type;
+  const root = appliedAs.split('.')[0];
+  if (SPACE_PROPS.has(root)) return 'space';
+  if (SIZE_PROPS.has(root)) return 'size';
+  if (root === 'cornerRadius') return 'shape';
+  return 'dimension';
+}
 const CATEGORY_FALLBACK_TYPE: Record<CategoryKey, string | null> = {
   variables: null, colorStyles: 'color', textStyles: 'typography', effectStyles: 'effects',
 };
@@ -129,7 +143,8 @@ for (const category of CATEGORY_KEYS) {
     for (const e of entries) {
       APPS.push({
         category, token, component: e.component, appliedAs: e.appliedAs,
-        type: e.type || CATEGORY_FALLBACK_TYPE[category], count: applications(e.appliedTo),
+        type: facetType(e.type || CATEGORY_FALLBACK_TYPE[category], e.appliedAs),
+        count: applications(e.appliedTo),
       });
     }
   }
@@ -188,7 +203,7 @@ const COMPONENT_ROWS: CompRow[] = Object.entries(BY_COMPONENT).map(([component, 
   for (const category of CATEGORY_KEYS) {
     for (const row of doc[category]) {
       rows.push(row);
-      typed.push({ row, type: row.type || CATEGORY_FALLBACK_TYPE[category] });
+      typed.push({ row, type: facetType(row.type || CATEGORY_FALLBACK_TYPE[category], row.appliedAs) });
     }
   }
   const distinct = (pred: (t: string | null) => boolean) =>
@@ -207,7 +222,7 @@ const COMPONENT_ROWS: CompRow[] = Object.entries(BY_COMPONENT).map(([component, 
 const componentTokenType = (c: CompRow, token: string): string | null => {
   for (const category of CATEGORY_KEYS) {
     const hit = BY_COMPONENT[c.component][category].find((r) => r.name === token);
-    if (hit) return hit.type || CATEGORY_FALLBACK_TYPE[category];
+    if (hit) return facetType(hit.type || CATEGORY_FALLBACK_TYPE[category], hit.appliedAs);
   }
   return null;
 };
