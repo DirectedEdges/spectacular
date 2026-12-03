@@ -77,8 +77,30 @@ const inlineExtensionChildren: Element = {
 // @ts-expect-error — the extension namespace is closed
 const unknownNamespace: Element = { $extensions: { 'com.example': { promotedPrimitive: true } } };
 
-// @ts-expect-error — the figma extension is closed to its two members
+// @ts-expect-error — the figma extension is closed to its declared members
 const unknownMember: Element = { $extensions: { 'com.figma': { promotedFrom: 'text' } } };
+
+// ─── Authored render intent (ADR-132) ─────────────────────────────────────────
+
+// An author pins a hand-authored or promoted instance to render as the instance
+const pinnedInstance: Element = {
+  instanceOf: 'dsIcon',
+  propConfigurations: { name: 'add' },
+  $extensions: { 'com.figma': { render: 'instance' } },
+};
+
+// The intent coexists with a legacy record — explicit intent outranks it
+const pinnedOverRecord: Element = {
+  instanceOf: 'dsTypography',
+  $extensions: { 'com.figma': { render: 'instance', promotedPrimitive: true, content: 'Heading' } },
+};
+
+// 'instance' is the only authored value — primitive kinds are the table's to name
+// @ts-expect-error: render admits only 'instance'
+const _renderGlyph: Element = { $extensions: { 'com.figma': { render: 'glyph' } } };
+
+// @ts-expect-error: render is a literal, not an open string
+const _renderOpen: Element = { $extensions: { 'com.figma': { render: 'primitive' } } };
 
 // ─── Element.contentStyles — per-primitive formatting for a slot (ADR-102) ────
 

@@ -297,9 +297,9 @@ A value writes **one or more props**, so one typography token can set `size` and
 
 ### Selection
 
-Entries sharing an `elementType` are selected between by name where `match` is declared, and by score otherwise.
+Entries sharing an `elementType` are selected between by name where `match` is declared, and by rule evidence otherwise. A declared `match` is a **precondition** (ADR-133): the entry is selected by its names or not at all — its `map` never claims a layer the names exclude, and capture warns when that exclusion left resolving rules unused.
 
-**By name.** `match` holds layer-name prefixes: a name matches when the captured layer's name starts with one of them, exactly and case-sensitively. A resolved match selects the entry immediately — no score is computed, and no rule in `map` need resolve, so an entry whose every prop is a default can carry a name and an empty `map`. Where several entries match, the **longest** matching prefix wins, so selection never depends on the order the table happens to be written in.
+**By name.** `match` holds layer-name prefixes: a name matches when the captured layer's name starts with one of them, exactly and case-sensitively. A resolved match selects the entry immediately — no evidence is weighed, and no rule in `map` need resolve, so an entry whose every prop is a default can carry a name and an empty `map`. Where several entries match, the **longest** matching prefix wins, so selection never depends on the order the table happens to be written in.
 
 ```yaml
 Section:
@@ -312,7 +312,7 @@ Section:
 
 A prefix rather than a whole name because composed content holds many layers of one kind, distinguished by suffix. The array lets a library mid-rename name both of its conventions. Name matching is what distinguishes a layout family — `Section`, `Block`, `Container` — whose prop signatures are too alike for styling to tell apart.
 
-**By score.** With no `match` declared, the entry whose rules resolve most often wins; ties break by declaration order. At least one rule must resolve, so `elementType` alone never promotes — a layer is only this component if something about it says so.
+**By evidence.** With no `match` declared, the entry whose `values` rules resolve most often wins; ties break by declaration order. At least one must resolve, so `elementType` alone never promotes — a layer is only this component if something about it says so. Only `values` rules count (ADR-133): they fire on the exact values they declare, so they recognize. A `prop` rule passes any value through — it translates after selection and never selects, which is what keeps a lone `content` rule from claiming every layer of its kind.
 
 `elementType` gates both: a `text` layer never promotes to a `container` entry, whatever it is named.
 

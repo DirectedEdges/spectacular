@@ -404,9 +404,11 @@ Openness differs by site, and both readings are deliberate:
 
 ### 7.2 Extensions are provenance, not contract
 
-`$extensions['com.figma']` records how a document came to be, so a producer can render it back to its origin: preserved names (§3.3), folded flat prop names (ADR-111), promotion residue (ADR-074, ADR-084), collapsed-layer roles (§6.5).
+`$extensions['com.figma']` records how a document came to be, so a producer can render it back to its origin: preserved names (§3.3), folded flat prop names (ADR-111), promotion residue (ADR-074, ADR-084), collapsed-layer roles (§6.5). One member is authored intent rather than provenance: `render: 'instance'` pins an element to render as its component instance (ADR-132; DSPEC-88).
 
 A consumer that emits platform code MUST NOT read `$extensions['com.figma']`: the spec contract is the whole input for emission, and a spec that requires Figma decoding to emit correctly is a producer defect (DSPEC-21; `consumer`).
+
+Restoring a promoted element — rendering it back to the source platform as the layer it stood for — is governed by the `conventions.primitives` table the consumer holds, not by the element's record alone: the entry's `elementType` names the layer kind and its `map` reversed supplies values, with the recorded `content` and `styles` as the value cache for what the current table cannot reverse (DSPEC-87). Restoration applies within composed content only — slot content, compositions, instance examples — never to an element of a component's own anatomy (DSPEC-89).
 
 ---
 
@@ -525,6 +527,12 @@ Semantic rules — requirements JSON Schema cannot express. Each rule binds the 
 | DSPEC-84 | A producer MUST read a glyph's colour from the paint property `glyphs.colorProperty` names, treating an absent declaration as `fills`, and MUST record what it reads as `fillColor` whichever property carried it | producer | conventions reference, ADR-131 |
 | DSPEC-85 | A member appears in a `typography` reference's `$overrides` only where its resolved value differs from the value the referenced style declares; a member that agrees is omitted, and a producer that cannot resolve the style writes the reference alone | producer | §4.8, ADR-128 |
 | DSPEC-86 | A consumer resolves a `typography` reference and applies `$overrides` over the resolved value member by member, the override winning for the members it names and the token standing for the rest | consumer | §4.8, ADR-128 |
+| DSPEC-87 | A consumer rendering a document back to its source platform MUST resolve whether an `instanceOf` element restores as a primitive from the `conventions.primitives` entry it names — `elementType` for the kind, the entry's `map` reversed for values — falling back to the recorded `content`/`styles` for values the current table cannot reverse, and MUST render the instance where no entry exists | consumer | §7.2, ADR-132 |
+| DSPEC-88 | An element carrying `$extensions['com.figma'].render: 'instance'` MUST be rendered as the component instance `instanceOf` names, overriding the `conventions.primitives` table and any capture record | consumer | §7.2, ADR-132 |
+| DSPEC-89 | Primitive restoration applies within composed content only — slot content, compositions, instance examples — and MUST NOT be applied to an element of a component's own anatomy | consumer | §7.2, ADR-132 |
+| DSPEC-90 | A producer selects a `primitives` entry that declares `match` by name prefix only; an entry whose declared `match` does not resolve MUST NOT be selected by rule evidence | producer | conventions reference, ADR-133 |
+| DSPEC-91 | A producer selects an entry declaring no `match` by rule evidence, counting only `values`-form resolutions; a `prop`-form rule MUST NOT count toward selection | producer | conventions reference, ADR-133 |
+| DSPEC-92 | A producer MUST warn, naming the layer and the entry, when an entry's rules resolved against a layer that its declared `match` excluded | producer | conventions reference, ADR-133 |
 
 The reference validator (§10) implements every **validator** row except DSPEC-33 and DSPEC-63, whose single-document limits §10 states.
 
