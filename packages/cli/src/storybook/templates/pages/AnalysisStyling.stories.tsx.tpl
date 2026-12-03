@@ -90,13 +90,17 @@ const CSS = `
 .styling-report .fchip:disabled { opacity: 0.45; cursor: default; }
 .styling-report .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
 .styling-report .sub { font-size: 13px; opacity: 0.75; margin: 2px 0 14px; }
-.styling-report .row-grid { display: grid; gap: 12px; align-items: center; }
+/* One grid holds the header and every row; rows join it via subgrid, so a
+   column is exactly as wide as its widest cell — header included — and the
+   templates never guess character widths. */
+.styling-report .xtable { display: grid; column-gap: 12px; align-items: center; }
+.styling-report .row-grid { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
 .styling-report .xhead { padding: 6px 4px; border-bottom: 1px solid rgba(0,0,0,0.1); }
 .styling-report .hcell { font-size: 12px; font-weight: 600; opacity: 0.75; text-align: left; background: none; border: none; font-family: inherit; color: inherit; padding: 0; }
 .styling-report button.hcell { cursor: pointer; }
 .styling-report .hcell.num { text-align: right; }
 .styling-report .arrow { font-size: 10px; display: inline-block; width: 13px; }
-.styling-report .xrow { border-top: 1px solid rgba(0,0,0,0.08); }
+.styling-report .xrow { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; border-top: 1px solid rgba(0,0,0,0.08); }
 .styling-report .xrow:first-of-type { border-top: none; }
 .styling-report .xrow > button { width: 100%; padding: 8px 4px; background: none; border: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 .styling-report .xrow > button:hover { background: rgba(0,0,0,0.04); }
@@ -108,7 +112,7 @@ const CSS = `
 .styling-report .typechips code { font-size: inherit; }
 .styling-report .typechips .k { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .styling-report .chev { opacity: 0.5; font-size: 11px; }
-.styling-report .xdetail { padding: 2px 4px 14px 32px; }
+.styling-report .xdetail { grid-column: 1 / -1; padding: 2px 4px 14px 32px; }
 .styling-report .dlabel { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.55; margin: 14px 0 7px; }
 .styling-report .xdetail > .dlabel:first-child, .styling-report .xdetail > .srow:first-child { margin-top: 4px; }
 .styling-report .chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -254,9 +258,9 @@ function TypePills({ filter, onToggle }: { filter: string | null; onToggle: (t: 
 const matchesType = (filter: string | null, types: (string | null)[]): boolean =>
   !filter || types.includes(filter === 'untyped' ? null : filter);
 
-const TOKEN_COLS = '16px minmax(180px,320px) 12ch 8ch 1fr';
-const PROP_COLS = '16px minmax(150px,260px) 8ch 12ch 1fr';
-const COMP_COLS = '16px minmax(150px,1fr) 7ch 7ch 12ch 8ch 6ch 7ch 9ch 8ch';
+const TOKEN_COLS = '16px minmax(180px,320px) max-content max-content 1fr';
+const PROP_COLS = '16px minmax(150px,260px) max-content max-content 1fr';
+const COMP_COLS = '16px minmax(150px,1fr) repeat(8, max-content)';
 
 type Tab = 'token' | 'property' | 'component';
 
@@ -349,7 +353,8 @@ function StylingPage() {
             : 'How much styling each component draws from tokens. Click a row for its tokens and the properties each is applied as.'}
       </p>
 
-      <div className="row-grid xhead" style={{ gridTemplateColumns: tab === 'token' ? TOKEN_COLS : tab === 'property' ? PROP_COLS : COMP_COLS }}>
+      <div className="xtable" style={{ gridTemplateColumns: tab === 'token' ? TOKEN_COLS : tab === 'property' ? PROP_COLS : COMP_COLS }}>
+      <div className="row-grid xhead">
         {tab === 'token' ? (
           <>
             <span />
@@ -386,7 +391,7 @@ function StylingPage() {
         const isOpen = open.token.has(r.key);
         return (
           <div className="xrow" key={r.key}>
-            <button className="row-grid" style={{ gridTemplateColumns: TOKEN_COLS }} aria-expanded={isOpen} onClick={() => toggleOpen(r.key)}>
+            <button className="row-grid" aria-expanded={isOpen} onClick={() => toggleOpen(r.key)}>
               <span className="chev">{isOpen ? '▼' : '▶'}</span>
               <span className="ename mono">{r.token}</span>
               <span className="kind">{KIND_LABEL[r.category]}</span>
@@ -417,7 +422,7 @@ function StylingPage() {
         for (const a of filterApps(r.apps)) byToken.set(a.token, [...(byToken.get(a.token) || []), a]);
         return (
           <div className="xrow" key={r.appliedAs}>
-            <button className="row-grid" style={{ gridTemplateColumns: PROP_COLS }} aria-expanded={isOpen} onClick={() => toggleOpen(r.appliedAs)}>
+            <button className="row-grid" aria-expanded={isOpen} onClick={() => toggleOpen(r.appliedAs)}>
               <span className="chev">{isOpen ? '▼' : '▶'}</span>
               <span className="ename mono">{r.appliedAs}</span>
               <span className="n main">{r.count}</span>
@@ -453,7 +458,7 @@ function StylingPage() {
         }
         return (
           <div className="xrow" key={c.component}>
-            <button className="row-grid" style={{ gridTemplateColumns: COMP_COLS }} aria-expanded={isOpen} onClick={() => toggleOpen(c.component)}>
+            <button className="row-grid" aria-expanded={isOpen} onClick={() => toggleOpen(c.component)}>
               <span className="chev">{isOpen ? '▼' : '▶'}</span>
               <span className="ename mono">{c.component}</span>
               <span className="n main">{c.total}</span>
@@ -475,6 +480,8 @@ function StylingPage() {
           </div>
         );
       })}
+
+      </div>
 
       {total > limit && (
         <button className="showmore" onClick={() => setLimits((l) => ({ ...l, [tab]: Infinity }))}>

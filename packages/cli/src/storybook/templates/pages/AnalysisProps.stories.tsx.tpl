@@ -84,13 +84,17 @@ const CSS = `
 .props-report .mark { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex: none; }
 .props-report .fact { font-size: 13px; opacity: 0.75; margin: 10px 0 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(0,0,0,0.1); }
 .props-report .sub { font-size: 13px; opacity: 0.75; margin: 2px 0 14px; }
-.props-report .row-grid { display: grid; gap: 12px; align-items: center; }
+/* One grid holds the header and every row; rows join it via subgrid, so a
+   column is exactly as wide as its widest cell — header included — and the
+   templates never guess character widths. */
+.props-report .xtable { display: grid; column-gap: 12px; align-items: center; }
+.props-report .row-grid { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
 .props-report .xhead { padding: 6px 4px; border-bottom: 1px solid rgba(0,0,0,0.1); }
 .props-report .hcell { font-size: 12px; font-weight: 600; opacity: 0.75; text-align: left; background: none; border: none; font-family: inherit; color: inherit; padding: 0; }
 .props-report button.hcell { cursor: pointer; }
 .props-report .hcell.num { text-align: right; }
 .props-report .arrow { font-size: 10px; display: inline-block; width: 13px; }
-.props-report .xrow { border-top: 1px solid rgba(0,0,0,0.08); }
+.props-report .xrow { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; border-top: 1px solid rgba(0,0,0,0.08); }
 .props-report .xrow:first-of-type { border-top: none; }
 .props-report .xrow > button { width: 100%; padding: 8px 4px; background: none; border: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 .props-report .xrow > button:hover { background: rgba(0,0,0,0.04); }
@@ -101,7 +105,7 @@ const CSS = `
 .props-report .typechips .k { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .props-report .rbadges { display: flex; gap: 6px; justify-content: flex-end; }
 .props-report .chev { opacity: 0.5; font-size: 11px; }
-.props-report .xdetail { padding: 2px 4px 14px 32px; }
+.props-report .xdetail { grid-column: 1 / -1; padding: 2px 4px 14px 32px; }
 .props-report .dlabel { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.55; margin: 14px 0 7px; }
 .props-report .xdetail > .dlabel:first-child { margin-top: 4px; }
 .props-report .chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -134,8 +138,8 @@ const CSS = `
 .props-report .accepts-any { opacity: 0.6; font-style: italic; font-size: 12.5px; }
 `;
 
-const NAME_COLS = '16px minmax(150px,220px) 8ch 1fr auto';
-const COMP_COLS = '16px minmax(150px,240px) 8ch 11ch 7ch 1fr';
+const NAME_COLS = '16px minmax(150px,220px) max-content 1fr auto';
+const COMP_COLS = '16px minmax(150px,240px) max-content max-content max-content 1fr';
 
 function Dot({ type }: { type: string }) {
   return <i className="dot" style={{ background: TYPE_COLORS[type] || '#898781' }} />;
@@ -358,7 +362,8 @@ function PropsPage() {
           : 'How much API each component carries. A type tile filters to components carrying that type; a discordance tile to components involved in one. Click a row for its props.'}
       </p>
 
-      <div className="row-grid xhead" style={{ gridTemplateColumns: cols }}>
+      <div className="xtable" style={{ gridTemplateColumns: cols }}>
+      <div className="row-grid xhead">
         {isName ? (
           <>
             <span />{headCell('name', 'Name')}{headCell('count', 'Count', true)}<span className="hcell">Type(s)</span><span />
@@ -376,7 +381,7 @@ function PropsPage() {
         const isOpen = open.name.has(f.name);
         return (
           <div className="xrow" key={f.name}>
-            <button className="row-grid" style={{ gridTemplateColumns: cols }} aria-expanded={isOpen} onClick={() => toggleOpen(f.name)}>
+            <button className="row-grid" aria-expanded={isOpen} onClick={() => toggleOpen(f.name)}>
               <span className="chev">{isOpen ? '▼' : '▶'}</span>
               <span className="ename mono">{f.name}</span>
               <span className="n main">{f.occurrences}</span>
@@ -410,7 +415,7 @@ function PropsPage() {
         const props = componentProps[c.component] || [];
         return (
           <div className="xrow" key={c.component}>
-            <button className="row-grid" style={{ gridTemplateColumns: cols }} aria-expanded={isOpen} onClick={() => toggleOpen(c.component)}>
+            <button className="row-grid" aria-expanded={isOpen} onClick={() => toggleOpen(c.component)}>
               <span className="chev">{isOpen ? '▼' : '▶'}</span>
               <span className="ename mono">{c.component}</span>
               <span className="n main">{c.props}</span>
@@ -427,6 +432,8 @@ function PropsPage() {
           </div>
         );
       })}
+
+      </div>
 
       {total > limit && (
         <button className="showmore" onClick={() => setLimits((l) => ({ ...l, [pivot]: Infinity }))}>
