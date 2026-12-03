@@ -4,7 +4,6 @@
 
 | # | Title | Highlights |
 |---|-------|------------|
-| 131 | A Library Declares Which Paint Property Colours Its Glyphs | (reserved, draft on `131-glyph-color-property`) |
 | 129 | Consolidated Roots Record the Collapsed Child's Styles | (reserved, draft on `129-consolidated-root-child-styles`) |
 | 127 | Foundation Injection — Icon References, and Config-Declared Custom Foundation Sources | (reserved, draft on `127-foundation-injection`) |
 | 126 | Conditional Style Values Collapse to a Single-Key Null Test | (reserved, draft on `126-conditional-shorthand`) |
@@ -25,6 +24,7 @@
 
 | # | Title | Highlights |
 |---|-------|------------|
+| 131 | A Library Declares Which Paint Property Colours Its Glyphs | `glyphs.colorProperty` — `fills` or `strokes`, naming the paint property a glyph's colour is read from; absence means `fills` |
 | 130 | Color Stacks — A Layered Fill or Stroke as an Ordered List | `ColorStack` arm on `ColorStyle` — two or more colors or gradients, bottom first; a `colorStack` token types a multi-paint style |
 | 128 | Overriding a Member of a Bound Typography Token | `OverriddenTypographyReference` — a type token plus `$overrides`, the members whose value differs from the style it names |
 | 125 | Instance-Example Orientation | `InstanceExamples` becomes `{ orientation?, items }` — the examples' row-or-column arrangement rides the spec; absent means VERTICAL |

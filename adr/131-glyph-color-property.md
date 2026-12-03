@@ -2,7 +2,7 @@
 
 **Branch**: `131-glyph-color-property`
 **Created**: 2026-12-01
-**Status**: DRAFT
+**Status**: ACCEPTED
 **Summary**: A `glyphs.colorProperty` convention joins `match` and `structure`, naming the paint property a glyph's colour is read from.
 **Deciders**: Nathan Curtis (author)
 **Supersedes**: *(none — extends ADR-103)*
