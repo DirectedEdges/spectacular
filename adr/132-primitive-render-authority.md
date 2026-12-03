@@ -189,6 +189,8 @@ icon:
 | `webcomponents-from-specs` | None | Same |
 | `from-specs` (shared core) | None | Same |
 
+Per-package implementation analysis: `specs-local-workspace/adr/132/plan.md` (maintained outside this repo).
+
 ---
 
 ## Semver Decision
