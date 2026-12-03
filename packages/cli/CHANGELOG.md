@@ -5,6 +5,13 @@ All notable changes to `@directededges/specs-cli` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`specs a2ui` compiles the workspace into A2UI v1.0 runtime artifacts** — a catalog describing every component, one surface payload per composition, and one per instance example, written to `a2ui/`. Experimental; configure the catalog identity and standard-catalog pairing in `conventions/a2ui.yaml`.
+
+
 ## [0.41.0] - 2026-12-02
 
 - **The published Storybook reports on your system's styling and props** — sortable pivots over every token and prop with search, filters, and expandable detail rows, baked in at publish time, replacing raw data dumps.
