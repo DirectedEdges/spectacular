@@ -85,11 +85,11 @@ const CSS = `
 .styling-report .xrow:first-of-type { border-top: none; }
 .styling-report .xrow > button { width: 100%; padding: 8px 4px; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .styling-report .xrow > button:hover { background: rgba(0,0,0,0.04); }
-.styling-report .ename { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.styling-report .ename { font-size: 11.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .styling-report .kind { font-size: 12px; opacity: 0.65; white-space: nowrap; }
 .styling-report .n { font-variant-numeric: tabular-nums; text-align: right; opacity: 0.75; }
 .styling-report .n.main { opacity: 1; font-weight: 600; }
-.styling-report .typechips { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13.5px; opacity: 0.85; }
+.styling-report .typechips { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11.5px; opacity: 0.85; }
 .styling-report .typechips code { font-size: inherit; }
 .styling-report .typechips .k { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .styling-report .chev { opacity: 0.5; font-size: 11px; }
