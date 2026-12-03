@@ -47,9 +47,12 @@ extensions:
   guidelines:
     - must: "give a collapsed primitive its Figma layer identity — when the primitive IS the component root (a glyph or text with no wrapper), author `$extensions: {com.figma: {name: <layer name>}}` on that anatomy element; without it the renderer names and binds the layer from the raw spec key"
       adr: 58
-    - must-not: "hand-author `$extensions.com.figma.promotedPrimitive` — it is a capture record the generator writes so the renderer can restore the original layer"
-      instead: "declare `instanceOf` and the element's props; it renders as that instance with no record at all, and copying the block from a generated spec adds Figma-namespace weight it cannot justify"
-      adr: [74, 76, 90]
+    - must-not: "hand-author the capture record members of `$extensions.com.figma` — `promotedPrimitive` (legacy), `content`, `styles`, `children` are the generator's value cache, and copying them from a generated spec adds Figma-namespace weight it cannot justify"
+      instead: "declare `instanceOf` and the element's props; in composed content, a render restores it as the primitive its `conventions.primitives` entry declares (`elementType` for the kind, the entry's `map` reversed for values), and an element with no entry renders as the instance"
+      adr: [74, 76, 90, 132]
+    - may: "author `$extensions: {com.figma: {render: instance}}` on a composed instance to pin it — the render places the real component instance and never restores it as a primitive, overriding the `conventions.primitives` table and any capture record"
+      note: "the one extension member authors write; absence means the table decides"
+      adr: 132
 instanceOf:
   guidelines:
     - must: "reference a subcomponent as `{$ref: \"#/subcomponents/<key>\"}` — the pointer is internal, always within the same document"
