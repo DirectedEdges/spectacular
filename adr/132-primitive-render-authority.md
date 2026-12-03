@@ -3,7 +3,7 @@
 **Branch**: `132-primitive-render-authority`
 **Created**: 2026-12-03
 **Status**: DRAFT
-**Summary**: *(written at implementation — see `/specs.adr.implement`)*
+**Summary**: A `render: 'instance'` opt-out joins the capture record, whose restoration authority passes to the `conventions.primitives` table.
 **Deciders**: Nathan Curtis (author)
 **Supersedes**: *(none — amends the restoration rationale of ADR-074/075/076/090; supersedes the solution direction of issue DirectedEdges/spectacular#1019)*
 
@@ -203,6 +203,7 @@ Per-package implementation analysis: `specs-local-workspace/adr/132/plan.md` (ma
 
 ## Consequences
 
+- Restoration applies within composed content only — slot fills, compositions, instance examples — mirroring promotion's eligibility; an instance in a component's own anatomy always renders as the instance.
 - A promoted element whose `instanceOf` names a current `primitives` entry restores as that entry's `elementType` — including content-only promotions, empty-map name matches, and hand-authored instances, closing every acceptance case of issue #1019 without the `kind` member it proposed.
 - Editing the `primitives` table changes how existing specs render back; a round trip across a table edit intentionally reflects the current table, not the captured snapshot.
 - A consumer without access to the workspace's conventions restores nothing — correct under this contract, and a delivery obligation for consuming pipelines.

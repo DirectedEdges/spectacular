@@ -9,7 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **An author pins an element to render as its component instance**: `$extensions['com.figma'].render` takes `instance`, overriding the `conventions.primitives` table and any capture record (ADR-132)
+- DSPEC-87 through DSPEC-89 — a consumer restores a promoted element from the `conventions.primitives` entry it names, kind from `elementType` and values from `map` reversed with the record as the value cache, honors `render: instance`, and restores within composed content only (ADR-132)
+
 ### Changed
+
+- **The `conventions.primitives` table governs rendering a promoted element back to Figma**, so content-only promotions, empty-map matches and hand-authored instances all restore; `promotedPrimitive` is deprecated to a read-only legacy flag no capture writes (ADR-132)
 
 ### Removed
 

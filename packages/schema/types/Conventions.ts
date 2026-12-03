@@ -126,11 +126,18 @@ export interface PrimitiveRule {
  * promotion starts *from*, not the component it lands on: a component with its own
  * internal anatomy is a legitimate target for a single drawn layer.
  *
+ * The table also governs the reverse direction (ADR-132): a consumer rendering a spec
+ * back to its source restores an `instanceOf` naming an entry as that entry's
+ * `elementType`, reversing `map` for values — within composed content only, and unless
+ * the element carries `$extensions['com.figma'].render: 'instance'`. Absence of an
+ * entry is a statement there too: the element stays an instance.
+ *
  * @since 0.32.0
  */
 export interface PrimitiveEntry {
   /**
-   * The anatomy element type this component can be promoted from.
+   * The anatomy element type this component can be promoted from — and, in the render
+   * direction, the layer kind an element naming this entry restores to (ADR-132).
    *
    * Named for `ElementType`, the superset it draws from, so a reader recognises the
    * vocabulary rather than learning a second word for it.
@@ -710,8 +717,10 @@ export interface ResolvedConventions {
  * platform a workspace happens to configure would both leak vocabulary the spec has no
  * bearing on and make a drift check fire on unrelated changes.
  *
- * `primitives` and `storybook` are deliberately absent: the promotion table is already
- * spent by the time a spec exists, and Storybook presentation bears on no reader of one.
+ * `primitives` and `storybook` are deliberately absent: the promotion table is
+ * workspace-level contract, stated once and supplied to a consumer alongside the spec
+ * rather than recorded per component (ADR-132), and Storybook presentation bears on no
+ * reader of one.
  *
  * @since 0.32.0
  */
