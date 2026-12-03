@@ -16,10 +16,10 @@ async function run(dir: string, apiYaml: Record<string, unknown>, componentKey =
   await transformer.run(apiYaml, makeContext(dir, componentKey, 'JSON'));
   const raw = await fs.readFile(path.join(dir, 'styling.json'), 'utf-8');
   return JSON.parse(raw) as Record<string, {
-    variables: Array<{ name: string; appliedAs: string; rawValue?: unknown; appliedTo: Record<string, number> }>;
-    colorStyles: Array<{ name: string; appliedAs: string; rawValue?: unknown; appliedTo: Record<string, number> }>;
-    textStyles: Array<{ name: string; appliedAs: string; rawValue?: unknown; appliedTo: Record<string, number> }>;
-    effectStyles: Array<{ name: string; appliedAs: string; rawValue?: unknown; appliedTo: Record<string, number> }>;
+    variables: Array<{ name: string; type?: string; appliedAs: string; rawValue?: unknown; appliedTo: Record<string, number> }>;
+    colorStyles: Array<{ name: string; type?: string; appliedAs: string; rawValue?: unknown; appliedTo: Record<string, number> }>;
+    textStyles: Array<{ name: string; type?: string; appliedAs: string; rawValue?: unknown; appliedTo: Record<string, number> }>;
+    effectStyles: Array<{ name: string; type?: string; appliedAs: string; rawValue?: unknown; appliedTo: Record<string, number> }>;
   }>;
 }
 
@@ -64,6 +64,29 @@ describe('StylingAnalyzer', () => {
     expect(out.dsButton.variables[0].name).toBe('DS Color.Surface.Primary');
     expect(out.dsButton.variables[0].appliedAs).toBe('backgroundColor');
     expect(out.dsButton.variables[0].appliedTo).toEqual({ root: 1 });
+  });
+
+  it('records the declared $type on every row', async () => {
+    const out = await run(tmpDir, {
+      anatomy: { root: { type: 'container' } },
+      default: {
+        elements: {
+          root: {
+            styles: {
+              backgroundColor: { $token: 'DS Color.Surface.Primary', $type: 'color' },
+              padding: { $token: 'DS Space.1x', $type: 'dimension' },
+              effects: { $token: 'DS Shadow.Elevation.1', $type: 'shadow' },
+            },
+          },
+        },
+      },
+    });
+    const typeOf = (name: string) =>
+      [...out.dsButton.variables, ...out.dsButton.effectStyles]
+        .find(r => r.name === name)?.type;
+    expect(typeOf('DS Color.Surface.Primary')).toBe('color');
+    expect(typeOf('DS Space.1x')).toBe('dimension');
+    expect(typeOf('DS Shadow.Elevation.1')).toBe('shadow');
   });
 
   it('classifies typography tokens as textStyles', async () => {
@@ -703,7 +726,7 @@ describe('StylingAnalyzer name-shaped token profiles', () => {
     });
     const raw = await fs.readFile(path.join(dir, 'styling.json'), 'utf-8');
     return JSON.parse(raw).dsButton as {
-      variables: Array<{ name: string; appliedAs: string; appliedTo: Record<string, number> }>;
+      variables: Array<{ name: string; type?: string; appliedAs: string; appliedTo: Record<string, number> }>;
       colorStyles: Array<{ name: string }>;
       textStyles: Array<{ name: string }>;
       effectStyles: Array<{ name: string }>;
