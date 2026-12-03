@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The published Storybook's Styling page is a report** — three sortable pivots (By token, By property, By component) with search, one-at-a-time filter pills per token type, and expandable rows showing where each token lands, all baked in at `specs storybook publish` time. Dimension tokens split into space, size, and shape facets by the property they're applied as.
+- **`specs analyze styling` records each token reference's declared type** — color, dimension, typography, shadow, colorStack, and the rest — on every row of the by-token and by-component analyses.
 - **The published Storybook's Props page is a report, not a raw YAML dump** — a type census that doubles as a one-at-a-time filter bar, a By name / By component pivot with expandable rows detailing type and enum disagreements, and a slots table, all baked in at `specs storybook publish` time.
 - **`specs analyze props` counts a closed string as `enum` in the type census and writes each component's declared types into props.yaml** (`propTypes`).
 - **Workspace setup now offers visual testing as a fifth pass, and an installed skill drives it** through the staged run — scaffold, Figma baselines, screenshots, scoring, and the report page — with the costly baseline capture scoped before it spends your Figma quota.
