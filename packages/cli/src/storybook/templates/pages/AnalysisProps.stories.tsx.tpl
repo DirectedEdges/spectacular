@@ -65,8 +65,8 @@ const CSS = `
 .props-report { font-family: "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.45; }
 .props-report .mono, .props-report code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.93em; }
 .props-report .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-.props-report .ptabs { display: flex; gap: 6px; }
-.props-report .ptab { padding: 10px 20px; border: none; background: none; color: inherit; opacity: 0.7; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
+.props-report .ptabs { display: flex; gap: 28px; }
+.props-report .ptab { padding: 10px 0; border: none; background: none; color: inherit; opacity: 0.7; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
 .props-report .ptab[aria-selected="true"] { opacity: 1; border-bottom-color: #256abf; }
 .props-report input[type=search] { border: 1px solid rgba(0,0,0,0.15); border-radius: 6px; padding: 7px 11px; font: inherit; width: 200px; background: inherit; color: inherit; }
 .props-report .tile-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 2px 0 6px; }
@@ -89,7 +89,7 @@ const CSS = `
 .props-report .hcell { font-size: 12px; font-weight: 600; opacity: 0.75; text-align: left; background: none; border: none; font-family: inherit; color: inherit; padding: 0; }
 .props-report button.hcell { cursor: pointer; }
 .props-report .hcell.num { text-align: right; }
-.props-report .arrow { font-size: 10px; }
+.props-report .arrow { font-size: 10px; display: inline-block; width: 13px; }
 .props-report .xrow { border-top: 1px solid rgba(0,0,0,0.08); }
 .props-report .xrow:first-of-type { border-top: none; }
 .props-report .xrow > button { width: 100%; padding: 8px 4px; background: none; border: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
@@ -134,8 +134,8 @@ const CSS = `
 .props-report .accepts-any { opacity: 0.6; font-style: italic; font-size: 12.5px; }
 `;
 
-const NAME_COLS = '16px minmax(150px,220px) 6ch 1fr auto';
-const COMP_COLS = '16px minmax(150px,240px) 6ch 9ch 9ch 1fr';
+const NAME_COLS = '16px minmax(150px,220px) 8ch 1fr auto';
+const COMP_COLS = '16px minmax(150px,240px) 8ch 11ch 7ch 1fr';
 
 function Dot({ type }: { type: string }) {
   return <i className="dot" style={{ background: TYPE_COLORS[type] || '#898781' }} />;
@@ -302,11 +302,17 @@ function PropsPage() {
   });
   const toggleSort = (key: string) => setSort((s) =>
     s.key === key ? { key, dir: -s.dir } : { key, dir: key === 'name' || key === 'component' ? 1 : -1 });
-  const headCell = (key: string | null, label: string, num?: boolean) => key ? (
-    <button className={`hcell${num ? ' num' : ''}`} onClick={() => toggleSort(key)}>
-      {label} <span className="arrow">{sort.key === key ? (sort.dir < 0 ? '▼' : '▲') : ''}</span>
-    </button>
-  ) : <span className={`hcell${num ? ' num' : ''}`}>{label}</span>;
+  /* The arrow slot has a fixed width and sits before a numeric label, so the
+     header's right edge stays flush with the numbers and never shifts on sort. */
+  const headCell = (key: string | null, label: string, num?: boolean) => {
+    if (!key) return <span className={`hcell${num ? ' num' : ''}`}>{label}</span>;
+    const arrow = <span className="arrow">{sort.key === key ? (sort.dir < 0 ? '▼' : '▲') : ''}</span>;
+    return (
+      <button className={`hcell${num ? ' num' : ''}`} onClick={() => toggleSort(key)}>
+        {num ? <>{arrow}{label}</> : <>{label}{arrow}</>}
+      </button>
+    );
+  };
 
   let nameRows: FreqEntry[] = [];
   let compRows: SurfaceEntry[] = [];

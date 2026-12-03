@@ -79,14 +79,15 @@ const CSS = `
 .styling-report { font-family: "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.45; }
 .styling-report .mono, .styling-report code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.93em; }
 .styling-report .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-.styling-report .ptabs { display: flex; gap: 6px; }
-.styling-report .ptab { padding: 10px 20px; border: none; background: none; color: inherit; opacity: 0.7; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
+.styling-report .ptabs { display: flex; gap: 28px; }
+.styling-report .ptab { padding: 10px 0; border: none; background: none; color: inherit; opacity: 0.7; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
 .styling-report .ptab[aria-selected="true"] { opacity: 1; border-bottom-color: #256abf; }
 .styling-report input[type=search] { border: 1px solid rgba(0,0,0,0.15); border-radius: 6px; padding: 7px 11px; font: inherit; width: 200px; background: inherit; color: inherit; }
 .styling-report .pills { display: flex; gap: 8px; align-items: center; margin: 2px 0 14px; flex-wrap: wrap; }
 .styling-report .fchip { border: 1px solid rgba(0,0,0,0.12); background: none; color: inherit; opacity: 0.85; border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .styling-report .fchip[aria-pressed="true"] { background: rgba(0,0,0,0.05); opacity: 1; border-color: rgba(0,0,0,0.4); }
 .styling-report .fchip .n { opacity: 0.6; font-variant-numeric: tabular-nums; }
+.styling-report .fchip:disabled { opacity: 0.45; cursor: default; }
 .styling-report .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
 .styling-report .sub { font-size: 13px; opacity: 0.75; margin: 2px 0 14px; }
 .styling-report .row-grid { display: grid; gap: 12px; align-items: center; }
@@ -94,7 +95,7 @@ const CSS = `
 .styling-report .hcell { font-size: 12px; font-weight: 600; opacity: 0.75; text-align: left; background: none; border: none; font-family: inherit; color: inherit; padding: 0; }
 .styling-report button.hcell { cursor: pointer; }
 .styling-report .hcell.num { text-align: right; }
-.styling-report .arrow { font-size: 10px; }
+.styling-report .arrow { font-size: 10px; display: inline-block; width: 13px; }
 .styling-report .xrow { border-top: 1px solid rgba(0,0,0,0.08); }
 .styling-report .xrow:first-of-type { border-top: none; }
 .styling-report .xrow > button { width: 100%; padding: 8px 4px; background: none; border: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
@@ -194,9 +195,12 @@ const PROPERTY_ROWS: PropertyRow[] = [];
   }
 }
 
-interface CompRow { component: string; types: (string | null)[]; tokens: number; colors: number; typography: number; effects: number; rows: ComponentRow[] }
-const COLOR_TYPES = new Set(['color', 'gradient', 'colorStack', 'image']);
-const EFFECT_TYPES = new Set(['shadow', 'effects']);
+/* The By component facet columns, in display order. Each counts a component's
+   distinct tokens of exactly that facet; facets outside the roster (gradient,
+   colorStack, image, residual dimension, string, boolean) count in Total only. */
+const FACET_COLUMNS = ['color', 'typography', 'space', 'size', 'shape', 'number', 'effects'] as const;
+type FacetColumn = (typeof FACET_COLUMNS)[number];
+interface CompRow { component: string; types: (string | null)[]; total: number; facets: Record<FacetColumn, number>; rows: ComponentRow[] }
 const COMPONENT_ROWS: CompRow[] = Object.entries(BY_COMPONENT).map(([component, doc]) => {
   const rows: ComponentRow[] = [];
   const typed: { row: ComponentRow; type: string | null }[] = [];
@@ -206,15 +210,12 @@ const COMPONENT_ROWS: CompRow[] = Object.entries(BY_COMPONENT).map(([component, 
       typed.push({ row, type: facetType(row.type || CATEGORY_FALLBACK_TYPE[category], row.appliedAs) });
     }
   }
-  const distinct = (pred: (t: string | null) => boolean) =>
-    new Set(typed.filter((x) => pred(x.type)).map((x) => x.row.name)).size;
+  const distinct = (t: string) => new Set(typed.filter((x) => x.type === t).map((x) => x.row.name)).size;
+  const facets = Object.fromEntries(FACET_COLUMNS.map((t) => [t, distinct(t)])) as Record<FacetColumn, number>;
   return {
-    component, rows,
+    component, rows, facets,
     types: [...new Set(typed.map((x) => x.type))],
-    tokens: new Set(rows.map((r) => r.name)).size,
-    colors: distinct((t) => t !== null && COLOR_TYPES.has(t)),
-    typography: distinct((t) => t === 'typography'),
-    effects: distinct((t) => t !== null && EFFECT_TYPES.has(t)),
+    total: new Set(rows.map((r) => r.name)).size,
   };
 }).filter((c) => c.rows.length > 0);
 
@@ -228,18 +229,24 @@ const componentTokenType = (c: CompRow, token: string): string | null => {
 };
 
 function TypePills({ filter, onToggle }: { filter: string | null; onToggle: (t: string) => void }) {
+  // `effects` is always offered, even at zero, so its absence is visible.
+  const roster = TYPE_ORDER.filter((t) => PRESENT_TYPES.includes(t) || t === 'effects');
   const pills: { key: string; label: string; type: string | null }[] = [
-    ...PRESENT_TYPES.map((t) => ({ key: t, label: t, type: t as string | null })),
+    ...roster.map((t) => ({ key: t, label: t, type: t as string | null })),
     ...(HAS_UNTYPED ? [{ key: 'untyped', label: 'untyped', type: null }] : []),
   ];
   if (pills.length < 2) return null;
   return (
     <div className="pills">
-      {pills.map((p) => (
-        <button key={p.key} className="fchip" aria-pressed={filter === p.key} onClick={() => onToggle(p.key)}>
-          <Dot type={p.type} />{p.label}<span className="n">{typeCount(p.type)}</span>
-        </button>
-      ))}
+      {pills.map((p) => {
+        const count = typeCount(p.type);
+        return (
+          <button key={p.key} className="fchip" aria-pressed={filter === p.key} disabled={count === 0}
+            onClick={() => onToggle(p.key)}>
+            <Dot type={p.type} />{p.label}<span className="n">{count}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -247,9 +254,9 @@ function TypePills({ filter, onToggle }: { filter: string | null; onToggle: (t: 
 const matchesType = (filter: string | null, types: (string | null)[]): boolean =>
   !filter || types.includes(filter === 'untyped' ? null : filter);
 
-const TOKEN_COLS = '16px minmax(180px,320px) 9ch 6ch 1fr';
-const PROP_COLS = '16px minmax(150px,260px) 6ch 10ch 1fr';
-const COMP_COLS = '16px minmax(150px,260px) 7ch 7ch 10ch 7ch 1fr';
+const TOKEN_COLS = '16px minmax(180px,320px) 12ch 8ch 1fr';
+const PROP_COLS = '16px minmax(150px,260px) 8ch 12ch 1fr';
+const COMP_COLS = '16px minmax(150px,1fr) 7ch 7ch 12ch 8ch 6ch 7ch 9ch 8ch';
 
 type Tab = 'token' | 'property' | 'component';
 
@@ -258,7 +265,7 @@ function StylingPage() {
   const [search, setSearch] = React.useState('');
   const [filter, setFilter] = React.useState<string | null>(null);
   const [sorts, setSorts] = React.useState<Record<Tab, { key: string; dir: number }>>({
-    token: { key: 'count', dir: -1 }, property: { key: 'count', dir: -1 }, component: { key: 'tokens', dir: -1 },
+    token: { key: 'count', dir: -1 }, property: { key: 'count', dir: -1 }, component: { key: 'total', dir: -1 },
   });
   const [limits, setLimits] = React.useState<Record<Tab, number>>({ token: 15, property: 15, component: 15 });
   const [open, setOpen] = React.useState<Record<Tab, Set<string>>>({
@@ -276,11 +283,17 @@ function StylingPage() {
     next.has(key) ? next.delete(key) : next.add(key);
     return { ...o, [tab]: next };
   });
-  const headCell = (key: string | null, label: string, opts?: { num?: boolean; textual?: boolean }) => key ? (
-    <button className={`hcell${opts?.num ? ' num' : ''}`} onClick={() => toggleSort(key, !!opts?.textual)}>
-      {label} <span className="arrow">{sort.key === key ? (sort.dir < 0 ? '▼' : '▲') : ''}</span>
-    </button>
-  ) : <span className={`hcell${opts?.num ? ' num' : ''}`}>{label}</span>;
+  /* The arrow slot has a fixed width and sits before a numeric label, so the
+     header's right edge stays flush with the numbers and never shifts on sort. */
+  const headCell = (key: string | null, label: string, opts?: { num?: boolean; textual?: boolean }) => {
+    if (!key) return <span className={`hcell${opts?.num ? ' num' : ''}`}>{label}</span>;
+    const arrow = <span className="arrow">{sort.key === key ? (sort.dir < 0 ? '▼' : '▲') : ''}</span>;
+    return (
+      <button className={`hcell${opts?.num ? ' num' : ''}`} onClick={() => toggleSort(key, !!opts?.textual)}>
+        {opts?.num ? <>{arrow}{label}</> : <>{label}{arrow}</>}
+      </button>
+    );
+  };
 
   const num = (a: number, b: number) => sort.dir * (a - b);
   const text = (a: string, b: string) => sort.dir * a.localeCompare(b);
@@ -304,7 +317,8 @@ function StylingPage() {
     .filter((r) => (!q || r.component.toLowerCase().includes(q)) && matchesType(filter, r.types))
     .sort((a, b) =>
       sort.key === 'name' ? text(a.component, b.component)
-        : num((a as never as Record<string, number>)[sort.key], (b as never as Record<string, number>)[sort.key]));
+        : sort.key === 'total' ? num(a.total, b.total)
+          : num(a.facets[sort.key as FacetColumn], b.facets[sort.key as FacetColumn]));
 
   const total = tab === 'token' ? tokenRows.length : tab === 'property' ? propertyRows.length : componentRows.length;
   const limit = limits[tab];
@@ -356,11 +370,14 @@ function StylingPage() {
           <>
             <span />
             {headCell('name', 'Component', { textual: true })}
-            {headCell('tokens', 'Tokens', { num: true })}
-            {headCell('colors', 'Colors', { num: true })}
+            {headCell('total', 'Total', { num: true })}
+            {headCell('color', 'Color', { num: true })}
             {headCell('typography', 'Typography', { num: true })}
+            {headCell('space', 'Space', { num: true })}
+            {headCell('size', 'Size', { num: true })}
+            {headCell('shape', 'Shape', { num: true })}
+            {headCell('number', 'Number', { num: true })}
             {headCell('effects', 'Effects', { num: true })}
-            <span className="hcell">Type(s)</span>
           </>
         )}
       </div>
@@ -439,15 +456,8 @@ function StylingPage() {
             <button className="row-grid" style={{ gridTemplateColumns: COMP_COLS }} aria-expanded={isOpen} onClick={() => toggleOpen(c.component)}>
               <span className="chev">{isOpen ? '▼' : '▶'}</span>
               <span className="ename mono">{c.component}</span>
-              <span className="n main">{c.tokens}</span>
-              <span className="n">{c.colors || '–'}</span>
-              <span className="n">{c.typography || '–'}</span>
-              <span className="n">{c.effects || '–'}</span>
-              <span className="typechips">
-                {c.types.filter((t): t is string => t !== null)
-                  .sort((a, b) => TYPE_ORDER.indexOf(a) - TYPE_ORDER.indexOf(b))
-                  .map((t) => <span className="k" key={t}><Dot type={t} />{t}</span>)}
-              </span>
+              <span className="n main">{c.total}</span>
+              {FACET_COLUMNS.map((t) => <span className="n" key={t}>{c.facets[t] || '–'}</span>)}
             </button>
             {isOpen && (
               <div className="xdetail">
