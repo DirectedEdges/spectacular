@@ -108,13 +108,15 @@ const ISOLATED = new Set(GRAPH.summary.isolated);
 interface Pair {
   from: string;
   to: string;
-  kinds: Partial<Record<EdgeKind, { count: number; labels: string[] }>>;
+  kinds: Partial<Record<EdgeKind, { count: number; sites: string[] }>>;
 }
 const PAIRS = new Map<string, Pair>();
 for (const e of GRAPH.edges) {
   const key = `${e.from} ${e.to}`;
   const pair = PAIRS.get(key) || { from: e.from, to: e.to, kinds: {} };
-  pair.kinds[e.kind] = { count: e.count ?? 1, labels: e.elements || e.slots || e.examples || [] };
+  // Where the tie lands — element keys, slot names, or example names. Shown on
+  // the pill's tooltip; the edge popover that listed them in full is gone.
+  pair.kinds[e.kind] = { count: e.count ?? 1, sites: e.elements || e.slots || e.examples || [] };
   PAIRS.set(key, pair);
 }
 const OUT = new Map<string, Pair[]>();
@@ -189,25 +191,26 @@ const CSS = `
   --wash: color-mix(in srgb, currentColor 6%, transparent);
 }
 .deps-report .mono, .deps-report code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.93em; }
-.deps-report .shell { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 28px; align-items: start; }
-.deps-report .rail { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 40px); min-height: 0; }
 .deps-report .lib { font-size: 12px; opacity: 0.7; }
-.deps-report .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-.deps-report .tab { background: none; border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 11.5px; cursor: pointer; color: inherit; opacity: 0.75; }
-.deps-report .tab[aria-selected="true"] { background: currentColor; border-color: currentColor; opacity: 1; }
-.deps-report .tab[aria-selected="true"] span { filter: invert(1) grayscale(1) contrast(9); }
-.deps-report .tab-note { margin: 0; font-size: 11.5px; opacity: 0.7; }
-.deps-report .pick-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; padding-right: 4px; }
-.deps-report .pick { display: flex; align-items: center; gap: 7px; width: 100%; background: none; border: none; border-radius: 5px; padding: 4px 6px; cursor: pointer; text-align: left; font: inherit; font-size: 12.5px; color: inherit; }
+.deps-report .tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+.deps-report .tab { background: none; border: 1px solid var(--line-strong); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12px; cursor: pointer; color: inherit; opacity: 0.75; display: inline-flex; align-items: baseline; gap: 6px; }
+.deps-report .tab:hover { opacity: 1; }
+.deps-report .tab .n { font-variant-numeric: tabular-nums; opacity: 0.6; font-size: 11px; }
+.deps-report .tab[aria-selected="true"] { background: var(--wash); border-color: currentColor; opacity: 1; font-weight: 600; }
+.deps-report .tab-note { margin: 0; font-size: 12px; opacity: 0.7; }
+
+/* Catalogue view: the whole roster at once, four columns of alphabetical rows. */
+.deps-report .cat-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
+.deps-report .catalogue { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 20px; row-gap: 1px; margin-top: 14px; }
+.deps-report .pick { display: flex; align-items: center; gap: 7px; width: 100%; background: none; border: none; border-radius: 5px; padding: 5px 7px; cursor: pointer; text-align: left; font: inherit; font-size: 12.5px; color: inherit; }
 .deps-report .pick:hover { background: var(--wash); }
 .deps-report .pick[aria-current="true"] { background: var(--wash); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .deps-report .pick .nm { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .deps-report .pick .deg { margin-left: auto; opacity: 0.55; font-variant-numeric: tabular-nums; font-size: 11px; white-space: nowrap; }
 
-.deps-report .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
-.deps-report .iconbtn { background: none; border: 1px solid var(--line-strong); border-radius: 6px; width: 30px; height: 30px; cursor: pointer; display: grid; place-items: center; font: inherit; font-size: 13px; color: inherit; opacity: 0.8; }
-.deps-report .iconbtn:hover:not(:disabled) { opacity: 1; }
-.deps-report .iconbtn:disabled { opacity: 0.3; cursor: default; }
+.deps-report .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.deps-report .backbtn { background: none; border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 12.5px; color: inherit; opacity: 0.85; display: inline-flex; align-items: center; gap: 7px; }
+.deps-report .backbtn:hover { opacity: 1; }
 .deps-report .finder { margin-left: auto; position: relative; }
 .deps-report input[type=search] { border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 11px; font: inherit; font-size: 13px; width: 190px; background: inherit; color: inherit; }
 .deps-report .results { position: absolute; right: 0; top: calc(100% + 5px); width: 240px; z-index: 30; background: Canvas; border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.18); padding: 5px; max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
@@ -255,12 +258,6 @@ const CSS = `
 .deps-report .stats dd .by { opacity: 0.55; font-weight: 500; }
 .deps-report .stats dd .by::before { content: "· "; }
 
-.deps-report .pop { position: fixed; z-index: 40; max-width: 300px; background: Canvas; border: 1px solid var(--line-strong); border-radius: 9px; box-shadow: 0 6px 24px rgba(0,0,0,0.2); padding: 11px 13px; font-size: 12px; pointer-events: none; }
-.deps-report .pop .ph { display: flex; align-items: center; gap: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; font-weight: 600; }
-.deps-report .pop .ph .arrow { opacity: 0.5; }
-.deps-report .pop .prow { margin-top: 8px; }
-.deps-report .pop .plab { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; margin-bottom: 3px; }
-.deps-report .pop .pvals { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; opacity: 0.75; word-break: break-word; }
 
 .deps-report .legend { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 26px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 9px; font-size: 12px; opacity: 0.9; }
 .deps-report .legend .li { display: inline-flex; align-items: center; gap: 7px; }
@@ -273,9 +270,11 @@ const CSS = `
   .deps-report * { transition: none !important; }
   .deps-report .pill:hover { transform: none; }
 }
-@media (max-width: 900px) {
-  .deps-report .shell { grid-template-columns: 1fr; }
-  .deps-report .rail { position: static; max-height: 300px; }
+@media (max-width: 1100px) {
+  .deps-report .catalogue { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .deps-report .catalogue { grid-template-columns: 1fr; }
   .deps-report .canvas { grid-template-columns: 1fr; gap: 24px; }
   .deps-report svg.edges { display: none; }
 }
@@ -304,29 +303,22 @@ const DEFAULT_FOCUS = [...ALL_NAMES].sort((a, b) => {
 })[0];
 
 function DependenciesPage() {
+  // Two views: the catalogue is where a reader arrives and chooses, the
+  // butterfly is where one component is read. Nothing is centred until asked
+  // for, so the page never opens on a component nobody picked.
+  const [view, setView] = React.useState<'catalogue' | 'butterfly'>('catalogue');
   const [focus, setFocus] = React.useState(DEFAULT_FOCUS);
-  const [history, setHistory] = React.useState<string[]>([DEFAULT_FOCUS]);
-  const [cursor, setCursor] = React.useState(0);
   const [tab, setTab] = React.useState('all');
   const [query, setQuery] = React.useState('');
   const [hot, setHot] = React.useState<string | null>(null);
-  const [pop, setPop] = React.useState<{ key: string; x: number; y: number } | null>(null);
   const canvasRef = React.useRef<HTMLDivElement>(null);
   const svgRef = React.useRef<SVGSVGElement>(null);
 
-  const go = (name: string) => {
-    if (!GRAPH.nodes[name] || name === focus) return;
-    const next = [...history.slice(0, cursor + 1), name];
-    setHistory(next);
-    setCursor(next.length - 1);
+  const open = (name: string) => {
+    if (!GRAPH.nodes[name]) return;
     setFocus(name);
     setQuery('');
-  };
-  const jump = (delta: number) => {
-    const next = cursor + delta;
-    if (next < 0 || next >= history.length) return;
-    setCursor(next);
-    setFocus(history[next]);
+    setView('butterfly');
   };
 
   /* Curves are measured from the laid-out pills rather than computed from a
@@ -398,8 +390,39 @@ function DependenciesPage() {
     }
   });
 
+  if (!ALL_NAMES.length) return <div className="empty">No dependency analysis to show.</div>;
+
+  const pick = (name: string) => (
+    <button className="pick" key={name} aria-current={view === 'butterfly' && name === focus} title={`${name} — ${kindOf(name)}`} onClick={() => open(name)}>
+      <Swatch kind={kindOf(name)} />
+      <span className="nm">{name}</span>
+      <span className="deg">{GRAPH.nodes[name].dependsOn}↓ {GRAPH.nodes[name].dependedOnBy}↑</span>
+    </button>
+  );
+
+  if (view === 'catalogue') {
+    const tabDef = TABS.find((t) => t.id === tab)!;
+    const names = [...tabDef.names()].sort((a, b) => a.localeCompare(b));
+    return (
+      <div className="deps-report">
+        <style>{CSS}</style>
+        <div className="cat-head">
+          <div className="tabs" role="tablist">
+            {TABS.map((t) => (
+              <button className="tab" role="tab" key={t.id} aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
+                {t.label}<span className="n">{t.names().length}</span>
+              </button>
+            ))}
+          </div>
+          <span className="lib">{GRAPH.summary.components} components, {GRAPH.summary.externals} external · {GRAPH.edges.length} ties</span>
+        </div>
+        <p className="tab-note">{tabDef.note} Choose one to see what it holds and what holds it.</p>
+        <div className="catalogue">{names.map(pick)}</div>
+      </div>
+    );
+  }
+
   const node = GRAPH.nodes[focus];
-  if (!node) return <div className="empty">No dependency analysis to show.</div>;
   const by = BY[focus] || {};
   const left = groupWing(focus, 'left');
   const right = groupWing(focus, 'right');
@@ -407,14 +430,14 @@ function DependenciesPage() {
   const directDependents = (IN.get(focus) || []).length;
   const indirectDependents = Object.keys(by.transitiveDependents || {}).length;
   const indirectReach = Object.keys(by.transitiveDependencies || {}).length;
-  const propUsage = by.propUsage || {};
-  const configured = Object.entries(propUsage).filter(([, p]) => p.configuredBy);
-  const topProp = configured.sort((a, b) => b[1].configuredBy - a[1].configuredBy)[0];
+  const configured = Object.entries(by.propUsage || {}).filter(([, p]) => p.configuredBy);
+  const topProp = [...configured].sort((a, b) => b[1].configuredBy - a[1].configuredBy)[0];
   const partCount = new Set(
     [...(OUT.get(focus) || []).map((p) => p.to), ...(IN.get(focus) || []).map((p) => p.from)]
       .filter((other) => isPartOf(focus, other))
   ).size;
   const role = ISOLATED.has(focus) ? 'Isolated' : ROOTS.has(focus) ? 'Root' : LEAVES.has(focus) ? 'Leaf' : null;
+  const hits = query.trim() ? ALL_NAMES.filter((n) => n.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 14) : [];
 
   const wing = (groups: Record<GroupId, Row[]>, side: 'left' | 'right') => (
     <div className={`wing ${side}`}>
@@ -439,8 +462,12 @@ function DependenciesPage() {
                     key={r.other}
                     data-pair={key}
                     style={{ background: ID_FILL[ident], borderColor: ID_LINE[ident], borderStyle: ident === 'foreign' ? 'dotted' : 'solid' }}
-                    title={`${r.other} — ${ident}, tied by ${r.kinds.join(' + ')}`}
-                    onClick={() => go(r.other)}
+                    title={r.kinds.map((k) => {
+                      const d = r.pair.kinds[k]!;
+                      const where = k === 'instance' ? 'placed at' : k === 'slot' ? 'allowed in slot' : 'shown in example';
+                      return `${k} · ${where} ${d.sites.join(', ') || '—'}`;
+                    }).join('\n')}
+                    onClick={() => open(r.other)}
                     onMouseEnter={() => setHot(key)}
                     onMouseLeave={() => setHot(null)}
                   >
@@ -458,121 +485,72 @@ function DependenciesPage() {
     </div>
   );
 
-  const tabDef = TABS.find((t) => t.id === tab)!;
-  const railNames = [...tabDef.names()].sort((a, b) =>
-    tab === 'all'
-      ? (GRAPH.nodes[b].dependsOn + GRAPH.nodes[b].dependedOnBy) - (GRAPH.nodes[a].dependsOn + GRAPH.nodes[a].dependedOnBy) || a.localeCompare(b)
-      : a.localeCompare(b));
-  const hits = query.trim() ? ALL_NAMES.filter((n) => n.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 14) : [];
-  const pick = (name: string) => (
-    <button className="pick" key={name} data-go={name} aria-current={name === focus} title={`${name} — ${kindOf(name)}`} onClick={() => go(name)}>
-      <Swatch kind={kindOf(name)} />
-      <span className="nm">{name}</span>
-      <span className="deg">{GRAPH.nodes[name].dependsOn}↓ {GRAPH.nodes[name].dependedOnBy}↑</span>
-    </button>
-  );
-  const popPair = pop ? PAIRS.get(pop.key) : null;
-
   return (
     <div className="deps-report">
       <style>{CSS}</style>
-      <div className="shell">
-        <aside className="rail">
-          <span className="lib">{GRAPH.summary.components} components, {GRAPH.summary.externals} external</span>
-          <div className="tabs" role="tablist">
-            {TABS.map((t) => (
-              <button className="tab" role="tab" key={t.id} aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
-                <span>{t.label}</span>
-              </button>
-            ))}
-          </div>
-          <p className="tab-note">{tabDef.note}</p>
-          <div className="pick-list">{railNames.map(pick)}</div>
-        </aside>
-
-        <div>
-          <div className="toolbar">
-            <button className="iconbtn" disabled={cursor === 0} onClick={() => jump(-1)} title="Back" aria-label="Back">&larr;</button>
-            <button className="iconbtn" disabled={cursor >= history.length - 1} onClick={() => jump(1)} title="Forward" aria-label="Forward">&rarr;</button>
-            <div className="finder">
-              <input type="search" placeholder="Find a component…" aria-label="Find a component" value={query} onChange={(e) => setQuery(e.target.value)} />
-              {hits.length || query.trim() ? (
-                <div className="results" role="listbox">
-                  {hits.length ? hits.map(pick) : <div className="no-hits">No component matches “{query.trim()}”.</div>}
-                </div>
-              ) : null}
+      <div className="toolbar">
+        <button className="backbtn" onClick={() => setView('catalogue')}>&larr; View all</button>
+        <div className="finder">
+          <input type="search" placeholder="Find a component…" aria-label="Find a component" value={query} onChange={(e) => setQuery(e.target.value)} />
+          {query.trim() ? (
+            <div className="results" role="listbox">
+              {hits.length ? hits.map(pick) : <div className="no-hits">No component matches “{query.trim()}”.</div>}
             </div>
-          </div>
-
-          <div className="canvas" ref={canvasRef}
-            onMouseOver={(e) => {
-              const g = (e.target as Element).closest('g.edge');
-              if (g) { const k = g.getAttribute('data-pair')!; setHot(k); setPop({ key: k, x: e.clientX, y: e.clientY }); }
-            }}
-            onMouseOut={(e) => { if ((e.target as Element).closest('g.edge')) { setHot(null); setPop(null); } }}
-          >
-            <svg className="edges" ref={svgRef} aria-hidden="true" />
-            {wing(left, 'left')}
-            <div className="center">
-              <div className="card" style={{ borderTopColor: ID_LINE[kindOf(focus)] }}>
-                <div className="role">{kindOf(focus) === 'foreign' ? 'not specced in this library' : kindOf(focus)}</div>
-                <h2>{focus}</h2>
-                <div className="tags">
-                  {role ? <span className="tag">{role}</span> : null}
-                  {node.subcomponentOf ? <span className="tag">part of <span className="mono">{node.subcomponentOf}</span></span> : null}
-                  {partCount ? <span className="tag">{partCount} subcomponent{partCount > 1 ? 's' : ''}</span> : null}
-                </div>
-                <div className="metrics">
-                  <div className="metric"><div className="v">{directDeps}</div><div className="l">Dependencies</div></div>
-                  <div className="metric"><div className="v">{directDependents + indirectDependents}</div><div className="l">Dependents</div></div>
-                  <div className="metric"><div className="v">{directDependents}</div><div className="l">Direct dependents</div></div>
-                </div>
-                <dl className="stats">
-                  {indirectReach ? <div><dt>Indirect reach</dt><dd>{indirectReach}</dd></div> : null}
-                  {indirectDependents ? <div><dt>Indirect dependents</dt><dd>{indirectDependents}</dd></div> : null}
-                  {configured.length ? <div><dt>Props set by consumers</dt><dd>{configured.length}</dd></div> : null}
-                  {topProp ? <div><dt>Most-set prop</dt><dd><span className="mono">{topProp[0]}</span> <span className="by">{topProp[1].configuredBy}</span></dd></div> : null}
-                </dl>
-              </div>
-            </div>
-            {wing(right, 'right')}
-          </div>
-
-          <div className="legend">
-            {KINDS.map((k) => (
-              <span className="li" key={k}>
-                <svg width="28" height="9" aria-hidden="true">
-                  <path d="M1 4.5 H27" stroke={KIND_COLOR[k]} strokeWidth="2.5" fill="none" strokeDasharray={k === 'example' ? '5 4' : undefined} />
-                </svg>
-                <i className="dot" style={{ background: KIND_COLOR[k] }} />
-                <b>{k}</b>
-              </span>
-            ))}
-            <span className="li" style={{ borderLeft: '1px solid var(--line)', paddingLeft: 18 }}>
-              {(['component', 'subcomponent', 'composition', 'foreign'] as NodeKind[]).map((k) => (
-                <React.Fragment key={k}><Swatch kind={k} /><b>{k === 'foreign' ? 'not specced' : k}</b></React.Fragment>
-              ))}
-            </span>
-            <span className="note">Every arrow points at the component being depended upon.</span>
-          </div>
+          ) : null}
         </div>
       </div>
 
-      {popPair ? (
-        <div className="pop" role="tooltip" style={{ left: Math.min(pop!.x + 14, window.innerWidth - 312), top: pop!.y + 12 }}>
-          <div className="ph"><span>{popPair.from}</span><span className="arrow">→</span><span>{popPair.to}</span></div>
-          {KINDS.filter((k) => popPair.kinds[k]).map((k) => {
-            const d = popPair.kinds[k]!;
-            const label = k === 'instance' ? 'placed at' : k === 'slot' ? 'allowed in slot' : 'shown in example';
-            return (
-              <div className="prow" key={k}>
-                <div className="plab" style={{ color: KIND_COLOR[k] }}>{k} · {label}{d.count > 1 ? ` · ×${d.count}` : ''}</div>
-                <div className="pvals">{d.labels.length ? d.labels.join(', ') : '—'}</div>
-              </div>
-            );
-          })}
+      <div className="canvas" ref={canvasRef}
+        onMouseOver={(e) => {
+          const g = (e.target as Element).closest('g.edge');
+          if (g) setHot(g.getAttribute('data-pair'));
+        }}
+        onMouseOut={(e) => { if ((e.target as Element).closest('g.edge')) setHot(null); }}
+      >
+        <svg className="edges" ref={svgRef} aria-hidden="true" />
+        {wing(left, 'left')}
+        <div className="center">
+          <div className="card" style={{ borderTopColor: ID_LINE[kindOf(focus)] }}>
+            <div className="role">{kindOf(focus) === 'foreign' ? 'not specced in this library' : kindOf(focus)}</div>
+            <h2>{focus}</h2>
+            <div className="tags">
+              {role ? <span className="tag">{role}</span> : null}
+              {node.subcomponentOf ? <span className="tag">part of <span className="mono">{node.subcomponentOf}</span></span> : null}
+              {partCount ? <span className="tag">{partCount} subcomponent{partCount > 1 ? 's' : ''}</span> : null}
+            </div>
+            <div className="metrics">
+              <div className="metric"><div className="v">{directDeps}</div><div className="l">Dependencies</div></div>
+              <div className="metric"><div className="v">{directDependents + indirectDependents}</div><div className="l">Dependents</div></div>
+              <div className="metric"><div className="v">{directDependents}</div><div className="l">Direct dependents</div></div>
+            </div>
+            <dl className="stats">
+              {indirectReach ? <div><dt>Indirect reach</dt><dd>{indirectReach}</dd></div> : null}
+              {indirectDependents ? <div><dt>Indirect dependents</dt><dd>{indirectDependents}</dd></div> : null}
+              {configured.length ? <div><dt>Props set by consumers</dt><dd>{configured.length}</dd></div> : null}
+              {topProp ? <div><dt>Most-set prop</dt><dd><span className="mono">{topProp[0]}</span> <span className="by">{topProp[1].configuredBy}</span></dd></div> : null}
+            </dl>
+          </div>
         </div>
-      ) : null}
+        {wing(right, 'right')}
+      </div>
+
+      <div className="legend">
+        {KINDS.map((k) => (
+          <span className="li" key={k}>
+            <svg width="28" height="9" aria-hidden="true">
+              <path d="M1 4.5 H27" stroke={KIND_COLOR[k]} strokeWidth="2.5" fill="none" strokeDasharray={k === 'example' ? '5 4' : undefined} />
+            </svg>
+            <i className="dot" style={{ background: KIND_COLOR[k] }} />
+            <b>{k}</b>
+          </span>
+        ))}
+        <span className="li" style={{ borderLeft: '1px solid var(--line)', paddingLeft: 18 }}>
+          {(['component', 'subcomponent', 'composition', 'foreign'] as NodeKind[]).map((k) => (
+            <React.Fragment key={k}><Swatch kind={k} /><b>{k === 'foreign' ? 'not specced' : k}</b></React.Fragment>
+          ))}
+        </span>
+        <span className="note">Every arrow points at the component being depended upon.</span>
+      </div>
     </div>
   );
 }
