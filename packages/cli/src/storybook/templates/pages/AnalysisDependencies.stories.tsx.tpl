@@ -11,6 +11,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 type EdgeKind = 'instance' | 'slot' | 'example';
 type NodeKind = 'component' | 'composition' | 'subcomponent' | 'foreign';
 
+type ExampleOrigin = 'slotDefault' | 'instanceExample';
+
 interface EdgeJson {
   from: string;
   to: string;
@@ -18,6 +20,7 @@ interface EdgeJson {
   elements?: string[];
   slots?: string[];
   examples?: string[];
+  origins?: ExampleOrigin[];
   count?: number;
 }
 interface NodeJson {
@@ -108,7 +111,7 @@ const ISOLATED = new Set(GRAPH.summary.isolated);
 interface Pair {
   from: string;
   to: string;
-  kinds: Partial<Record<EdgeKind, { count: number; sites: string[] }>>;
+  kinds: Partial<Record<EdgeKind, { count: number; sites: string[]; origins: ExampleOrigin[] }>>;
 }
 const PAIRS = new Map<string, Pair>();
 for (const e of GRAPH.edges) {
@@ -116,7 +119,11 @@ for (const e of GRAPH.edges) {
   const pair = PAIRS.get(key) || { from: e.from, to: e.to, kinds: {} };
   // Where the tie lands — element keys, slot names, or example names. Shown on
   // the pill's tooltip; the edge popover that listed them in full is gone.
-  pair.kinds[e.kind] = { count: e.count ?? 1, sites: e.elements || e.slots || e.examples || [] };
+  pair.kinds[e.kind] = {
+    count: e.count ?? 1,
+    sites: e.elements || e.slots || e.examples || [],
+    origins: e.origins || [],
+  };
   PAIRS.set(key, pair);
 }
 const OUT = new Map<string, Pair[]>();
@@ -136,7 +143,7 @@ const isPartOf = (parent: string, other: string) => GRAPH.nodes[other]?.subcompo
 const pairKinds = (pair: Pair) => KINDS.filter((k) => pair.kinds[k]);
 const dominantKind = (kinds: EdgeKind[]) => [...kinds].sort((a, b) => KIND_RANK[a] - KIND_RANK[b])[0];
 
-type GroupId = 'parts' | 'structural' | 'compositions' | 'examples';
+type GroupId = 'parts' | 'structural' | 'compositions' | 'slotDefaults' | 'readyMade' | 'examples';
 interface Row { pair: Pair; kinds: EdgeKind[]; other: string }
 
 /* Four ranked groups per wing.
@@ -148,7 +155,9 @@ interface Row { pair: Pair; kinds: EdgeKind[]; other: string }
    component's container. So a tie with a composition on either end is read off
    the endpoint's identity, not off the edge. */
 function groupWing(focus: string, side: 'left' | 'right'): Record<GroupId, Row[]> {
-  const out: Record<GroupId, Row[]> = { parts: [], structural: [], compositions: [], examples: [] };
+  const out: Record<GroupId, Row[]> = {
+    parts: [], structural: [], compositions: [], slotDefaults: [], readyMade: [], examples: [],
+  };
   const focusIsComposition = kindOf(focus) === 'composition';
   for (const pair of (side === 'left' ? OUT : IN).get(focus) || []) {
     const kinds = pairKinds(pair);
@@ -157,14 +166,21 @@ function groupWing(focus: string, side: 'left' | 'right'): Record<GroupId, Row[]
     const row: Row = { pair, kinds, other };
     if (isPartOf(focus, other)) out.parts.push(row);
     else if (focusIsComposition || kindOf(other) === 'composition') out.compositions.push(row);
-    else if (dominantKind(kinds) === 'example') out.examples.push(row);
+    else if (dominantKind(kinds) === 'example') {
+      // A tie reached both ways is filed under the slot default: that is the
+      // fill the component ships, and the example merely also shows it.
+      const origins = pair.kinds.example?.origins || [];
+      if (origins.includes('slotDefault')) out.slotDefaults.push(row);
+      else if (origins.includes('instanceExample')) out.readyMade.push(row);
+      else out.examples.push(row);
+    }
     else out.structural.push(row);
   }
   for (const id of Object.keys(out) as GroupId[]) out[id].sort((a, b) => a.other.localeCompare(b.other));
   return out;
 }
 
-const GROUP_ORDER: GroupId[] = ['parts', 'structural', 'compositions', 'examples'];
+const GROUP_ORDER: GroupId[] = ['parts', 'structural', 'compositions', 'slotDefaults', 'readyMade', 'examples'];
 /* The right wing reads as a sentence about the focused component; the left
    names what the focus holds. */
 const GROUP_TITLE: Record<'left' | 'right', Record<GroupId, string>> = {
@@ -172,12 +188,16 @@ const GROUP_TITLE: Record<'left' | 'right', Record<GroupId, string>> = {
     parts: 'Subcomponents',
     structural: 'Nested Instances',
     compositions: 'Composes',
+    slotDefaults: 'In Figma slot defaults',
+    readyMade: 'In ready made examples',
     examples: 'Composed in Examples',
   },
   right: {
     parts: 'Subcomponents',
     structural: 'Nested in',
     compositions: 'In compositions',
+    slotDefaults: 'Slot default of',
+    readyMade: 'In ready made examples of',
     examples: 'Composed in examples of',
   },
 };
@@ -245,8 +265,8 @@ const CSS = `
 .deps-report .pill:hover { transform: translateX(3px); }
 .deps-report .pill .nm { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deps-report .pill.foreign .nm { font-style: italic; opacity: 0.8; }
-.deps-report .group.examples .pill { opacity: 0.82; }
-.deps-report .group.examples .pill:hover { opacity: 1; }
+.deps-report .group.examples .pill, .deps-report .group.slotDefaults .pill, .deps-report .group.readyMade .pill { opacity: 0.82; }
+.deps-report .group.examples .pill:hover, .deps-report .group.slotDefaults .pill:hover, .deps-report .group.readyMade .pill:hover { opacity: 1; }
 .deps-report .pill .dots { display: inline-flex; gap: 3px; flex: none; }
 .deps-report .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
 .deps-report .pill .ct { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; opacity: 0.55; font-variant-numeric: tabular-nums; flex: none; }

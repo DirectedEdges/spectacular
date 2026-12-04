@@ -12,6 +12,8 @@ const EDGE_KINDS: EdgeKind[] = ['instance', 'slot', 'example'];
 /** Which spec section a prop configuration site was found in. */
 type SiteOrigin = 'default' | 'variant' | 'example';
 
+type ExampleOrigin = 'slotDefault' | 'instanceExample';
+
 interface UsageSite {
   target: string;
   prop: string;
@@ -42,6 +44,8 @@ interface SpecRecord {
   slotTargets: Map<string, Set<string>>;
   /** Raw target name → slotContentExamples entry names referencing it. */
   exampleTargets: Map<string, Set<string>>;
+  /** slotContentExamples entry name → the reference routes that reach it. */
+  exampleOrigins: Map<string, Set<ExampleOrigin>>;
   usageSites: UsageSite[];
   nestedSites: NestedSite[];
 }
@@ -53,6 +57,7 @@ interface EdgeJson {
   elements?: string[];
   slots?: string[];
   examples?: string[];
+  origins?: ExampleOrigin[];
   count?: number;
 }
 
@@ -164,6 +169,7 @@ export class DependenciesAnalyzer implements Transformer {
       swapCandidates: new Map(),
       slotTargets: new Map(),
       exampleTargets: new Map(),
+      exampleOrigins: new Map(),
       usageSites: [],
       nestedSites: [],
     };
@@ -198,6 +204,14 @@ export class DependenciesAnalyzer implements Transformer {
     const slotContentExamples = (examplesSource.slotContentExamples ?? {}) as Record<string, unknown>;
     for (const [exampleName, content] of Object.entries(slotContentExamples)) {
       collectExampleContent(exampleName, content as Record<string, unknown>, record);
+    }
+
+    // Both sources: a single-file spec carries bindings and instance examples
+    // in one document, a split spec in two.
+    collectExampleOrigins(variantsSource, record);
+    collectExampleOrigins(examplesSource, record);
+    for (const sub of Object.values(sourceSubcomponents)) {
+      collectExampleOrigins(sub as Record<string, unknown>, record);
     }
 
     this._records.set(componentKey, record);
@@ -387,6 +401,11 @@ export class DependenciesAnalyzer implements Transformer {
         const labels = Array.from(edge.labels).sort((a, b) => a.localeCompare(b));
         const json: EdgeJson = { from: edge.from, to: edge.to, kind: edge.kind };
         json[LABEL_KEY[edge.kind]] = labels;
+        if (edge.kind === 'example') {
+          const origins = this._records.get(edge.from)?.exampleOrigins;
+          const seen = new Set(labels.flatMap(label => [...(origins?.get(label) ?? [])]));
+          if (seen.size) json.origins = (['slotDefault', 'instanceExample'] as ExampleOrigin[]).filter(o => seen.has(o));
+        }
         json.count = labels.length;
         return json;
       });
@@ -782,4 +801,39 @@ function collectExampleContent(
   for (const target of targets.values()) {
     addToSetMap(record.exampleTargets, target, exampleName);
   }
+}
+
+/**
+ * Record which route reaches each `slotContent` entry — a slot binding's
+ * `examples`, or an `instanceExamples` propConfiguration.
+ *
+ * The entry itself is only a definition; the route is what separates the fill
+ * Figma ships for a slot from one documented usage among several, and only the
+ * reference site carries it.
+ */
+function collectExampleOrigins(source: Record<string, unknown>, record: SpecRecord): void {
+  const walk = (value: unknown, origin: ExampleOrigin | null): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item, origin);
+      return;
+    }
+    if (!value || typeof value !== 'object') return;
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (key === '$slotContent' && typeof child === 'string' && origin) {
+        const name = child.split('/').pop();
+        if (name) {
+          const seen = record.exampleOrigins.get(name) ?? new Set<ExampleOrigin>();
+          seen.add(origin);
+          record.exampleOrigins.set(name, seen);
+        }
+        continue;
+      }
+      const next: ExampleOrigin | null =
+        key === 'instanceExamples' ? 'instanceExample'
+          : key === 'examples' && Array.isArray(child) ? 'slotDefault'
+            : origin;
+      walk(child, next);
+    }
+  };
+  walk(source, null);
 }
