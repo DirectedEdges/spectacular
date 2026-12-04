@@ -46,6 +46,8 @@ interface SpecRecord {
   exampleTargets: Map<string, Set<string>>;
   /** slotContentExamples entry name → the reference routes that reach it. */
   exampleOrigins: Map<string, Set<ExampleOrigin>>;
+  /** slotContentExamples entry name → the entries its own content references. */
+  exampleRefs: Map<string, Set<string>>;
   usageSites: UsageSite[];
   nestedSites: NestedSite[];
 }
@@ -170,6 +172,7 @@ export class DependenciesAnalyzer implements Transformer {
       slotTargets: new Map(),
       exampleTargets: new Map(),
       exampleOrigins: new Map(),
+      exampleRefs: new Map(),
       usageSites: [],
       nestedSites: [],
     };
@@ -204,6 +207,8 @@ export class DependenciesAnalyzer implements Transformer {
     const slotContentExamples = (examplesSource.slotContentExamples ?? {}) as Record<string, unknown>;
     for (const [exampleName, content] of Object.entries(slotContentExamples)) {
       collectExampleContent(exampleName, content as Record<string, unknown>, record);
+      const nested = slotContentRefsIn(content);
+      if (nested.size) record.exampleRefs.set(exampleName, nested);
     }
 
     // Both sources: a single-file spec carries bindings and instance examples
@@ -213,6 +218,7 @@ export class DependenciesAnalyzer implements Transformer {
     for (const sub of Object.values(sourceSubcomponents)) {
       collectExampleOrigins(sub as Record<string, unknown>, record);
     }
+    inheritExampleOrigins(record);
 
     this._records.set(componentKey, record);
   }
@@ -811,6 +817,49 @@ function collectExampleContent(
  * Figma ships for a slot from one documented usage among several, and only the
  * reference site carries it.
  */
+/** Every slotContentExamples entry name referenced anywhere under `value`. */
+function slotContentRefsIn(value: unknown): Set<string> {
+  const names = new Set<string>();
+  const walk = (node: unknown): void => {
+    if (Array.isArray(node)) { for (const item of node) walk(item); return; }
+    if (!node || typeof node !== 'object') return;
+    for (const [key, child] of Object.entries(node as Record<string, unknown>)) {
+      if (key === '$slotContent' && typeof child === 'string') {
+        const name = child.split('/').pop();
+        if (name) names.add(name);
+      } else walk(child);
+    }
+  };
+  walk(value);
+  return names;
+}
+
+/**
+ * Carry each entry's origin down to the entries its own content references.
+ *
+ * A slot fill nested inside another fill has no reference site of its own in a
+ * binding or an instance example — it is reached only through its parent, and
+ * so means whatever the parent means.
+ */
+function inheritExampleOrigins(record: SpecRecord): void {
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const [parent, children] of record.exampleRefs) {
+      const inherited = record.exampleOrigins.get(parent);
+      if (!inherited) continue;
+      for (const child of children) {
+        const seen = record.exampleOrigins.get(child) ?? new Set<ExampleOrigin>();
+        const before = seen.size;
+        for (const origin of inherited) seen.add(origin);
+        if (seen.size !== before) {
+          record.exampleOrigins.set(child, seen);
+          changed = true;
+        }
+      }
+    }
+  }
+}
+
 function collectExampleOrigins(source: Record<string, unknown>, record: SpecRecord): void {
   const walk = (value: unknown, origin: ExampleOrigin | null): void => {
     if (Array.isArray(value)) {
