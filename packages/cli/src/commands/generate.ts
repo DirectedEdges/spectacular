@@ -574,15 +574,13 @@ async function writeGeneratedOutput(
 /**
  * Per-component analysis documents (`styling`, `themes`) for a bridge capture.
  *
- * A workspace's spec folders get these from the analyze pass over `specs/`; a bridge
- * capture usually lands outside that tree (round-trip probes name their own `-o`),
- * where no analyze pass ever visits — so the capture writes them itself and its
- * folders carry the same five documents a REST-generated one does. Per-component
- * documents only: the aggregate reports stay the analyze pass's, which reads the
- * whole catalogue.
+ * A workspace's spec folders get these from the analyze pass over `specs/`, and a bridge
+ * capture usually lands outside that tree — round-trip probes name their own `-o` — where
+ * no analyze pass ever visits. Per-component documents only: the aggregate reports stay
+ * the analyze pass's, which reads the whole catalogue.
  *
- * Only folders holding an `api` document get one — a collapsed single-file layout
- * has no component folder for the analyzer to write into.
+ * Only folders holding an `api` document get one; a collapsed single-file layout has no
+ * component folder to write into.
  */
 async function analyzeBridgeCapture(
   filesWritten: string[],
@@ -593,9 +591,9 @@ async function analyzeBridgeCapture(
   const apiFiles = filesWritten.filter(file => /^api\.(yaml|json)$/.test(path.basename(file)));
   if (apiFiles.length === 0) return;
 
-  // The same universe the analyze pass loads, degraded rather than fatal: a
-  // bridge capture is one component, not the catalogue-wide report that makes
-  // a missing fetch worth stopping a run over.
+  // The same universe the analyze pass loads, but degraded rather than fatal on a
+  // missing fetch: one captured component is not the catalogue-wide report that makes
+  // an unfetched source worth stopping a run over.
   const declaredPaths = (kind: 'variables' | 'styles'): string[] =>
     Object.entries(config.settings.data?.sources ?? {})
       .filter(([, s]) => Array.isArray(s.fetch) && s.fetch.includes(kind))
@@ -765,8 +763,6 @@ async function generateBody(source: string | undefined, options: GenerateOptions
         const name = result.name ?? String(result.nodeId);
         const processedComponents = [{ name, spec, kind: kindOf(name, spec, new Set<string>()) }];
         const filesWritten = await writeGeneratedOutput(processedComponents, [], false, options, config);
-        // A REST workspace's styling/themes documents come from the analyze pass;
-        // a bridge capture writes its own so the folder reads the same (specs#1043).
         await analyzeBridgeCapture(filesWritten, processedComponents, config,
           path.resolve(config.settings.data?.directory ?? './data'));
         return;
