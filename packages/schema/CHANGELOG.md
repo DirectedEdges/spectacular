@@ -5,6 +5,22 @@ All notable changes to the Specs schema will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.43.0] - Unreleased
+
+### Added
+
+- **An author pins an element to render as its component instance**: `$extensions['com.figma'].render` takes `instance`, overriding the `conventions.primitives` table and any capture record (ADR-132)
+- DSPEC-87 through DSPEC-89 — a consumer restores a promoted element from the `conventions.primitives` entry it names, kind from `elementType` and values from `map` reversed with the record as the value cache, honors `render: instance`, and restores within composed content only (ADR-132)
+
+### Changed
+
+- **The `conventions.primitives` table governs rendering a promoted element back to Figma**, so content-only promotions, empty-map matches and hand-authored instances all restore; `promotedPrimitive` is deprecated to a read-only legacy flag no capture writes (ADR-132)
+- **A primitives entry declaring `match` is selected by name or not at all**, and a matchless entry is selected by its `values` rules alone — a table edit can no longer claim layers an entry never named (ADR-133)
+- DSPEC-90 through DSPEC-92 — a producer honours `match` as a precondition, counts only `values`-form resolutions as selection evidence, and warns when a declared `match` excluded a layer whose rules resolved (ADR-133)
+
+### Removed
+
+
 ## [0.42.0] - 2026-12-02
 
 - **A fill or stroke can layer several colors or gradients**, carried as an ordered stack a consumer composites bottom-up, so a scrim over a gradient or a layered brand fill survives the round trip intact.

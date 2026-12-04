@@ -27,7 +27,7 @@ The output uses a handful of graph-theory terms. Each maps to a concrete questio
 
 | Term | Meaning here |
 |------|--------------|
-| **Node** | A component. Components outside the analyzed set appear as nodes flagged `external`. |
+| **Node** | A component. Every node carries a `kind` saying what it is — `component`, `composition`, `subcomponent`, or `foreign` — and nodes outside the analyzed set are also flagged `external`. |
 | **Directed edge** `A → B` | Component A uses component B. The arrow points from the dependent to the dependency: `dsButton → dsIcon` means Button places an Icon. |
 | **Dependencies** of A | Every node reachable by following edges *forward* from A — what A is built from. |
 | **Dependents** of B | Every node that can reach B by following edges — what is built from B. Computed by walking edges in reverse; this reverse reachability *is* the blast radius. |
@@ -47,6 +47,15 @@ Not every reference implies the same certainty, so edges carry a `kind`:
 | `slot` | A slot prop's `anyOf` constraint | The component's contract admits it | No — listed as a contract relation |
 | `example` | A `slotContentExamples` composition | The component's documented examples compose it | No — listed as a contract relation |
 
+An `example` edge also carries `origins`, naming how its entries are reached. A `slotContent` entry is only a definition; what it means depends on who points at it:
+
+| Origin | Reached from | Reads as |
+|--------|--------------|----------|
+| `slotDefault` | A slot binding's `examples` | The fill the component ships for that slot |
+| `instanceExample` | An `instanceExamples` propConfiguration | One documented usage among several |
+
+An edge can carry both. A fill referenced only from inside another fill has no reference site of its own and inherits the origin of the entry that reaches it; an entry nothing references at all carries no origin.
+
 Every edge is a proven fact read from the spec; the kinds differ in *what changes propagate through them*. An `instance` edge transmits any change — styling, props, structure — because the dependent's own rendered output contains the dependency. A `slot` or `example` edge couples the components at the contract and documentation level: renaming or deleting the target invalidates the dependent's `anyOf` list or examples, but changing the target's styling touches nothing the dependent itself renders.
 
 The transitive closure (blast radius) is therefore computed over `instance` edges only — folding "may compose" edges into it would make every radius maximal and meaningless. Slot and example relations appear separately as `contractDependents` / `contractDependencies`. For contract-level changes (deleting a component, renaming it, changing what it fundamentally is), read `contractDependents` as part of the blast radius.
@@ -56,7 +65,8 @@ The transitive closure (blast radius) is therefore computed over `instance` edge
 For every component directory containing an `api.yaml`, the analyzer reads `instanceOf` references from the anatomy and from every element in the `default` configuration and each variant. In split-concerns output these live in `variants.yaml` and examples in `examples.yaml`; single-file output falls back to `api.yaml`. Alongside each placed instance, the analyzer records the `propConfigurations` applied to it — including `$nested` deep configurations, which are resolved through intermediate components to the terminal instance that owns the prop.
 
 - **Subcomponents collapse into their parent.** A reference to `#/subcomponents/control` is internal structure, not a cross-component dependency. Instances placed *inside* a subcomponent become edges from the parent component.
-- **Unmatched references become external nodes.** `instanceOf` values are matched against analyzed component keys (with name normalization, so `DS Icon` matches `dsIcon`). Anything else — a component from another library, a private component not in the workspace — appears as a node flagged `external: true` with no further data. The graph stays honest about edges leaving the analyzed set.
+- **Unmatched references become external nodes.** `instanceOf` values are matched against analyzed component keys (with name normalization, so `DS Icon` matches `dsIcon`). Anything else — a component from another library, a private component not in the workspace — appears as a node flagged `external: true`. The graph stays honest about edges leaving the analyzed set.
+- **An external node still says what it is.** A name a spec here declares under `subcomponents:` gets `kind: subcomponent` and a `subcomponentOf` naming that parent; a name from outside the library entirely gets `kind: foreign`. Both are external, and a reader weighing a change treats them oppositely. A name with its own spec folder keeps that folder's kind even where a parent also declares it as a part, so `subcomponentOf` can sit on a `component`.
 - **Instance swaps contribute candidate edges.** When an element's `instanceOf` is bound to a prop, each of that prop's enum values that matches a known component becomes an `instance` edge. Unmatched swap candidates are dropped rather than reported as externals.
 - The `(unresolved instance)` sentinel emitted for unresolvable slot constraints is ignored.
 
@@ -79,8 +89,8 @@ The raw graph — the durable, diffable artifact. `summary` carries library-wide
 {
   "summary": {
     "components": 3,
-    "externals": 1,
-    "edges": { "instance": 3, "slot": 1, "example": 0 },
+    "externals": 2,
+    "edges": { "instance": 3, "slot": 1, "example": 1 },
     "roots": ["dsCard"],
     "leaves": ["dsIcon"],
     "isolated": [],
@@ -89,10 +99,34 @@ The raw graph — the durable, diffable artifact. `summary` carries library-wide
   "nodes": {
     "dsButton": {
       "external": false,
+      "kind": "component",
       "dependsOn": 1,
       "dependedOnBy": 1,
       "byKind": {
         "instance": { "dependsOn": 1, "dependedOnBy": 1 },
+        "slot": { "dependsOn": 0, "dependedOnBy": 0 },
+        "example": { "dependsOn": 0, "dependedOnBy": 0 }
+      }
+    },
+    "dsCardReviews": {
+      "external": true,
+      "kind": "subcomponent",
+      "subcomponentOf": "dsCard",
+      "dependsOn": 0,
+      "dependedOnBy": 1,
+      "byKind": {
+        "instance": { "dependsOn": 0, "dependedOnBy": 1 },
+        "slot": { "dependsOn": 0, "dependedOnBy": 0 },
+        "example": { "dependsOn": 0, "dependedOnBy": 0 }
+      }
+    },
+    "Partner Logo": {
+      "external": true,
+      "kind": "foreign",
+      "dependsOn": 0,
+      "dependedOnBy": 1,
+      "byKind": {
+        "instance": { "dependsOn": 0, "dependedOnBy": 1 },
         "slot": { "dependsOn": 0, "dependedOnBy": 0 },
         "example": { "dependsOn": 0, "dependedOnBy": 0 }
       }
@@ -102,7 +136,8 @@ The raw graph — the durable, diffable artifact. `summary` carries library-wide
     { "from": "dsButton", "to": "dsIcon", "kind": "instance", "elements": ["startIcon"], "count": 1 },
     { "from": "dsCard", "to": "Partner Logo", "kind": "instance", "elements": ["logo"], "count": 1 },
     { "from": "dsCard", "to": "dsButton", "kind": "instance", "elements": ["action"], "count": 1 },
-    { "from": "dsCard", "to": "dsIcon", "kind": "slot", "slots": ["media"], "count": 1 }
+    { "from": "dsCard", "to": "dsIcon", "kind": "slot", "slots": ["media"], "count": 1 },
+    { "from": "dsCard", "to": "dsBadge", "kind": "example", "examples": ["dsCardOffer__children"], "origins": ["slotDefault"], "count": 1 }
   ]
 }
 ```

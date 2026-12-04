@@ -2,7 +2,7 @@
 import { normalizeEnumValue } from '../values/enumCase.js';
 import { attrNameFor } from './hostAttributes.js';
 import { declaresState } from '../analysis/readApi.js';
-import { disabledSelectorFor, rootSelector } from './selectors.js';
+import { disabledSelectorFor, rootSelector, hasProxyInput, proxyInputSelector } from './selectors.js';
 import type { RootForm } from '../types.js';
 import type { TransformerContext } from '../../../transforms/transformer.js';
 
@@ -53,9 +53,16 @@ export function cursorLines(input: CursorInput): string[] {
           ? `[${attrNameFor(disabledEntry.prop, rootAs)}]`
           : `[${attrNameFor(disabledEntry.prop, rootAs)}="${normalizeEnumValue(disabledEntry.value)}"]`
         : disabledSelectorFor(rootAs, elemRoles.root);
+    // The root's own role can relocate `disabled` too: a proxy-input role puts
+    // it on the control it injects, where the sibling combinator reaches the
+    // proxy. Without this the affordance is the same dead rule the comment
+    // above describes, one level up.
+    const selector = hasProxyInput(rootAs, elemRoles.root)
+      ? `${proxyInputSelector(componentClass)}:disabled + ${rootSel()}`
+      : disabledSel.split(',').map(part => rootSel(part.trim())).join(',\n');
     lines.push(
       '/* Disabled affordance: the states convention names a disabled concept. */',
-      disabledSel.split(',').map(part => rootSel(part.trim())).join(',\n') + ' {',
+      selector + ' {',
       '  cursor: not-allowed;',
       '}',
       '',

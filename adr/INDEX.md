@@ -26,6 +26,8 @@
 
 | # | Title | Highlights |
 |---|-------|------------|
+| 133 | A Declared `match` Is a Precondition, Not a Second Door | A primitives entry with `match` is selected by name or not at all; matchless entries score `values` rules only (DSPEC-90..92) |
+| 132 | The Conventions Table Governs Rendering a Promoted Primitive Back | `render: 'instance'` opt-out; restoration authority moves to `conventions.primitives` — `elementType` kind, reversed `map` values, record as cache |
 | 131 | A Library Declares Which Paint Property Colours Its Glyphs | `glyphs.colorProperty` — `fills` or `strokes`, naming the paint property a glyph's colour is read from; absence means `fills` |
 | 130 | Color Stacks — A Layered Fill or Stroke as an Ordered List | `ColorStack` arm on `ColorStyle` — two or more colors or gradients, bottom first; a `colorStack` token types a multi-paint style |
 | 128 | Overriding a Member of a Bound Typography Token | `OverriddenTypographyReference` — a type token plus `$overrides`, the members whose value differs from the style it names |

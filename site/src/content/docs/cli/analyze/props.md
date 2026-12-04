@@ -87,11 +87,14 @@ summary:
   totalComponents: 95
   uniquePropNames: 138
   typeDistribution:
-    string: 277
+    enum: 164
+    string: 113
     boolean: 113
     slot: 35
     number: 21
 ```
+
+`typeDistribution` counts the type a reader experiences, not the one the spec declares: a string with a closed `enum` is counted as `enum`, every other prop as its declared type. Only strings split — a number with a closed value set is still a number. The declared type is what the rest of the report uses, so `enumDiscordance` still compares open and closed declarations within one declared type.
 
 ### propNameFrequency
 
@@ -130,6 +133,21 @@ propNameFrequency:
 
 `typeConflict` appears only on a name whose components do not agree on the type. Every
 other row is unchanged, so a flagged row stands out when you scan the list.
+
+### propTypes
+
+Which type each component declares a prop name as, enum-aware. `propNameFrequency` says
+a name diverges; this says which component holds which side — what a report needs to
+mark the components rather than the name.
+
+```yaml
+propTypes:
+  size:
+    dsBadge: enum
+    dsIcon: number
+  label:
+    dsButton: string
+```
 
 ### typeDiscordance
 

@@ -5,6 +5,27 @@ All notable changes to `@directededges/specs-cli` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.42.0] - Unreleased
+
+### Added
+
+- **Storybook's Dependencies page opens as a four-column catalogue of every component**, filterable by All, Roots, Leaves, Isolated, or External, with each row opening an egocentric diagram centred on that component.
+- **`specs analyze dependencies` now reports what each node is** — component, composition, subcomponent, or external to the library — with the declaring parent for subcomponents and an origin (slot fill or documented usage) on example edges.
+
+### Removed
+
+- **Unbuilt analyses no longer appear in Storybook's sidebar as raw YAML under an empty Report tab.** They return once each gets a designed report page; Dependencies, Props, and Styling remain.
+
+### Fixed
+
+- **A spec captured over the bridge carries its styling and themes documents**, written by `specs generate --from-bridge` alongside api, variants, and examples — the same five files a workspace spec folder holds.
+- **Checkbox and switch role components render their variants correctly in React**, with each state—hover, pressed, error, disabled, selected—displaying distinctly; hidden controls stay hidden and disabled cursor affordance matches.
+
+### Changed
+
+### Removed
+
+
 ## [0.41.0] - 2026-12-02
 
 - **The published Storybook reports on your system's styling and props** — sortable pivots over every token and prop with search, filters, and expandable detail rows, baked in at publish time, replacing raw data dumps.
