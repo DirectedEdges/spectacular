@@ -28,7 +28,7 @@ import { analyzeSpec } from './css/analysis/analyzeSpec.js';
 import { slotDirectionResolver } from './css/analysis/slotDirection.js';
 import { resolveSpecsLayout } from '../utilities/specsLayout.js';
 import { anatomyRoles, anatomyTypes, apiPropsOf } from './css/analysis/readApi.js';
-import { disabledSelectorFor, focusSelectorFor, rootSelector } from './css/sheet/selectors.js';
+import { disabledSelectorFor, focusSelectorFor, rootSelector, hasProxyInput, relocatedSelectorFor } from './css/sheet/selectors.js';
 import { roleResetLines } from './css/sheet/roleResets.js';
 import { defaultBlockLines } from './css/sheet/defaultBlock.js';
 import { variantBlockLines } from './css/sheet/variantBlock.js';
@@ -321,14 +321,21 @@ function buildCssLines(input: SheetInput): string[] {
   };
 
   // A concept's selector, narrowed to what can actually match this target and
-  // this root. Only `disabled` and the focus heuristic differ; every other
-  // concept is target-neutral.
-  const selectorFor = (concept: string): string | undefined =>
-    concept === 'disabled'
+  // this root. `disabled` and the focus heuristic differ by root form; a
+  // proxy-input root relocates a further set onto the control it injects,
+  // where the native spelling is the only one that matches.
+  const proxyInput = hasProxyInput(rootAs, elemRoles.root);
+  const selectorFor = (concept: string): string | undefined => {
+    if (proxyInput) {
+      const relocated = relocatedSelectorFor(concept);
+      if (relocated) return relocated;
+    }
+    return concept === 'disabled'
       ? disabledSelectorFor(rootAs, elemRoles.root)
       : concept === 'focus' || concept === 'focus-visible'
         ? focusSelectorFor(rootAs, elemRoles.root)
         : CONCEPT_TABLE[concept]?.selector;
+  };
 
   lines.push(...variantBlockLines({
     componentClass, rootAs, tokensFormat, elemTypes, elemRoles, images, context, facts, apiProps,

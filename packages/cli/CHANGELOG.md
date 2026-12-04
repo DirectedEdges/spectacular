@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **A spec captured over the bridge carries its styling and themes documents**, written by `specs generate --from-bridge` alongside api, variants, and examples — the same five files a workspace spec folder holds.
+- **Checkbox and switch role components render their variants correctly in React**, with each state—hover, pressed, error, disabled, selected—displaying distinctly; hidden controls stay hidden and disabled cursor affordance matches.
 
 ### Changed
 

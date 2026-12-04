@@ -341,7 +341,7 @@ Repo-root `npm test`; invoke the built CLI as `node
 packages/cli/dist/specs.js` (watcher keeps it fresh). License integration
 tests are placeholder-only (skipped without `ANOVA_TEST_KEY_*` env).
 
-## Known drift (as of 2026-09-29)
+## Known drift (as of 2026-12-04)
 
 - `packages/cli/CLAUDE.md` (May 11) is badly stale: claims an MCP server,
   directory-per-command layout, `Component.fromRestApi`, a working
@@ -355,4 +355,9 @@ tests are placeholder-only (skipped without `ANOVA_TEST_KEY_*` env).
   The stylesheet needs both to know what markup the scaffold actually emits —
   a change to either fact there must land here too, or selectors anchor on
   elements and attributes that no longer exist.
+  `css/sheet/selectors.ts` mirrors a third: which roles inject a hidden native
+  control beside the element the role landed on, and which state concepts move
+  onto it. A root carrying one of those is a `<label>` that can match neither
+  `:checked` nor `:disabled`, so its state rules are written against the
+  injected control and reach the proxy by adjacent sibling.
 - No tsc declaration step despite `types: dist/index.d.ts` in package.json.
