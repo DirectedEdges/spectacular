@@ -6,7 +6,7 @@ import { styleToCSS } from '../style/styleToCSS.js';
 import { layoutToCSS } from '../style/layoutToCSS.js';
 import { parseLayout } from '../style/layoutTree.js';
 import { childOrder, collectLayoutKeys } from '../analysis/layoutQueries.js';
-import { composedSelector, elemSelector, rootSelector } from './selectors.js';
+import { composedSelector, elemSelector, rootSelector, hasProxyInput, isRelocatedSuffix, proxyInputSelector } from './selectors.js';
 import { expandVariantSelectors } from './variantSelectors.js';
 import { backgroundImageDecls, gradientRingRule, inlineBlockIfBoxed, overlapRule } from './elementRules.js';
 import { imageRoleTakesFill, imageElementFitDecls } from './imageRole.js';
@@ -94,6 +94,7 @@ export function variantBlockLines(input: VariantBlockInput): string[] {
     displayedInDefault, classifiedProps, stateLookup, nestedClaimedPairs, selectorFor, warnUnnamedValue,
   } = input;
   const rootSel = rootSelector(componentClass, rootAs);
+  const proxyInput = hasProxyInput(rootAs, elemRoles.root);
   const { defaultBlock, defaultElements, defaultKeys, structuralKeys, variantList } = facts;
 
   const lines: string[] = [];
@@ -122,7 +123,13 @@ export function variantBlockLines(input: VariantBlockInput): string[] {
     if (skip) continue;
 
     const dataAttrStr = dataAttrs.join('');
-    const rootSelectors = stateSelSuffixes.map(s => rootSel(`${dataAttrStr}${s}`));
+    // A relocated state sits on the control the role injected immediately
+    // before the proxy, so the rule reaches the proxy by adjacent sibling.
+    // Variant data attributes stay on the proxy itself — only the state moves.
+    const rootSelectors = stateSelSuffixes.map(s =>
+      proxyInput && isRelocatedSuffix(s)
+        ? `${proxyInputSelector(componentClass)}${s} + ${rootSel(dataAttrStr)}`
+        : rootSel(`${dataAttrStr}${s}`));
 
     const variantElements = (variant.elements ?? {}) as Record<string, Record<string, unknown>>;
 
