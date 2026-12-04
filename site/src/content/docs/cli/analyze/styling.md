@@ -27,6 +27,7 @@ Only token references count — style values written as `$token` references in t
 | Field | Description |
 |-------|-------------|
 | `name` | Full token name as the spec references it. For variables this is collection-prefixed: `Collection name/Variable name`. |
+| `type` | The reference's declared DTCG `$type` — `color`, `dimension`, `typography`, and so on. Absent under name-shaped profiles, which carry no declaration. |
 | `appliedAs` | The dot-joined style key path where the token is applied: `backgroundColor`, `fillColor`, `padding.start`, `cornerRadius.topEnd`, etc. |
 | `appliedTo` | Map of anatomy element name → occurrence count, accumulated across the default and all variants. |
 
