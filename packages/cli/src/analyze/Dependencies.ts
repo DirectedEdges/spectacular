@@ -12,6 +12,8 @@ const EDGE_KINDS: EdgeKind[] = ['instance', 'slot', 'example'];
 /** Which spec section a prop configuration site was found in. */
 type SiteOrigin = 'default' | 'variant' | 'example';
 
+type ExampleOrigin = 'slotDefault' | 'instanceExample';
+
 interface UsageSite {
   target: string;
   prop: string;
@@ -27,6 +29,10 @@ interface NestedSite {
 }
 
 interface SpecRecord {
+  /** Which kind of spec this came from, straight off the run context. */
+  specKind: 'component' | 'composition';
+  /** The names this spec's `subcomponents:` block declares, already qualified. */
+  subcomponents: string[];
   props: string[];
   /** Top-level anatomy/element key → raw instanceOf target name. */
   elementTargets: Map<string, string>;
@@ -38,6 +44,10 @@ interface SpecRecord {
   slotTargets: Map<string, Set<string>>;
   /** Raw target name → slotContentExamples entry names referencing it. */
   exampleTargets: Map<string, Set<string>>;
+  /** slotContentExamples entry name → the reference routes that reach it. */
+  exampleOrigins: Map<string, Set<ExampleOrigin>>;
+  /** slotContentExamples entry name → the entries its own content references. */
+  exampleRefs: Map<string, Set<string>>;
   usageSites: UsageSite[];
   nestedSites: NestedSite[];
 }
@@ -49,11 +59,31 @@ interface EdgeJson {
   elements?: string[];
   slots?: string[];
   examples?: string[];
+  origins?: ExampleOrigin[];
   count?: number;
 }
 
+/**
+ * What a node IS, as distinct from how it is tied to anything.
+ *
+ * `external` alone conflated two unlike things: a subcomponent of a spec in
+ * this catalogue, and a name from somewhere else entirely. A reader deciding
+ * what a change costs treats those oppositely, and `deCardReviews` and
+ * `dsMark` were indistinguishable.
+ */
+type NodeKind = 'component' | 'composition' | 'subcomponent' | 'foreign';
+
 interface NodeJson {
   external: boolean;
+  /** What the node is. A `foreign` node is the only one with no spec here. */
+  kind: NodeKind;
+  /**
+   * Present, and only present, on a `subcomponent`: the spec whose
+   * `subcomponents:` block declares it. A node with its own spec folder keeps
+   * that folder's kind even where a parent also declares it, so this says who
+   * claims it without contradicting what it is.
+   */
+  subcomponentOf?: string;
   /** Components this one relates to, across every edge kind. */
   dependsOn: number;
   /** Components relating to this one, across every edge kind. */
@@ -123,7 +153,7 @@ export class DependenciesAnalyzer implements Transformer {
   private _outputFormat: 'JSON' | 'YAML' = 'JSON';
 
   async run(apiYaml: Record<string, unknown>, context: TransformerContext): Promise<void> {
-    const { outputDir, componentKey, outputFormat } = context;
+    const { outputDir, componentKey, outputFormat, kind } = context;
     this._outputFormat = outputFormat;
 
     // In split-concerns output, variant elements live in variants.yaml and
@@ -133,12 +163,16 @@ export class DependenciesAnalyzer implements Transformer {
     const examplesSource = (await loadConcernYaml(outputDir, 'examples.yaml')) ?? apiYaml;
 
     const record: SpecRecord = {
+      specKind: kind,
+      subcomponents: [],
       props: [],
       elementTargets: new Map(),
       instanceSites: new Map(),
       swapCandidates: new Map(),
       slotTargets: new Map(),
       exampleTargets: new Map(),
+      exampleOrigins: new Map(),
+      exampleRefs: new Map(),
       usageSites: [],
       nestedSites: [],
     };
@@ -150,6 +184,11 @@ export class DependenciesAnalyzer implements Transformer {
     collectAnatomy((apiYaml.anatomy ?? {}) as Record<string, unknown>, record, true);
 
     const apiSubcomponents = (apiYaml.subcomponents ?? {}) as Record<string, unknown>;
+    // A subcomponent surfaces in the graph under the name the resolver gives an
+    // instance of it — the parent key with the block key appended — so the same
+    // join is applied here rather than left for a reader to guess.
+    record.subcomponents = Object.keys(apiSubcomponents)
+      .map((sub) => componentKey + sub.charAt(0).toUpperCase() + sub.slice(1));
     for (const sub of Object.values(apiSubcomponents)) {
       const subEntry = sub as Record<string, unknown>;
       collectSlotTargets((subEntry.props ?? {}) as Record<string, unknown>, record);
@@ -168,7 +207,18 @@ export class DependenciesAnalyzer implements Transformer {
     const slotContentExamples = (examplesSource.slotContentExamples ?? {}) as Record<string, unknown>;
     for (const [exampleName, content] of Object.entries(slotContentExamples)) {
       collectExampleContent(exampleName, content as Record<string, unknown>, record);
+      const nested = slotContentRefsIn(content);
+      if (nested.size) record.exampleRefs.set(exampleName, nested);
     }
+
+    // Both sources: a single-file spec carries bindings and instance examples
+    // in one document, a split spec in two.
+    collectExampleOrigins(variantsSource, record);
+    collectExampleOrigins(examplesSource, record);
+    for (const sub of Object.values(sourceSubcomponents)) {
+      collectExampleOrigins(sub as Record<string, unknown>, record);
+    }
+    inheritExampleOrigins(record);
 
     this._records.set(componentKey, record);
   }
@@ -314,10 +364,27 @@ export class DependenciesAnalyzer implements Transformer {
     const relatedCount = (by: Record<EdgeKind, Map<string, Set<string>>>, id: string): number =>
       new Set(EDGE_KINDS.flatMap(kind => [...(by[kind].get(id) ?? [])])).size;
 
+    // Which spec declares each subcomponent. A name declared by more than one
+    // parent keeps the first alphabetically, so the graph does not depend on
+    // the order the specs happened to be read in.
+    const declaredBy = new Map<string, string>();
+    for (const parent of sortedKnown) {
+      for (const sub of this._records.get(parent)!.subcomponents) {
+        if (!declaredBy.has(sub)) declaredBy.set(sub, parent);
+      }
+    }
+
     const nodes: Record<string, NodeJson> = {};
     for (const id of [...sortedKnown, ...sortedExternals].sort((a, b) => a.localeCompare(b))) {
+      const record = this._records.get(id);
+      const parent = declaredBy.get(id);
+      // A spec of its own is the stronger claim: a name with a folder here is
+      // that folder's kind even where a parent also declares it as a part.
+      const kind: NodeKind = record ? record.specKind : parent ? 'subcomponent' : 'foreign';
       nodes[id] = {
         external: externals.has(id),
+        kind,
+        ...(parent ? { subcomponentOf: parent } : {}),
         dependsOn: relatedCount(byKindForward, id),
         dependedOnBy: relatedCount(byKindReverse, id),
         byKind: Object.fromEntries(
@@ -340,6 +407,11 @@ export class DependenciesAnalyzer implements Transformer {
         const labels = Array.from(edge.labels).sort((a, b) => a.localeCompare(b));
         const json: EdgeJson = { from: edge.from, to: edge.to, kind: edge.kind };
         json[LABEL_KEY[edge.kind]] = labels;
+        if (edge.kind === 'example') {
+          const origins = this._records.get(edge.from)?.exampleOrigins;
+          const seen = new Set(labels.flatMap(label => [...(origins?.get(label) ?? [])]));
+          if (seen.size) json.origins = (['slotDefault', 'instanceExample'] as ExampleOrigin[]).filter(o => seen.has(o));
+        }
         json.count = labels.length;
         return json;
       });
@@ -735,4 +807,82 @@ function collectExampleContent(
   for (const target of targets.values()) {
     addToSetMap(record.exampleTargets, target, exampleName);
   }
+}
+
+/**
+ * Record which route reaches each `slotContent` entry — a slot binding's
+ * `examples`, or an `instanceExamples` propConfiguration.
+ *
+ * The entry itself is only a definition; the route is what separates the fill
+ * Figma ships for a slot from one documented usage among several, and only the
+ * reference site carries it.
+ */
+/** Every slotContentExamples entry name referenced anywhere under `value`. */
+function slotContentRefsIn(value: unknown): Set<string> {
+  const names = new Set<string>();
+  const walk = (node: unknown): void => {
+    if (Array.isArray(node)) { for (const item of node) walk(item); return; }
+    if (!node || typeof node !== 'object') return;
+    for (const [key, child] of Object.entries(node as Record<string, unknown>)) {
+      if (key === '$slotContent' && typeof child === 'string') {
+        const name = child.split('/').pop();
+        if (name) names.add(name);
+      } else walk(child);
+    }
+  };
+  walk(value);
+  return names;
+}
+
+/**
+ * Carry each entry's origin down to the entries its own content references.
+ *
+ * A slot fill nested inside another fill has no reference site of its own in a
+ * binding or an instance example — it is reached only through its parent, and
+ * so means whatever the parent means.
+ */
+function inheritExampleOrigins(record: SpecRecord): void {
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const [parent, children] of record.exampleRefs) {
+      const inherited = record.exampleOrigins.get(parent);
+      if (!inherited) continue;
+      for (const child of children) {
+        const seen = record.exampleOrigins.get(child) ?? new Set<ExampleOrigin>();
+        const before = seen.size;
+        for (const origin of inherited) seen.add(origin);
+        if (seen.size !== before) {
+          record.exampleOrigins.set(child, seen);
+          changed = true;
+        }
+      }
+    }
+  }
+}
+
+function collectExampleOrigins(source: Record<string, unknown>, record: SpecRecord): void {
+  const walk = (value: unknown, origin: ExampleOrigin | null): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item, origin);
+      return;
+    }
+    if (!value || typeof value !== 'object') return;
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (key === '$slotContent' && typeof child === 'string' && origin) {
+        const name = child.split('/').pop();
+        if (name) {
+          const seen = record.exampleOrigins.get(name) ?? new Set<ExampleOrigin>();
+          seen.add(origin);
+          record.exampleOrigins.set(name, seen);
+        }
+        continue;
+      }
+      const next: ExampleOrigin | null =
+        key === 'instanceExamples' ? 'instanceExample'
+          : key === 'examples' && Array.isArray(child) ? 'slotDefault'
+            : origin;
+      walk(child, next);
+    }
+  };
+  walk(source, null);
 }
