@@ -54,6 +54,9 @@ export function discoverAnalyses(ws: Workspace): AnalysisEntry[] {
   }));
 }
 
+/** The analyses that have a designed report page, and so reach the sidebar. */
+const REPORTED = new Set(['props', 'styling', 'dependencies']);
+
 /**
  * Reduce each prop's usage entry to the one number the Dependencies report
  * reads, dropping the per-consumer breakdown beneath it.
@@ -88,7 +91,11 @@ export const analysis: Concern = {
   },
 
   async build(ws: Workspace): Promise<BuiltFile[]> {
-    const analyses = discoverAnalyses(ws);
+    // Only the analyses with a built report are published. The rest reach
+    // Storybook as a raw YAML dump under an empty Report tab, which is data
+    // looking for a reader rather than a report; they return as each one's
+    // report is designed.
+    const analyses = discoverAnalyses(ws).filter((entry) => REPORTED.has(entry.id));
     const template = readTemplate('pages/Analysis.stories.tsx.tpl');
     const out: BuiltFile[] = [
       { path: 'data/analyses.json', content: JSON.stringify({ analyses }, null, 2) + '\n' },
