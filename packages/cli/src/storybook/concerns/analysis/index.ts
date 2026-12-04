@@ -54,6 +54,32 @@ export function discoverAnalyses(ws: Workspace): AnalysisEntry[] {
   }));
 }
 
+/**
+ * Reduce each prop's usage entry to the one number the Dependencies report
+ * reads, dropping the per-consumer breakdown beneath it.
+ *
+ * That breakdown is three quarters of the per-component document and the page
+ * shows two figures off it — a count of configured props, and the most
+ * configured one. A prop-usage drawer would need the whole thing back.
+ */
+function trimPropUsage(doc: unknown): unknown {
+  if (!doc || typeof doc !== 'object') return doc;
+  const out: Record<string, unknown> = {};
+  for (const [key, raw] of Object.entries(doc as Record<string, unknown>)) {
+    const entry = raw as Record<string, unknown>;
+    const usage = entry?.propUsage as Record<string, { configuredBy?: number }> | undefined;
+    out[key] = usage
+      ? {
+          ...entry,
+          propUsage: Object.fromEntries(
+            Object.entries(usage).map(([prop, v]) => [prop, { configuredBy: v?.configuredBy ?? 0 }])
+          ),
+        }
+      : entry;
+  }
+  return out;
+}
+
 export const analysis: Concern = {
   name: 'analysis',
 
@@ -70,8 +96,7 @@ export const analysis: Concern = {
     for (const entry of analyses) {
       // Props has a real report (specs#637): the analysis data is parsed here
       // and baked into the page, so the published Storybook fetches nothing.
-      // Other analyses keep the generic Report-placeholder + YAML page until
-      // their reports land (specs#638–#640).
+      // Analyses without a report keep the generic Report-placeholder + YAML page.
       if (entry.id === 'props') {
         const dir = resolveSpecsLayout(ws.specsDir).analysisDir();
         const data = yaml.parse(fs.readFileSync(path.join(dir, entry.files[0]), 'utf-8')) as unknown;
@@ -96,6 +121,24 @@ export const analysis: Concern = {
           content: renderTemplate(readTemplate('pages/AnalysisStyling.stories.tsx.tpl'), {
             BY_TOKEN_DATA: JSON.stringify(read(stylingByToken)),
             BY_COMPONENT_DATA: JSON.stringify(read(stylingByComponent)),
+          }),
+        });
+        continue;
+      }
+      // Dependencies' report (specs#640) bakes the graph and the per-component
+      // document: the graph carries the butterfly's nodes and ties, the latter
+      // its transitive depths and prop usage.
+      const depsGraph = entry.files.find((f) => f.startsWith('dependencies.graph.'));
+      const depsByComponent = entry.files.find((f) => f.startsWith('dependencies.byComponent.'));
+      if (entry.id === 'dependencies' && depsGraph && depsByComponent) {
+        const dir = resolveSpecsLayout(ws.specsDir).analysisDir();
+        const read = (file: string): unknown =>
+          yaml.parse(fs.readFileSync(path.join(dir, file), 'utf-8'));
+        out.push({
+          path: `${entry.title}.stories.tsx`,
+          content: renderTemplate(readTemplate('pages/AnalysisDependencies.stories.tsx.tpl'), {
+            GRAPH_DATA: JSON.stringify(read(depsGraph)),
+            BY_COMPONENT_DATA: JSON.stringify(trimPropUsage(read(depsByComponent))),
           }),
         });
         continue;

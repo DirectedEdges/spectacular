@@ -27,6 +27,10 @@ interface NestedSite {
 }
 
 interface SpecRecord {
+  /** Which kind of spec this came from, straight off the run context. */
+  specKind: 'component' | 'composition';
+  /** The names this spec's `subcomponents:` block declares, already qualified. */
+  subcomponents: string[];
   props: string[];
   /** Top-level anatomy/element key → raw instanceOf target name. */
   elementTargets: Map<string, string>;
@@ -52,8 +56,27 @@ interface EdgeJson {
   count?: number;
 }
 
+/**
+ * What a node IS, as distinct from how it is tied to anything.
+ *
+ * `external` alone conflated two unlike things: a subcomponent of a spec in
+ * this catalogue, and a name from somewhere else entirely. A reader deciding
+ * what a change costs treats those oppositely, and `deCardReviews` and
+ * `dsMark` were indistinguishable.
+ */
+type NodeKind = 'component' | 'composition' | 'subcomponent' | 'foreign';
+
 interface NodeJson {
   external: boolean;
+  /** What the node is. A `foreign` node is the only one with no spec here. */
+  kind: NodeKind;
+  /**
+   * Present, and only present, on a `subcomponent`: the spec whose
+   * `subcomponents:` block declares it. A node with its own spec folder keeps
+   * that folder's kind even where a parent also declares it, so this says who
+   * claims it without contradicting what it is.
+   */
+  subcomponentOf?: string;
   /** Components this one relates to, across every edge kind. */
   dependsOn: number;
   /** Components relating to this one, across every edge kind. */
@@ -123,7 +146,7 @@ export class DependenciesAnalyzer implements Transformer {
   private _outputFormat: 'JSON' | 'YAML' = 'JSON';
 
   async run(apiYaml: Record<string, unknown>, context: TransformerContext): Promise<void> {
-    const { outputDir, componentKey, outputFormat } = context;
+    const { outputDir, componentKey, outputFormat, kind } = context;
     this._outputFormat = outputFormat;
 
     // In split-concerns output, variant elements live in variants.yaml and
@@ -133,6 +156,8 @@ export class DependenciesAnalyzer implements Transformer {
     const examplesSource = (await loadConcernYaml(outputDir, 'examples.yaml')) ?? apiYaml;
 
     const record: SpecRecord = {
+      specKind: kind,
+      subcomponents: [],
       props: [],
       elementTargets: new Map(),
       instanceSites: new Map(),
@@ -150,6 +175,11 @@ export class DependenciesAnalyzer implements Transformer {
     collectAnatomy((apiYaml.anatomy ?? {}) as Record<string, unknown>, record, true);
 
     const apiSubcomponents = (apiYaml.subcomponents ?? {}) as Record<string, unknown>;
+    // A subcomponent surfaces in the graph under the name the resolver gives an
+    // instance of it — the parent key with the block key appended — so the same
+    // join is applied here rather than left for a reader to guess.
+    record.subcomponents = Object.keys(apiSubcomponents)
+      .map((sub) => componentKey + sub.charAt(0).toUpperCase() + sub.slice(1));
     for (const sub of Object.values(apiSubcomponents)) {
       const subEntry = sub as Record<string, unknown>;
       collectSlotTargets((subEntry.props ?? {}) as Record<string, unknown>, record);
@@ -314,10 +344,27 @@ export class DependenciesAnalyzer implements Transformer {
     const relatedCount = (by: Record<EdgeKind, Map<string, Set<string>>>, id: string): number =>
       new Set(EDGE_KINDS.flatMap(kind => [...(by[kind].get(id) ?? [])])).size;
 
+    // Which spec declares each subcomponent. A name declared by more than one
+    // parent keeps the first alphabetically, so the graph does not depend on
+    // the order the specs happened to be read in.
+    const declaredBy = new Map<string, string>();
+    for (const parent of sortedKnown) {
+      for (const sub of this._records.get(parent)!.subcomponents) {
+        if (!declaredBy.has(sub)) declaredBy.set(sub, parent);
+      }
+    }
+
     const nodes: Record<string, NodeJson> = {};
     for (const id of [...sortedKnown, ...sortedExternals].sort((a, b) => a.localeCompare(b))) {
+      const record = this._records.get(id);
+      const parent = declaredBy.get(id);
+      // A spec of its own is the stronger claim: a name with a folder here is
+      // that folder's kind even where a parent also declares it as a part.
+      const kind: NodeKind = record ? record.specKind : parent ? 'subcomponent' : 'foreign';
       nodes[id] = {
         external: externals.has(id),
+        kind,
+        ...(parent ? { subcomponentOf: parent } : {}),
         dependsOn: relatedCount(byKindForward, id),
         dependedOnBy: relatedCount(byKindReverse, id),
         byKind: Object.fromEntries(
