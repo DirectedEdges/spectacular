@@ -228,16 +228,18 @@ const CSS = `
 .deps-report .group-head { display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 600; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
 .deps-report .group-head .ct { opacity: 0.55; font-weight: 500; font-size: 12px; font-variant-numeric: tabular-nums; }
 .deps-report .pills { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
-.deps-report .pill { border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; max-width: 100%; display: inline-flex; align-items: center; gap: 7px; font: inherit; color: inherit; transition: border-color 0.12s, transform 0.12s; }
+/* Sized to the chip Props and Styling share — 11.5px mono, 2px 7px, 6px gap —
+   so a component name is the same object across all three reports. The pill
+   radius is the one departure: these are navigable, those are not. */
+.deps-report .pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 7px; cursor: pointer; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 11.5px; color: inherit; transition: border-color 0.12s, transform 0.12s; }
 .deps-report .pill:hover { transform: translateX(3px); }
-.deps-report .pill .nm { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deps-report .pill .nm { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deps-report .pill.foreign .nm { font-style: italic; opacity: 0.8; }
-.deps-report .group.examples .pill { padding: 3px 9px; opacity: 0.82; }
-.deps-report .group.examples .pill .nm { font-size: 11.5px; }
+.deps-report .group.examples .pill { opacity: 0.82; }
 .deps-report .group.examples .pill:hover { opacity: 1; }
 .deps-report .pill .dots { display: inline-flex; gap: 3px; flex: none; }
 .deps-report .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
-.deps-report .pill .ct { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; font-weight: 600; opacity: 0.65; font-variant-numeric: tabular-nums; flex: none; }
+.deps-report .pill .ct { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; opacity: 0.55; font-variant-numeric: tabular-nums; flex: none; }
 .deps-report .pill .hop { font-size: 10px; opacity: 0.5; font-variant-numeric: tabular-nums; flex: none; }
 
 .deps-report .center { position: relative; z-index: 2; }
