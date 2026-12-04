@@ -34,6 +34,10 @@ import { StepError } from '../pipeline/StepError.js';
 import { TRANSIENT_FAILURES, transientFailureLines } from '../generate/licenseGuidance.js';
 import { FileManifest } from '../writers/FileManifest.js';
 import { authoredOverwrites } from '../writers/authoredGuard.js';
+import { StylingAnalyzer } from '../analyze/Styling.js';
+import { ThemesAnalyzer } from '../analyze/Themes.js';
+import type { TransformerContext } from '../transforms/transformer.js';
+import type { ProcessingStates } from '../transforms/states.js';
 import { RunMetadataFile } from '../writers/RunMetadataFile.js';
 import { SingleFileWriter } from '../writers/SingleFileWriter.js';
 import { ComponentFileWriter } from '../writers/ComponentFileWriter.js';
@@ -219,7 +223,7 @@ async function writeGeneratedOutput(
   /** The source payload's lastModified — stamps metadata.lastUpdated so an
    *  unchanged design regenerates to unchanged files (specs#568). */
   sourceLastModified?: string
-): Promise<void> {
+): Promise<string[]> {
   // -------------------------------------------------------------------
   // File mode stdout (no -o)
   // -------------------------------------------------------------------
@@ -240,7 +244,7 @@ async function writeGeneratedOutput(
     console.log(formattedOutput);
     // Nothing further to write: the spec went to stdout. Returns rather than
     // exiting so a chained run can go on to the next step (ADR-101).
-    return;
+    return [];
   }
 
   // -------------------------------------------------------------------
@@ -269,7 +273,7 @@ async function writeGeneratedOutput(
   } else {
     // Should not reach here — handled above for file mode stdout
     stop(ERROR_CODES.INVALID_ARGS);
-    return;
+    return [];
   }
 
   const isSingleFileMode = !outputConfig.splitComponents && !outputConfig.splitConcerns;
@@ -564,6 +568,73 @@ async function writeGeneratedOutput(
   }
 
   if (errors.length > 0) stop(ERROR_CODES.GENERAL_ERROR);
+  return writeResult.filesWritten;
+}
+
+/**
+ * Per-component analysis documents (`styling`, `themes`) for a bridge capture.
+ *
+ * A workspace's spec folders get these from the analyze pass over `specs/`; a bridge
+ * capture usually lands outside that tree (round-trip probes name their own `-o`),
+ * where no analyze pass ever visits — so the capture writes them itself and its
+ * folders carry the same five documents a REST-generated one does. Per-component
+ * documents only: the aggregate reports stay the analyze pass's, which reads the
+ * whole catalogue.
+ *
+ * Only folders holding an `api` document get one — a collapsed single-file layout
+ * has no component folder for the analyzer to write into.
+ */
+async function analyzeBridgeCapture(
+  filesWritten: string[],
+  processedComponents: Array<{ name: string; spec: Record<string, unknown>; kind?: SpecKind }>,
+  config: CLIConfig,
+  dataDir: string,
+): Promise<void> {
+  const apiFiles = filesWritten.filter(file => /^api\.(yaml|json)$/.test(path.basename(file)));
+  if (apiFiles.length === 0) return;
+
+  // The same universe the analyze pass loads, degraded rather than fatal: a
+  // bridge capture is one component, not the catalogue-wide report that makes
+  // a missing fetch worth stopping a run over.
+  const declaredPaths = (kind: 'variables' | 'styles'): string[] =>
+    Object.entries(config.settings.data?.sources ?? {})
+      .filter(([, s]) => Array.isArray(s.fetch) && s.fetch.includes(kind))
+      .map(([alias]) => path.join(dataDir, `${alias}.${kind}.json`))
+      .filter(p => fs.existsSync(p));
+  const variablesPaths = declaredPaths('variables');
+  const stylesPaths = declaredPaths('styles');
+  const foundations = variablesPaths.length > 0 || stylesPaths.length > 0
+    ? await loadFoundations(variablesPaths, stylesPaths)
+    : undefined;
+
+  const kindByKey = new Map(processedComponents.map(c =>
+    [formatKey(c.name, config.settings.spec.keys), c.kind ?? 'component'] as const));
+
+  for (const apiFile of apiFiles) {
+    const componentDir = path.dirname(apiFile);
+    const componentKey = path.basename(componentDir);
+    const raw = await fs.readFile(apiFile, 'utf-8');
+    const apiYaml = apiFile.endsWith('.json')
+      ? JSON.parse(raw) as Record<string, unknown>
+      : yaml.parse(raw) as Record<string, unknown>;
+
+    const context: TransformerContext = {
+      specDir: componentDir,
+      outputDir: componentDir,
+      workspaceDir: path.dirname(path.dirname(path.dirname(componentDir))),
+      specsRoot: path.dirname(path.dirname(componentDir)),
+      kind: kindByKey.get(componentKey) ?? 'component',
+      componentKey,
+      tokensFormat: config.settings.spec.tokens,
+      outputFormat: config.settings.spec.format,
+      foundations,
+      processingStates: config.conventions.specs?.states as ProcessingStates | undefined,
+      specs: config.conventions.specs,
+    };
+    await new StylingAnalyzer().run(apiYaml, context);
+    await new ThemesAnalyzer().run(apiYaml, context);
+  }
+  console.log(`✓ Wrote styling and themes documents for ${apiFiles.length} captured spec(s)`);
 }
 
 export interface GenerateResult {
@@ -693,7 +764,11 @@ async function generateBody(source: string | undefined, options: GenerateOptions
         const spec = result.specData as Record<string, unknown>;
         const name = result.name ?? String(result.nodeId);
         const processedComponents = [{ name, spec, kind: kindOf(name, spec, new Set<string>()) }];
-        await writeGeneratedOutput(processedComponents, [], false, options, config);
+        const filesWritten = await writeGeneratedOutput(processedComponents, [], false, options, config);
+        // A REST workspace's styling/themes documents come from the analyze pass;
+        // a bridge capture writes its own so the folder reads the same (specs#1043).
+        await analyzeBridgeCapture(filesWritten, processedComponents, config,
+          path.resolve(config.settings.data?.directory ?? './data'));
         return;
       }
 
