@@ -201,12 +201,18 @@ const CSS = `
 
 /* Catalogue view: the whole roster at once, four columns of alphabetical rows. */
 .deps-report .cat-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
-.deps-report .catalogue { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 20px; row-gap: 1px; margin-top: 14px; }
-.deps-report .pick { display: flex; align-items: center; gap: 7px; width: 100%; background: none; border: none; border-radius: 5px; padding: 5px 7px; cursor: pointer; text-align: left; font: inherit; font-size: 12.5px; color: inherit; }
+/* Four columns at every width the report is read at. A breakpoint near the
+   docs container's own width made the count flip between two and four as the
+   window moved, which read as a bug. */
+.deps-report .catalogue { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 16px; row-gap: 2px; margin-top: 14px; }
+/* Rows carry the pill's metrics: a component name is the same object here as
+   it is in a wing. */
+.deps-report .pick { display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: none; border-radius: 5px; padding: 3px 7px; cursor: pointer; text-align: left; font: inherit; font-size: 11.5px; color: inherit; }
 .deps-report .pick:hover { background: var(--wash); }
 .deps-report .pick[aria-current="true"] { background: var(--wash); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.deps-report .pick .nm { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.deps-report .pick .deg { margin-left: auto; opacity: 0.55; font-variant-numeric: tabular-nums; font-size: 11px; white-space: nowrap; }
+.deps-report .pick .nm { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deps-report .pick .deg { margin-left: auto; opacity: 0.55; font-variant-numeric: tabular-nums; font-size: 10.5px; white-space: nowrap; }
+.deps-report .pick .swatch-fill { width: 9px; height: 9px; }
 
 .deps-report .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
 .deps-report .backbtn { background: none; border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 12.5px; color: inherit; opacity: 0.85; display: inline-flex; align-items: center; gap: 7px; }
@@ -272,11 +278,8 @@ const CSS = `
   .deps-report * { transition: none !important; }
   .deps-report .pill:hover { transform: none; }
 }
-@media (max-width: 1100px) {
+@media (max-width: 640px) {
   .deps-report .catalogue { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 760px) {
-  .deps-report .catalogue { grid-template-columns: 1fr; }
   .deps-report .canvas { grid-template-columns: 1fr; gap: 24px; }
   .deps-report svg.edges { display: none; }
 }
