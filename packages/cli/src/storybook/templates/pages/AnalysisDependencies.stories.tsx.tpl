@@ -203,11 +203,15 @@ const CSS = `
 .deps-report .cat-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
 /* Four columns at every width the report is read at. A breakpoint near the
    docs container's own width made the count flip between two and four as the
-   window moved, which read as a bug. */
-.deps-report .catalogue { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 16px; row-gap: 2px; margin-top: 14px; }
+   window moved, which read as a bug.
+   Multi-column rather than grid, because the order has to run DOWN each column
+   and then across: an alphabetical list laid out row-first puts B four columns
+   away from A. */
+.deps-report .catalogue { column-count: 4; column-gap: 16px; margin-top: 14px; }
+.deps-report .catalogue > * { break-inside: avoid; }
 /* Rows carry the pill's metrics: a component name is the same object here as
    it is in a wing. */
-.deps-report .pick { display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: none; border-radius: 5px; padding: 3px 7px; cursor: pointer; text-align: left; font: inherit; font-size: 11.5px; color: inherit; }
+.deps-report .pick { display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: none; border-radius: 5px; padding: 3px 7px; margin-bottom: 2px; cursor: pointer; text-align: left; font: inherit; font-size: 11.5px; color: inherit; }
 .deps-report .pick:hover { background: var(--wash); }
 .deps-report .pick[aria-current="true"] { background: var(--wash); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .deps-report .pick .nm { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -279,7 +283,7 @@ const CSS = `
   .deps-report .pill:hover { transform: none; }
 }
 @media (max-width: 640px) {
-  .deps-report .catalogue { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .deps-report .catalogue { column-count: 2; }
   .deps-report .canvas { grid-template-columns: 1fr; gap: 24px; }
   .deps-report svg.edges { display: none; }
 }
