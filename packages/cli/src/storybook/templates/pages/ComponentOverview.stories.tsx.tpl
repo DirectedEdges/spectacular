@@ -101,7 +101,7 @@ const CSS = `
 .sxov .addmenu button:hover { background:var(--wash); }
 .sxov .sfoot { margin-top:20px; padding-top:10px; border-top:1px solid var(--grid); }
 .sxov .sfoot .toggle { font-size:12.5px; }
-.sxov .srow { display:grid; grid-template-columns:148px 1fr auto; gap:8px; align-items:baseline; padding:5px 4px; border-top:1px solid var(--grid); }
+.sxov .srow { display:grid; grid-template-columns:190px 1fr auto; gap:8px; align-items:baseline; padding:5px 4px; border-top:1px solid var(--grid); }
 .sxov .srow:first-of-type { border-top:none; }
 .sxov .skey { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; color:var(--ink-2); overflow-wrap:break-word; }
 .sxov .sval { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; overflow-wrap:anywhere; }
@@ -118,21 +118,38 @@ const CSS = `
 @media (prefers-reduced-motion:reduce) { .sxov .sx { transition:none; } }
 .sxov .slayers { grid-column:1 / -1; display:none; flex-direction:column; gap:14px; margin:4px 0 2px; padding:10px 0; border-radius:6px; background:var(--over-wash); }
 .sxov .srow.open .slayers { display:flex; }
-.sxov .slayer { display:grid; grid-template-columns:148px 1fr auto; gap:2px 8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; }
+.sxov .slayer { display:grid; grid-template-columns:190px 1fr auto; gap:2px 8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; }
 .sxov .slayer .slabel { grid-column:1 / -1; font-size:11.5px; color:var(--muted); }
 .sxov .slayer .slv { grid-column:2; display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; overflow-wrap:anywhere; }
 .sxov .slayer.over .slv { color:var(--muted); text-decoration:line-through; }
 .sxov .slayer .slv .sw { width:9px; height:9px; border-radius:2px; border:1px solid var(--border); flex:none; }
 .sxov .dep-head { font-size:20px; font-weight:700; margin:0; padding:16px 20px 0; }
-.sxov .dep-body { padding:4px 20px 20px; }
-.sxov .dep-row { display:grid; grid-template-columns:110px 1fr; gap:10px; padding:8px 0; align-items:baseline; border-top:1px solid var(--grid); }
-.sxov .dep-row:first-of-type { border-top:none; }
-.sxov .dep-row .fk { font-size:11.5px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--muted); }
-.sxov .chips { display:flex; gap:6px; flex-wrap:wrap; }
-.sxov .chip2 { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; background:var(--wash); border:1px solid var(--border); border-radius:5px;
-  padding:2px 8px; color:var(--ink-2); white-space:nowrap; text-decoration:none; }
-.sxov a.chip2:hover { border-color:var(--bar); color:var(--bar); }
+.sxov .dep-body { padding:16px 20px 20px; }
 .sxov .none-note { font-size:13.5px; color:var(--muted); font-style:italic; }
+
+/* ---------- page tabs ---------- */
+.sxov .pivot-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; border-bottom:1px solid var(--grid); }
+.sxov .ptab { padding:10px 18px; border:none; background:none; color:var(--ink-2); font:inherit; font-size:15px; font-weight:600; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; }
+.sxov .ptab:hover { color:var(--ink); }
+.sxov .ptab[aria-selected="true"] { color:var(--ink); border-bottom-color:var(--bar); }
+.sxov .ptab:disabled { color:var(--muted); cursor:not-allowed; opacity:0.6; }
+
+/* ---------- supplemental cards ---------- */
+.sxov .meta-line { font-size:13px; color:var(--muted); padding:16px 20px 0; }
+.sxov .meta-line .mono { font-size:12px; }
+.sxov .cat-head { font-size:20px; font-weight:700; color:var(--ink); margin:0; padding:22px 20px 10px; }
+.sxov .card { border-top:1px solid var(--grid); padding:16px 20px; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:8px 28px; align-items:start; }
+.sxov .card:first-of-type { border-top:none; }
+.sxov .cards { padding-bottom:8px; }
+.sxov .card .fields { min-width:0; }
+.sxov .intent { margin:0; font-size:16px; line-height:1.5; }
+@media (max-width:760px) { .sxov .card { grid-template-columns:1fr; } }
+.sxov .fld { display:grid; grid-template-columns:110px 1fr; gap:10px; padding:3px 0; font-size:13.5px; align-items:baseline; }
+.sxov .fld .fk { font-size:11.5px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--muted); }
+.sxov .fld .fv { color:var(--ink-2); min-width:0; overflow-wrap:anywhere; }
+.sxov .fld .fv .mono { font-size:12.5px; }
+.sxov .fchips { display:inline-flex; gap:6px; flex-wrap:wrap; }
+.sxov .fchip { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; background:var(--wash); border:1px solid var(--border); border-radius:5px; padding:1px 7px; color:var(--ink-2); white-space:nowrap; }
 .sxov .ph { border:1px dashed var(--border); border-radius:4px; color:var(--muted); font-family:ui-monospace,monospace; font-size:10px;
   display:inline-flex; align-items:center; justify-content:center; padding:2px 6px; min-width:20px; min-height:16px; }
 `;
@@ -169,10 +186,6 @@ const MARKUP = `
       </div>
     </div>
   </div>
-</div>
-<div class="section">
-  <h2 class="dep-head">Dependency graph</h2>
-  <div class="dep-body deps"></div>
 </div>
 `;
 
@@ -641,13 +654,23 @@ function engine(root: HTMLElement): void {
     const id = `${selectedEl}:${row.dataset.key}`;
     row.classList.toggle("open");
     row.classList.contains("open") ? openStyleRows.add(id) : openStyleRows.delete(id);
+    syncPaneHeight();
   });
+
+  // The styling panel is absolutely positioned, so it cannot grow the row on
+  // its own: give the row the panel's full content height while it is open,
+  // so nothing in the Anatomy/Props row is height-capped or forced to scroll.
+  function syncPaneHeight(): void {
+    const pane = q(".pane-detail");
+    pane.style.minHeight = selectedEl ? q(".stylePane").scrollHeight + "px" : "";
+  }
 
   function showPane(): void {
     q(".stylePane").classList.toggle("open", selectedEl !== null);
     for (const n of root.querySelectorAll(".tnode[data-el]"))
       n.classList.toggle("selected", (n as any).dataset.el === selectedEl);
     if (selectedEl) renderStyling();
+    syncPaneHeight();
   }
 
   function onTreeClick(e: any): void {
@@ -665,25 +688,8 @@ function engine(root: HTMLElement): void {
     b.setAttribute("aria-pressed", String(on));
     q(".stylePane").classList.toggle("nodefaults", !on);
     if (selectedEl) renderStyling();
+    syncPaneHeight();
   });
-
-  // ---------------- dependencies
-  // Story id from a nav title the way Storybook sanitizes titles, so a chip can
-  // deep-link to another component's Overview page in this same Storybook.
-  const storyHref = (nav: string) => {
-    const id = (nav + "/Overview").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    return `?path=/story/${id}--page`;
-  };
-  function renderDeps(): void {
-    const chips = (list: any[]) => list.length
-      ? `<span class="chips">${list.map((d) => d.nav
-          ? `<a class="chip2" href="${storyHref(d.nav)}" target="_top">${escapeHtml(d.name)}</a>`
-          : `<span class="chip2">${escapeHtml(d.name)}</span>`).join("")}</span>`
-      : `<span class="none-note">none</span>`;
-    q(".deps").innerHTML =
-      `<div class="dep-row"><span class="fk">Uses</span>${chips(DATA.deps.uses)}</div>
-       <div class="dep-row"><span class="fk">Used by</span>${chips(DATA.deps.usedBy)}</div>`;
-  }
 
   // ---------------- main
   function update(rebuildProps = true): void {
@@ -700,23 +706,440 @@ function engine(root: HTMLElement): void {
     update();
   });
 
-  renderDeps();
   update();
 }
 
+// ---------------------------------------------------------------------------
+// Dependency butterfly — the Dependencies report's per-component view, focus
+// fixed on this component. Same grouping, edge drawing, colors and legend as
+// AnalysisDependencies.stories.tsx.tpl; pills navigate to the other
+// component's Overview page instead of re-centring the graph inline.
+// ---------------------------------------------------------------------------
+type EdgeKind = 'instance' | 'slot' | 'example';
+type NodeKind = 'component' | 'composition' | 'subcomponent' | 'foreign';
+type ExampleOrigin = 'slotDefault' | 'instanceExample';
+
+const BF: any = DATA.graph;
+
+const KINDS: EdgeKind[] = ['instance', 'slot', 'example'];
+const KIND_RANK: Record<EdgeKind, number> = { instance: 0, slot: 1, example: 2 };
+const KIND_COLOR: Record<EdgeKind, string> = { instance: '#3b5bdb', slot: '#b5348a', example: '#96690c' };
+const ID_FILL: Record<NodeKind, string> = {
+  component: 'rgba(162,89,255,0.13)',
+  subcomponent: 'rgba(162,89,255,0.05)',
+  composition: 'rgba(16,163,112,0.14)',
+  foreign: 'transparent',
+};
+const ID_LINE: Record<NodeKind, string> = {
+  component: 'rgba(150,80,240,0.45)',
+  subcomponent: 'rgba(150,80,240,0.28)',
+  composition: 'rgba(13,150,103,0.48)',
+  foreign: 'color-mix(in srgb, currentColor 28%, transparent)',
+};
+
+interface Pair {
+  from: string;
+  to: string;
+  kinds: Partial<Record<EdgeKind, { count: number; sites: string[]; origins: ExampleOrigin[] }>>;
+}
+const PAIRS = new Map<string, Pair>();
+for (const e of BF?.edges ?? []) {
+  const key = `${e.from} ${e.to}`;
+  const pair = PAIRS.get(key) || { from: e.from, to: e.to, kinds: {} };
+  pair.kinds[e.kind as EdgeKind] = {
+    count: e.count ?? 1,
+    sites: e.elements || e.slots || e.examples || [],
+    origins: e.origins || [],
+  };
+  PAIRS.set(key, pair);
+}
+const OUT: Pair[] = [...PAIRS.values()].filter((p) => BF && p.from === BF.focus);
+const IN: Pair[] = [...PAIRS.values()].filter((p) => BF && p.to === BF.focus);
+
+const kindOf = (name: string): NodeKind => (BF?.nodes[name]?.kind as NodeKind) || 'foreign';
+const isPartOf = (parent: string, other: string) => BF?.nodes[other]?.subcomponentOf === parent;
+const pairKinds = (pair: Pair) => KINDS.filter((k) => pair.kinds[k]);
+const dominantKind = (kinds: EdgeKind[]) => [...kinds].sort((a, b) => KIND_RANK[a] - KIND_RANK[b])[0];
+
+type GroupId = 'parts' | 'structural' | 'compositions' | 'slotDefaults' | 'readyMade' | 'examples';
+interface Row { pair: Pair; kinds: EdgeKind[]; other: string }
+
+function groupWing(side: 'left' | 'right'): Record<GroupId, Row[]> {
+  const out: Record<GroupId, Row[]> = {
+    parts: [], structural: [], compositions: [], slotDefaults: [], readyMade: [], examples: [],
+  };
+  const focusIsComposition = kindOf(BF.focus) === 'composition';
+  for (const pair of side === 'left' ? OUT : IN) {
+    const kinds = pairKinds(pair);
+    if (!kinds.length) continue;
+    const other = side === 'left' ? pair.to : pair.from;
+    const row: Row = { pair, kinds, other };
+    if (isPartOf(BF.focus, other)) out.parts.push(row);
+    else if (focusIsComposition || kindOf(other) === 'composition') out.compositions.push(row);
+    else if (dominantKind(kinds) === 'example') {
+      const origins = pair.kinds.example?.origins || [];
+      if (origins.includes('slotDefault')) out.slotDefaults.push(row);
+      else if (origins.includes('instanceExample')) out.readyMade.push(row);
+      else out.examples.push(row);
+    }
+    else out.structural.push(row);
+  }
+  for (const id of Object.keys(out) as GroupId[]) out[id].sort((a, b) => a.other.localeCompare(b.other));
+  return out;
+}
+
+const GROUP_ORDER: GroupId[] = ['parts', 'structural', 'compositions', 'slotDefaults', 'readyMade', 'examples'];
+const GROUP_TITLE: Record<'left' | 'right', Record<GroupId, string>> = {
+  left: {
+    parts: 'Subcomponents',
+    structural: 'Nested Instances',
+    compositions: 'Composes',
+    slotDefaults: 'In Figma slot defaults',
+    readyMade: 'In ready made examples',
+    examples: 'Composed in Examples',
+  },
+  right: {
+    parts: 'Subcomponents',
+    structural: 'Nested in',
+    compositions: 'In compositions',
+    slotDefaults: 'Slot default of',
+    readyMade: 'In ready made examples of',
+    examples: 'Composed in examples of',
+  },
+};
+
+// Story id from a nav title the way Storybook sanitizes titles, so a pill can
+// deep-link to another component's Overview page in this same Storybook.
+const overviewHref = (nav: string) => {
+  const id = (nav + '/Overview').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return `?path=/story/${id}--page`;
+};
+
+const DEPS_CSS = `
+.deps-report { font-size: 14px; line-height: 1.45;
+  --line: color-mix(in srgb, currentColor 14%, transparent);
+  --line-strong: color-mix(in srgb, currentColor 28%, transparent);
+  --wash: color-mix(in srgb, currentColor 6%, transparent); }
+.deps-report .canvas { position: relative; display: grid; grid-template-columns: minmax(0,1fr) minmax(210px,268px) minmax(0,1fr); gap: 48px; align-items: center; }
+.deps-report svg.edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.deps-report svg.edges .line { fill: none; stroke-linecap: round; transition: stroke-width 0.12s; }
+.deps-report svg.edges g.edge.dim .line { opacity: 0.18; }
+.deps-report svg.edges g.edge.hot .line { stroke-width: 3.5; }
+.deps-report .wing { display: flex; flex-direction: column; gap: 26px; position: relative; z-index: 1; }
+.deps-report .group { display: flex; flex-direction: column; gap: 8px; }
+.deps-report .group-head { display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 600; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+.deps-report .group-head .ct { opacity: 0.55; font-weight: 500; font-size: 12px; font-variant-numeric: tabular-nums; }
+.deps-report .pills { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+.deps-report .pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 7px; cursor: pointer; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 11.5px; color: inherit; text-decoration: none; transition: border-color 0.12s, transform 0.12s; }
+.deps-report .pill:hover { transform: translateX(3px); }
+.deps-report .pill .nm { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deps-report .pill.foreign .nm { font-style: italic; opacity: 0.8; }
+.deps-report .group.examples .pill, .deps-report .group.slotDefaults .pill, .deps-report .group.readyMade .pill { opacity: 0.82; }
+.deps-report .group.examples .pill:hover, .deps-report .group.slotDefaults .pill:hover, .deps-report .group.readyMade .pill:hover { opacity: 1; }
+.deps-report .pill .dots { display: inline-flex; gap: 3px; flex: none; }
+.deps-report .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
+.deps-report .pill .ct { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; opacity: 0.55; font-variant-numeric: tabular-nums; flex: none; }
+.deps-report .pill .hop { font-size: 10px; opacity: 0.5; font-variant-numeric: tabular-nums; flex: none; }
+.deps-report .center { position: relative; z-index: 2; }
+.deps-report .card { border: 1px solid var(--line-strong); border-top-width: 3px; border-radius: 12px; padding: 16px; background: var(--wash); }
+.deps-report .card .role { font-size: 10px; letter-spacing: 0.09em; text-transform: uppercase; font-weight: 700; opacity: 0.75; }
+.deps-report .card h2 { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 19px; font-weight: 600; margin: 4px 0 0; letter-spacing: -0.01em; word-break: break-word; }
+.deps-report .card .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 9px; }
+.deps-report .tag { font-size: 10.5px; font-weight: 500; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--line); opacity: 0.85; display: inline-flex; align-items: center; gap: 5px; }
+.deps-report .tag .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.deps-report .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 15px; border-top: 1px solid var(--line); padding-top: 13px; }
+.deps-report .metric .v { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.deps-report .metric .l { font-size: 11px; font-weight: 600; opacity: 0.7; line-height: 1.3; margin-top: 3px; }
+.deps-report .stats { margin: 0; display: flex; flex-direction: column; }
+.deps-report .stats:not(:empty) { margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--line); }
+.deps-report .stats > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 12px; }
+.deps-report .stats > div + div { border-top: 1px solid var(--line); }
+.deps-report .stats dt { opacity: 0.7; }
+.deps-report .stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.deps-report .legend { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 26px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 9px; font-size: 12px; opacity: 0.9; }
+.deps-report .legend .li { display: inline-flex; align-items: center; gap: 7px; }
+.deps-report .legend b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; font-weight: 600; }
+.deps-report .legend .note { margin-left: auto; font-size: 11.5px; opacity: 0.7; }
+.deps-report .swatch-fill { width: 14px; height: 14px; border-radius: 999px; border: 1px solid var(--line); flex: none; }
+@media (prefers-reduced-motion: reduce) { .deps-report * { transition: none !important; } .deps-report .pill:hover { transform: none; } }
+@media (max-width: 640px) { .deps-report .canvas { grid-template-columns: 1fr; gap: 24px; } .deps-report svg.edges { display: none; } }
+`;
+
+function Dot({ kind }: { kind: EdgeKind }) {
+  return <i className="dot" style={{ background: KIND_COLOR[kind] }} />;
+}
+function Swatch({ kind }: { kind: NodeKind }) {
+  return <i className="swatch-fill" style={{ background: ID_FILL[kind], borderColor: ID_LINE[kind], borderStyle: kind === 'foreign' ? 'dotted' : 'solid' }} />;
+}
+
+function DependencyButterfly() {
+  const [hot, setHot] = React.useState<string | null>(null);
+  const canvasRef = React.useRef<HTMLDivElement>(null);
+  const svgRef = React.useRef<SVGSVGElement>(null);
+
+  const draw = React.useCallback(() => {
+    const canvas = canvasRef.current, svg = svgRef.current;
+    if (!canvas || !svg) return;
+    const card = canvas.querySelector('.card');
+    if (!card) { svg.innerHTML = ''; return; }
+    const base = canvas.getBoundingClientRect();
+    svg.setAttribute('viewBox', `0 0 ${base.width} ${base.height}`);
+    const c = card.getBoundingClientRect();
+    const ports = {
+      left: { x: c.left - base.left, y: c.top - base.top + c.height / 2 },
+      right: { x: c.right - base.left, y: c.top - base.top + c.height / 2 },
+    };
+    const defs = KINDS.map((k) =>
+      `<marker id="ov-ah-${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="${KIND_COLOR[k]}"></path></marker>`
+    ).join('');
+    const out: string[] = [];
+    for (const side of ['left', 'right'] as const) {
+      const wing = canvas.querySelector(`.wing.${side}`);
+      if (!wing) continue;
+      for (const el of Array.from(wing.querySelectorAll<HTMLElement>('.pill'))) {
+        const r = el.getBoundingClientRect();
+        const anchor = { x: (side === 'left' ? r.right : r.left) - base.left, y: r.top - base.top + r.height / 2 };
+        const port = ports[side];
+        const [a, b] = side === 'left' ? [port, anchor] : [anchor, port];
+        const gap = Math.abs(b.x - a.x);
+        const dirX = b.x < a.x ? -1 : 1;
+        const dx = Math.min(gap * 0.5, Math.max(gap * 0.45, 12));
+        const endX = b.x - dirX * 5;
+        const d = `M ${a.x} ${a.y} C ${a.x + dirX * dx} ${a.y}, ${endX - dirX * dx} ${b.y}, ${endX} ${b.y}`;
+        const key = el.dataset.pair || '';
+        const pair = PAIRS.get(key);
+        if (!pair) continue;
+        const dom = dominantKind(pairKinds(pair));
+        out.push(
+          `<g class="edge" data-pair="${key.replace(/"/g, '&quot;')}">` +
+          `<path class="line" d="${d}" stroke="${KIND_COLOR[dom]}" stroke-width="1.75"` +
+          `${dom === 'example' ? ' stroke-dasharray="5 4"' : ''} marker-end="url(#ov-ah-${dom})"></path></g>`
+        );
+      }
+    }
+    svg.innerHTML = `<defs>${defs}</defs>${out.join('')}`;
+  }, []);
+
+  React.useLayoutEffect(() => { draw(); });
+  React.useEffect(() => {
+    const onResize = () => draw();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [draw]);
+  React.useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    for (const g of Array.from(svg.querySelectorAll('g.edge'))) {
+      g.classList.toggle('hot', g.getAttribute('data-pair') === hot);
+      g.classList.toggle('dim', !!hot && g.getAttribute('data-pair') !== hot);
+    }
+  });
+
+  if (!BF) return <p className="none-note">No dependency analysis for this workspace.</p>;
+
+  const left = groupWing('left');
+  const right = groupWing('right');
+  const directDeps = OUT.length;
+  const directDependents = IN.length;
+  const indirectDependents = Object.keys(BF.transitiveDependents || {}).length;
+  const indirectReach = Object.keys(BF.transitiveDependencies || {}).length;
+  const partCount = Object.values(left.parts.concat(right.parts).reduce((acc: any, r) => ((acc[r.other] = 1), acc), {})).length;
+  const focusNode = BF.nodes[BF.focus] || {};
+
+  const wing = (groups: Record<GroupId, Row[]>, side: 'left' | 'right') => (
+    <div className={`wing ${side}`}>
+      {GROUP_ORDER.map((id) => {
+        const rows = groups[id];
+        if (!rows.length) return null;
+        return (
+          <div className={`group ${id}`} key={id}>
+            <div className="group-head">{GROUP_TITLE[side][id]}<span className="ct">{rows.length}</span></div>
+            <div className="pills">
+              {rows.map((r) => {
+                const hops = side === 'left' ? BF.transitiveDependencies : BF.transitiveDependents;
+                const depth = (hops || {})[r.other];
+                const ident: NodeKind = id === 'parts' ? 'subcomponent' : kindOf(r.other);
+                const count = r.kinds.reduce((sum, k) => sum + (r.pair.kinds[k]!.count || 0), 0);
+                const key = `${r.pair.from} ${r.pair.to}`;
+                const nav = BF.navs[r.other];
+                const body = (
+                  <>
+                    <span className="nm">{r.other}</span>
+                    <span className="dots">{r.kinds.map((k) => <Dot kind={k} key={k} />)}</span>
+                    {count > 1 ? <span className="ct">×{count}</span> : null}
+                    {depth ? <span className="hop">+{depth}</span> : null}
+                  </>
+                );
+                const shared = {
+                  className: `pill ${ident}`,
+                  'data-pair': key,
+                  style: { background: ID_FILL[ident], borderColor: ID_LINE[ident], borderStyle: ident === 'foreign' ? 'dotted' : 'solid' } as React.CSSProperties,
+                  title: r.kinds.map((k) => {
+                    const d = r.pair.kinds[k]!;
+                    const where = k === 'instance' ? 'placed at' : k === 'slot' ? 'allowed in slot' : 'shown in example';
+                    return `${k} · ${where} ${d.sites.join(', ') || '—'}`;
+                  }).join('\n'),
+                  onMouseEnter: () => setHot(key),
+                  onMouseLeave: () => setHot(null),
+                };
+                // A pill with its own Overview page navigates there; one
+                // without (composition, foreign, un-specced) is inert.
+                return nav
+                  ? <a key={r.other} href={overviewHref(nav)} target="_top" {...shared}>{body}</a>
+                  : <span key={r.other} {...shared}>{body}</span>;
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <div className="deps-report">
+      <style>{DEPS_CSS}</style>
+      <div className="canvas" ref={canvasRef}>
+        <svg className="edges" ref={svgRef} aria-hidden="true" />
+        {wing(left, 'left')}
+        <div className="center">
+          <div className="card" style={{ borderTopColor: ID_LINE[kindOf(BF.focus)] }}>
+            <div className="role">{kindOf(BF.focus) === 'foreign' ? 'not specced in this library' : kindOf(BF.focus)}</div>
+            <h2>{BF.focus}</h2>
+            <div className="tags">
+              {BF.role ? <span className="tag">{BF.role}</span> : null}
+              {focusNode.subcomponentOf ? <span className="tag">part of <span className="mono">{focusNode.subcomponentOf}</span></span> : null}
+              {partCount ? <span className="tag">{partCount} subcomponent{partCount > 1 ? 's' : ''}</span> : null}
+            </div>
+            <div className="metrics">
+              <div className="metric"><div className="v">{directDeps}</div><div className="l">Dependencies</div></div>
+              <div className="metric"><div className="v">{directDependents + indirectDependents}</div><div className="l">Dependents</div></div>
+              <div className="metric"><div className="v">{directDependents}</div><div className="l">Direct dependents</div></div>
+            </div>
+            <dl className="stats">
+              {indirectReach ? <div><dt>Indirect reach</dt><dd>{indirectReach}</dd></div> : null}
+              {indirectDependents ? <div><dt>Indirect dependents</dt><dd>{indirectDependents}</dd></div> : null}
+            </dl>
+          </div>
+        </div>
+        {wing(right, 'right')}
+      </div>
+
+      <div className="legend">
+        {KINDS.map((k) => (
+          <span className="li" key={k}>
+            <svg width="28" height="9" aria-hidden="true">
+              <path d="M1 4.5 H27" stroke={KIND_COLOR[k]} strokeWidth="2.5" fill="none" strokeDasharray={k === 'example' ? '5 4' : undefined} />
+            </svg>
+            <i className="dot" style={{ background: KIND_COLOR[k] }} />
+            <b>{k}</b>
+          </span>
+        ))}
+        <span className="li" style={{ borderLeft: '1px solid var(--line)', paddingLeft: 18 }}>
+          {(['component', 'subcomponent', 'composition', 'foreign'] as NodeKind[]).map((k) => (
+            <React.Fragment key={k}><Swatch kind={k} /><b>{k === 'foreign' ? 'not specced' : k}</b></React.Fragment>
+          ))}
+        </span>
+        <span className="note">Every arrow points at the component being depended upon.</span>
+      </div>
+    </div>
+  );
+}
+
+// Hard-coded for the POC — the clean-room button's supplemental.yaml, exactly
+// as the exploration artifact formatted it. The scripted version reads the
+// component's own supplemental document.
+function SupplementalPanel() {
+  const fld = (k: string, v: React.ReactNode) => (
+    <div className="fld"><span className="fk">{k}</span><span className="fv">{v}</span></div>
+  );
+  const chips = (names: string[]) => (
+    <span className="fchips">{names.map((n) => <span className="fchip" key={n}>{n}</span>)}</span>
+  );
+  const card = (intent: string, fields: React.ReactNode) => (
+    <div className="card"><p className="intent">{intent}</p><div className="fields">{fields}</div></div>
+  );
+  return (
+    <div className="section">
+      <p className="meta-line">Behavior the spec cannot carry yet, each pinned to the schema gap that excludes it · status <b>proposed</b> · updated 2026-11-10</p>
+      <h2 className="cat-head">Motion</h2>
+      <div className="cards">
+        {card('The hover background fades from fully transparent to fully opaque over 160ms on hover or press, and fades back out over the same duration when both end.', <>
+          {fld('Schema gap', <><span className="mono">styles.schema.json#/definitions/Styles</span> — the property set carries no transition, duration, easing or delay key, so no variant delta can state how a style change is traversed, only its endpoints.</>)}
+          {fld('Platforms', chips(['react']))}
+          {fld('Checked by', 'assisted')}
+          {fld('Checks', chips(['react/src/components/Button/motion.css', 'react/src/components/Button/styles.css']))}
+        </>)}
+        {card('The root scales to 96% of its rendered size about its own center while pressed, and returns to 100% over 100ms on release.', <>
+          {fld('Schema gap', <><span className="mono">styles.schema.json#/definitions/Styles</span> — no scale, transform or transform-origin property exists; width/height would resize the layout box rather than scale the painted result, and would reflow surrounding content.</>)}
+          {fld('Platforms', chips(['react']))}
+          {fld('Checked by', 'assisted')}
+          {fld('Checks', chips(['react/src/components/Button/motion.css', 'react/src/components/Button/styles.css']))}
+        </>)}
+        {card('Under prefers-reduced-motion: reduce, no transition exceeds 1ms and the press scale does not apply.', <>
+          {fld('Schema gap', <><span className="mono">styles.schema.json#/definitions/Styles</span> — no motion properties exist to condition, and the schema has no user-preference condition concept.</>)}
+          {fld('Platforms', chips(['react']))}
+          {fld('Checked by', 'manual')}
+          {fld('Checks', chips(['react/src/components/Button/motion.css']))}
+        </>)}
+        {card('Both durations and easings resolve from library motion tokens rather than literals.', <>
+          {fld('Schema gap', <><span className="mono">analysis/foundations.yaml</span> — the library publishes color, dimension, string and typography tokens only; no duration or easing token exists to reference.</>)}
+          {fld('Checked by', 'manual')}
+        </>)}
+      </div>
+      <h2 className="cat-head" style={{ borderTop: '1px solid var(--grid)' }}>Slot composition</h2>
+      <div className="cards">
+        {card('A button renders at least one text child; a fill of only glyph children is rejected.', <>
+          {fld('Schema gap', <><span className="mono">component.schema.json#/definitions/SlotProp</span> — minChildren counts children and anyOf lists permitted kinds, but no field requires that a child of a given kind be present.</>)}
+          {fld('Checked by', 'manual')}
+        </>)}
+        {card('A button renders at most one glyph before the text child and at most one after it.', <>
+          {fld('Schema gap', <><span className="mono">component.schema.json#/definitions/SlotProp</span> — maxChildren bounds the total count and cannot bound a count per kind or per position.</>)}
+          {fld('Checked by', 'manual')}
+        </>)}
+      </div>
+    </div>
+  );
+}
+
+const TAB_NAMES = ['Overview', 'Supplemental', 'Guidelines', 'React', 'Web components', 'Specs'] as const;
+
 function OverviewPage() {
   const ref = React.useRef<HTMLDivElement>(null);
+  const [tab, setTab] = React.useState<string>('Overview');
   React.useEffect(() => {
     if (!ref.current || ref.current.dataset.mounted) return;
     ref.current.dataset.mounted = "1";
     ref.current.innerHTML = MARKUP;
     engine(ref.current);
   }, []);
+  // Only Overview and Supplemental hold content in this POC; the rest are
+  // inert placeholders matching the intended page shape.
+  const wired = new Set(['Overview', 'Supplemental']);
   return (
     <>
       <style>{CSS}</style>
       <h1>{ {{PAGE_HEADING}} }</h1>
-      <div className="sxov" ref={ref} />
+      <div className="sxov">
+        <div className="pivot-tabs" role="tablist">
+          {TAB_NAMES.map((name) => (
+            <button key={name} className="ptab" role="tab" aria-selected={tab === name}
+              disabled={!wired.has(name)} title={wired.has(name) ? undefined : 'Not wired in this POC'}
+              onClick={() => setTab(name)}>{name}</button>
+          ))}
+        </div>
+      </div>
+      {/* The engine's panel stays mounted across tab switches — its prop and
+          selection state lives in the DOM it built. */}
+      <div hidden={tab !== 'Overview'}>
+        <div className="sxov" ref={ref} />
+        <div className="sxov">
+          <div className="section">
+            <h2 className="dep-head">Dependency graph</h2>
+            <div className="dep-body"><DependencyButterfly /></div>
+          </div>
+        </div>
+      </div>
+      {tab === 'Supplemental' ? <div className="sxov"><SupplementalPanel /></div> : null}
     </>
   );
 }

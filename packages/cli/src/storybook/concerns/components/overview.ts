@@ -105,17 +105,34 @@ export function foundationsTokenValues(ws: Workspace): Map<string, unknown> {
   return values;
 }
 
-/** Component key → its direct dependency edges, from the dependencies analysis. */
-export function dependencyEdges(ws: Workspace): Map<string, { uses: string[]; usedBy: string[] }> {
-  const edges = new Map<string, { uses: string[]; usedBy: string[] }>();
+/** One component's ties, mirroring dependencies.byComponent.yaml's shape. */
+export interface DependencyEntry {
+  uses: string[];
+  usesIndirect: Record<string, number>;
+  usesContract: string[];
+  usedBy: string[];
+  usedByIndirect: Record<string, number>;
+  usedByContract: string[];
+}
+
+/** Component key → its dependency ties, from the dependencies analysis. */
+export function dependencyEdges(ws: Workspace): Map<string, DependencyEntry> {
+  const edges = new Map<string, DependencyEntry>();
   const file = path.join(resolveSpecsLayout(ws.specsDir).analysisDir(), 'dependencies.byComponent.yaml');
   if (!fs.existsSync(file)) return edges;
+  const list = (v: unknown): string[] => (Array.isArray(v) ? (v as string[]) : []);
+  const map = (v: unknown): Record<string, number> =>
+    v && typeof v === 'object' ? (v as Record<string, number>) : {};
   try {
     const doc = yaml.parse(fs.readFileSync(file, 'utf-8')) as Record<string, Dict>;
     for (const [key, entry] of Object.entries(doc ?? {})) {
       edges.set(key, {
-        uses: Array.isArray(entry.directDependencies) ? (entry.directDependencies as string[]) : [],
-        usedBy: Array.isArray(entry.directDependents) ? (entry.directDependents as string[]) : [],
+        uses: list(entry.directDependencies),
+        usesIndirect: map(entry.transitiveDependencies),
+        usesContract: list(entry.contractDependencies),
+        usedBy: list(entry.directDependents),
+        usedByIndirect: map(entry.transitiveDependents),
+        usedByContract: list(entry.contractDependents),
       });
     }
   } catch {
@@ -124,11 +141,70 @@ export function dependencyEdges(ws: Workspace): Map<string, { uses: string[]; us
   return edges;
 }
 
+/** The dependency graph document, as the Dependencies report reads it. */
+export interface GraphDoc {
+  summary?: { roots?: string[]; leaves?: string[]; isolated?: string[] };
+  nodes?: Record<string, Dict>;
+  edges?: Array<Dict & { from: string; to: string }>;
+}
+
+export function dependencyGraph(ws: Workspace): GraphDoc | null {
+  const file = path.join(resolveSpecsLayout(ws.specsDir).analysisDir(), 'dependencies.graph.yaml');
+  if (!fs.existsSync(file)) return null;
+  try {
+    return yaml.parse(fs.readFileSync(file, 'utf-8')) as GraphDoc;
+  } catch {
+    return null;
+  }
+}
+
 export interface OverviewContext {
   tokenValues: Map<string, unknown>;
-  edges: Map<string, { uses: string[]; usedBy: string[] }>;
+  edges: Map<string, DependencyEntry>;
+  graph: GraphDoc | null;
   /** Component key → the nav folder its Overview page sits in, for cross-links. */
   navFolders: Map<string, string>;
+}
+
+/**
+ * The focus-scoped slice of the dependency graph one Overview page bakes: the
+ * focused node, every edge touching it, its neighbours' identities, and where
+ * each neighbour's own Overview page sits — exactly what the Dependencies
+ * report's butterfly shows for this component, minus the rest of the library.
+ */
+function butterflySlice(key: string, ctx: OverviewContext): Dict | null {
+  const g = ctx.graph;
+  if (!g?.nodes?.[key]) return null;
+  const edges = (g.edges ?? []).filter((e) => e.from === key || e.to === key);
+  const names = new Set<string>([key]);
+  for (const e of edges) {
+    names.add(e.from);
+    names.add(e.to);
+  }
+  // Parts grouping reads subcomponentOf off the neighbour — include any node
+  // that names the focus as its parent even when no direct edge ties them.
+  for (const [name, node] of Object.entries(g.nodes)) {
+    if ((node as Dict).subcomponentOf === key) names.add(name);
+  }
+  const nodes: Dict = {};
+  const navs: Dict = {};
+  for (const name of names) {
+    const n = (g.nodes[name] ?? {}) as Dict;
+    nodes[name] = { kind: n.kind ?? 'foreign', subcomponentOf: n.subcomponentOf, external: n.external ?? false };
+    navs[name] = ctx.navFolders.get(name) ?? null;
+  }
+  const s = g.summary ?? {};
+  const role = s.isolated?.includes(key) ? 'Isolated' : s.roots?.includes(key) ? 'Root' : s.leaves?.includes(key) ? 'Leaf' : null;
+  const dep = ctx.edges.get(key);
+  return {
+    focus: key,
+    role,
+    nodes,
+    edges,
+    navs,
+    transitiveDependencies: dep?.usesIndirect ?? {},
+    transitiveDependents: dep?.usedByIndirect ?? {},
+  };
 }
 
 /** The baked JSON document one component's Overview page consumes, or null when the spec lacks variants. */
@@ -172,9 +248,6 @@ export function buildOverviewData(
   const tokens: Dict = {};
   for (const t of used) if (ctx.tokenValues.has(t)) tokens[t] = ctx.tokenValues.get(t);
 
-  const dep = ctx.edges.get(key) ?? { uses: [], usedBy: [] };
-  const chip = (n: string): Dict => ({ name: n, nav: ctx.navFolders.get(n) ?? null });
-
   return {
     name: key,
     title: typeof api.title === 'string' ? api.title : key,
@@ -185,6 +258,6 @@ export function buildOverviewData(
     elementsDefault,
     variants,
     tokens,
-    deps: { uses: dep.uses.map(chip), usedBy: dep.usedBy.map(chip) },
+    graph: butterflySlice(key, ctx),
   };
 }

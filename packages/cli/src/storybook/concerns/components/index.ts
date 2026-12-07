@@ -18,7 +18,7 @@ import { kebabizePath } from '../../../transforms/css/values/tokens.js';
 import { readTemplate, renderTemplate } from '../../templates.js';
 import { reportNameFor } from '../../../testing/visual/types.js';
 import { PLATFORM_LEAVES, specDisplayName, specNavFolder } from './navTitle.js';
-import { buildOverviewData, dependencyEdges, foundationsTokenValues } from './overview.js';
+import { buildOverviewData, dependencyEdges, dependencyGraph, foundationsTokenValues } from './overview.js';
 
 /**
  * A spec document published as its own view. `examples` is deliberately not one.
@@ -321,6 +321,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
   const overviewCtx = {
     tokenValues: foundationsTokenValues(ws),
     edges: dependencyEdges(ws),
+    graph: dependencyGraph(ws),
     navFolders: new Map(specs.filter((s) => s.kind === 'component').map((s) => [s.key, s.navFolder])),
   };
 
