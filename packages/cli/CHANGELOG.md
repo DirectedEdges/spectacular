@@ -34,105 +34,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Specs from Figma
 
-#### Added
-
-- **`glyphs.colorProperty` declares whether a library's icons carry their colour on a fill or a stroke**, scaffolded as a commented line beside the glyph forms; generation reads a glyph's colour from the property it names, and an invalid value warns and falls back to fills. Declaring it changes the block the icon cache keys on, so the next run refetches that source's icons once. Via `@directededges/specs-schema` 0.42.0 and `@directededges/specs-from-figma` 0.42.0.
-- **`icons.setup` works out which paint property the icons carry their colour on** and writes `colorProperty` with the membership form — from the same leaf vectors it already samples for structure.
-
-#### Changed
-
-- **A layered fill or stroke survives as a stack of colors or gradients** — via `@directededges/specs-schema` 0.42.0, a paint property holding two or more values records them bottom-first, so a scrim over a gradient round-trips instead of collapsing to one value.
-- **A text layer keeps its typography token while differing in one member** — via `@directededges/specs-schema` 0.42.0, a spec records only the members that diverge from the referenced style, so a locally struck-through line no longer discards its token.
-- **`specs generate` refuses to overwrite authored specs** — an existing spec with no `metadata.source` is authored work, and the run now aborts before writing anything, naming the components. Replacing authored specs requires an explicit `--overwrite`; the `specs run` pipeline can never pass it, so a watch chain is structurally incapable of destroying authored work. The posture skill's start command now carries `--skip scan generate`.
+- **Added**: `glyphs.colorProperty` declares whether a library's icons carry colour on a fill or a stroke, and generation reads glyph colour from the property it names. Declaring it re-keys the icon cache, so the next run refetches that source's icons once.
+- **Added**: `icons.setup` detects which paint property a library's icons carry their colour on and writes `colorProperty` with the membership form.
+- **Changed**: A layered fill or stroke is recorded as a bottom-first stack of colors or gradients instead of collapsing to one value.
+- **Changed**: A text layer that diverges from its typography style in one member keeps the token and records only the diverging members.
+- **Changed**: `specs generate` refuses to overwrite authored specs — any spec without `metadata.source`. Replacing them requires an explicit `--overwrite`, which the `specs run` pipeline can never pass.
 
 ### Figma from Specs
 
-#### Added
-
-- **A render writes its warnings to `.posture/render-warnings.log`** in the workspace it ran from, named in the command's outcome — the reasons behind a successful-but-incomplete render are now readable from the tree that rendered, where the bridge server's own log never was.
-
-#### Changed
-
-- **A render colours glyphs through the same `glyphs.colorProperty` declaration** — via `@directededges/figma-from-specs` 0.9.0, spec→Figma rendering writes a glyph's colour to the paint property the convention names, and an element sized from its parent's edges keeps its dimension token.
+- **Added**: A render writes its warnings to `.posture/render-warnings.log` in the workspace it ran from, named in the command's outcome.
+- **Changed**: A render colours glyphs on the paint property `glyphs.colorProperty` names, and an element sized from its parent's edges keeps its dimension token.
 
 ### React and Web Components
 
-#### Changed
-
-- **Storybook controls for open string props are text fields** — via `@directededges/react-from-specs` and `@directededges/webcomponents-from-specs` 0.9.0, only a prop declaring `enum` gets a select; sample values no longer present as the whole of what a prop accepts, and a slot's plain text fill emits as the bare string a consumer would write.
+- **Changed**: Storybook controls for open string props are text fields; only a prop declaring `enum` gets a select. A slot's plain text fill emits as the bare string a consumer would write.
 
 ### Analysis
 
-#### Added
-
-- **`specs analyze styling` records each token reference's declared type** — color, dimension, typography, shadow, colorStack, and the rest — on every row of the by-token and by-component analyses.
-- **`specs analyze props` counts a closed string as `enum` in the type census and writes each component's declared types into props.yaml** (`propTypes`).
-
-#### Changed
-
-- **`specs analyze` refuses to run on a tree whose fetched data is absent** — a source declaring `variables` or `styles` with no `<alias>.<kind>.json` on disk now fails before any report is written, naming each missing file and directing the reader to `specs fetch`. A source that declares neither kind stays silent, because a foundations file carrying no variables is a correct configuration. The raw payloads are gitignored while `data/cache/` stays committed, so a fresh clone or a new worktree has the cache index and none of the token universe behind it — analysed anyway, that tree reported `collections: []`, which cannot be told apart from a library that declares no themes.
+- **Added**: `specs analyze styling` records each token reference's declared type — color, dimension, typography, shadow, colorStack, and the rest — on every analysis row.
+- **Added**: `specs analyze props` counts a closed string as `enum` in the type census and writes each component's declared types into `props.yaml` (`propTypes`).
+- **Changed**: `specs analyze` fails before writing any report when a source declares `variables` or `styles` but its fetched `<alias>.<kind>.json` is absent, naming each missing file and directing the reader to `specs fetch`.
 
 ### Storybook
 
-#### Added
-
-- **The published Styling page is a report** — three sortable pivots (By token, By property, By component) with search, one-at-a-time filter pills per token type, and expandable rows showing where each token lands, all baked in at `specs storybook publish` time. Dimension tokens split into space, size, and shape facets by the property they're applied as.
-- **The published Props page is a report, not a raw YAML dump** — a type census that doubles as a one-at-a-time filter bar, a By name / By component pivot with expandable rows detailing type and enum disagreements, and a slots table, baked in at publish time like the Styling page.
+- **Added**: The published Styling page is a report — sortable By token / By property / By component pivots with search, filter pills per token type, and expandable rows showing where each token lands. Dimension tokens split into space, size, and shape facets.
+- **Added**: The published Props page is a report — a type census that doubles as a filter bar, By name / By component pivots with expandable rows for type and enum disagreements, and a slots table.
 
 ### Authoring
 
-#### Added
-
-- **`specs author start` writes templates that carry no live data** — each file starts as its metadata plus a commented guide, so validate reports only the required nodes still unwritten, and placeholder props no longer reach the analysis reports as a real prop surface.
+- **Added**: `specs author start` writes templates with no live data — metadata plus a commented guide — so validate reports only the required nodes still unwritten.
 
 ### Skills and Rules
 
-#### Added
-
-- **The authoring rules speak RFC 2119** — `must`, `must-not`, `should`, `should-not`, `may`, the same five levels a component's `guidelines.yaml` declares, replacing the colloquial `never`/`avoid`/`could`/`warn`. Obligations that had been written as notes are now obligations, and three new fields carry what statements used to absorb: `instead` (the replacement for a prohibited thing), `example` (a concrete instance, now identifiable as an illustration rather than evidence), and `reads` (the artifacts to consult).
-- **`rules/props.yaml · stateProps` pairs a `state` enum with `disabled`** — active states are declared illegal while disabled through `invalidPropCombinations`.
-- **`rules/props.yaml · codeOnly` is a three-way table** — a control Figma can express is an ordinary prop, one only code can express is a code-only prop, and only what no prop surface can carry goes supplemental.
-- **`rules/props.yaml · enum` keeps a named step's name in a letter scale** (`[XS, S, M, L, Lead]`), rather than promoting it into the next free letter.
-- **`rules/props.yaml` points state-settability at the `states` convention** — whether a state prop is consumer API or a browser-realized affordance is the convention's ruling, not a per-component debate.
-- **`rules/anatomy.yaml` rules out hand-authored `promotedPrimitive` blocks** — the extension is a generator capture record; authored elements declare `instanceOf` and render as instances. The slots reference carries the same caution.
-- **`rules/anatomy.yaml · primitiveOrInstance`** separates four judgments that read as one rule with exceptions: a component's own internals stay primitive, composed content promotes to a mapped component, a pending target means author the primitive and report the gap, and a slot's `contentStyles` keeps its fill primitive. The decision is a table; `rules/slots.yaml · contentStyles` carries the mechanism behind the last case, and the duplicate statements in `layoutStyling.yaml` and `references/layout.md` are gone.
-- **The token cascade is an ordered table** — `rules/styles.yaml · tokens` names which artifact answers which question: the per-type foundations report resolves a name, the index says whether a type exists, `styling.byToken.yaml` carries precedent and which namespace a library exposes, and the raw caches are a last resort for existence alone. The reports exist so nobody slices a cache.
-- **`rules/styles.yaml · tokens` describes token authority as it cascades** — a zero in the foundations index means the report did not see those tokens, never that the library lacks them, and `<data>/cache/*.yaml` settles existence.
-- **`cornerRadius` has its own rule, apart from `padding`/`strokeWeight`** — the corner vocabulary (`topStart`…) and the side vocabulary (`top`, `end`…) are different key sets, and one rule covering both read as though they shared one.
-- **`rules/variants.yaml · variantBudget`** — the Figma variant cross product is multiplied out and stated before deltas are written, and a product over 100 stops for approval; `component.author` step 4 carries the step.
-- **`rules/examples.yaml` states that an instance example carries its own box styles** — a resized example records `layoutSizingHorizontal: FIXED` with a raw-px width (ADR-124); a round had reported this as a schema gap and dropped the requirement.
-- **The slots reference states the slot-only component shape** — the root is the slot; a container root is earned by a sibling element, and generated exemplars showing a leftover wrapper are capture evidence, not the authored contract.
-- **`component.author` directs the bindings read at element scope** — a key bound on a platform but scoped to element types that exclude the carrying element (strokes on a glyph) is skipped silently there, and the bindings are the only place that is knowable before a render.
-- **`component.author` starts pattern-reading at the analysis reports** — an individual sibling opens only when a specific question warrants it, authored siblings preferred (`metadata.source` is the captured-spec tell).
-- **`component.author` stops on named concepts that resolve to nothing** — a request naming a token, color concept, prop vocabulary, or glyph the lookup cannot find becomes a question in the report, never an invented literal.
-- **`component.author` carries the revision round** — what a reply to its report re-enters, what forces a story to re-point at a hand-authored platform file, and when another render is needed.
-- **The primer requires a declaration to be cited entire** — a binding's `notes`, a rule's `note`, a schema description; a truncated quote once excused a real emitter defect as declared behavior.
+- **Added**: The authoring rules speak RFC 2119 — `must`, `must-not`, `should`, `should-not`, `may` — with three new fields: `instead` (the replacement), `example` (an illustration), and `reads` (the artifacts to consult).
+- **Added**: `rules/props.yaml · stateProps` declares active states illegal while `disabled`, through `invalidPropCombinations`.
+- **Added**: `rules/props.yaml · codeOnly` is a three-way table — a control Figma can express is an ordinary prop, one only code can express is code-only, and only what no prop surface carries goes supplemental.
+- **Added**: `rules/props.yaml · enum` keeps a named step's name in a letter scale (`[XS, S, M, L, Lead]`).
+- **Added**: `rules/props.yaml` defers state-settability to the `states` convention.
+- **Added**: `rules/anatomy.yaml` rules out hand-authored `promotedPrimitive` blocks; authored elements declare `instanceOf` and render as instances.
+- **Added**: `rules/anatomy.yaml · primitiveOrInstance` is a four-row decision table — own internals stay primitive, composed content promotes to a mapped component, a pending target means author the primitive and report the gap, and a slot's `contentStyles` keeps its fill primitive.
+- **Added**: `rules/styles.yaml · tokens` orders the token cascade — which artifact answers which question, from the per-type foundations reports down to the raw caches.
+- **Added**: `rules/styles.yaml · tokens` states that a zero in the foundations index means unseen, not absent; `<data>/cache/*.yaml` settles existence.
+- **Added**: `cornerRadius` has its own rule, apart from `padding`/`strokeWeight` — the corner and side vocabularies are different key sets.
+- **Added**: `rules/variants.yaml · variantBudget` multiplies out the Figma variant cross product before deltas are written; a product over 100 stops for approval.
+- **Added**: `rules/examples.yaml` states that a resized instance example carries its own box styles — `layoutSizingHorizontal: FIXED` with a raw-px width (ADR-124).
+- **Added**: The slots reference states the slot-only component shape — the root is the slot, and a container root is earned by a sibling element.
+- **Added**: `component.author` directs the bindings read at element scope — a key scoped to element types that exclude the carrying element is skipped silently there.
+- **Added**: `component.author` starts pattern-reading at the analysis reports, opening an individual sibling only when a specific question warrants it.
+- **Added**: `component.author` turns a named concept that resolves to nothing into a question in the report, never an invented literal.
+- **Added**: `component.author` carries the revision round — what a reply re-enters, what re-points a story at a hand-authored platform file, and when another render is needed.
+- **Added**: The primer requires a declaration to be cited entire — a binding's `notes`, a rule's `note`, a schema description.
 
 ### Roles
 
-#### Changed
-
-- **Roles are now proposed from your specs with no Figma connection**, classifying each component's own control before its parts, so a text field is proposed as a text box; the plugin is needed only for the sweep that writes the approved annotations back.
+- **Changed**: Roles are proposed from your specs with no Figma connection, classifying each component's own control before its parts; the plugin is needed only to write the approved annotations back.
 
 ### Testing
 
-#### Added
-
-- **Workspace setup now offers visual testing as a fifth pass, and an installed skill drives it** through the staged run — scaffold, Figma baselines, screenshots, scoring, and the report page — with the costly baseline capture scoped before it spends your Figma quota.
-
-#### Changed
-
-- **A visual-testing report page that cannot read its data now says so** — at the scaffold, at the diff that publishes it, and at the host's own boot. Static paths are resolved once, at boot, so the fix is a Storybook restart.
+- **Added**: Workspace setup offers visual testing as a fifth pass, driven by an installed skill — scaffold, Figma baselines, screenshots, scoring, and the report page — with baseline capture scoped before it spends Figma quota.
+- **Changed**: A visual-testing report page that cannot read its data says so — at the scaffold, at the publishing diff, and at the host's boot. The fix is a Storybook restart.
 
 ### Validation
 
-#### Added
-
-- **A promotion entry whose target has no spec folder still has its rows checked** — the honoured-source and token-path checks run, and the missing-target warning says the rows could not be checked against a declared prop surface. One line used to stand in for every defect beneath such an entry.
-
-#### Removed
-
-- **`specs validate` no longer reports platform style support** — the unsupported-key advisory block and its `platformGaps` JSON field are gone. Validation is the spec's own contract; what a platform does with a key lives in the schema package's bindings, which the authoring skill directs authors to read.
+- **Added**: A promotion entry whose target has no spec folder still has its rows checked; the warning says the rows could not be checked against a declared prop surface.
+- **Removed**: `specs validate` no longer reports platform style support — the advisory block and its `platformGaps` JSON field are gone. What a platform does with a key lives in the schema package's bindings.
 
 
 ## [0.40.0] - 2026-11-23
