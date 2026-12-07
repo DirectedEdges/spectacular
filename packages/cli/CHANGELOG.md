@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Every component's Storybook folder opens with an interactive Overview page** — the rendered component driven by its props, the anatomy tree for the current variant, per-element styling with layered overrides, and its dependency diagram linking to neighbouring components.
 - **Storybook's Dependencies page opens as a four-column catalogue of every component**, filterable by All, Roots, Leaves, Isolated, or External, with each row opening an egocentric diagram centred on that component.
 - **`specs analyze dependencies` now reports what each node is** — component, composition, subcomponent, or external to the library — with the declaring parent for subcomponents and an origin (slot fill or documented usage) on example edges.
 
