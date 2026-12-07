@@ -67,22 +67,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Skills and Rules
 
 - **Added**: The authoring rules speak RFC 2119 — `must`, `must-not`, `should`, `should-not`, `may` — with three new fields: `instead` (the replacement), `example` (an illustration), and `reads` (the artifacts to consult).
-- **Added**: `rules/props.yaml · stateProps` declares active states illegal while `disabled`, through `invalidPropCombinations`.
-- **Added**: `rules/props.yaml · codeOnly` is a three-way table — a control Figma can express is an ordinary prop, one only code can express is code-only, and only what no prop surface carries goes supplemental.
-- **Added**: `rules/props.yaml · enum` keeps a named step's name in a letter scale (`[XS, S, M, L, Lead]`).
-- **Added**: `rules/props.yaml` defers state-settability to the `states` convention.
-- **Added**: `rules/anatomy.yaml` rules out hand-authored `promotedPrimitive` blocks; authored elements declare `instanceOf` and render as instances.
-- **Added**: `rules/anatomy.yaml · primitiveOrInstance` is a four-row decision table — own internals stay primitive, composed content promotes to a mapped component, a pending target means author the primitive and report the gap, and a slot's `contentStyles` keeps its fill primitive.
-- **Added**: `rules/styles.yaml · tokens` orders the token cascade — which artifact answers which question, from the per-type foundations reports down to the raw caches.
-- **Added**: `rules/styles.yaml · tokens` states that a zero in the foundations index means unseen, not absent; `<data>/cache/*.yaml` settles existence.
-- **Added**: `cornerRadius` has its own rule, apart from `padding`/`strokeWeight` — the corner and side vocabularies are different key sets.
-- **Added**: `rules/variants.yaml · variantBudget` multiplies out the Figma variant cross product before deltas are written; a product over 100 stops for approval.
-- **Added**: `rules/examples.yaml` states that a resized instance example carries its own box styles — `layoutSizingHorizontal: FIXED` with a raw-px width (ADR-124).
-- **Added**: The slots reference states the slot-only component shape — the root is the slot, and a container root is earned by a sibling element.
-- **Added**: `component.author` directs the bindings read at element scope — a key scoped to element types that exclude the carrying element is skipped silently there.
-- **Added**: `component.author` starts pattern-reading at the analysis reports, opening an individual sibling only when a specific question warrants it.
-- **Added**: `component.author` turns a named concept that resolves to nothing into a question in the report, never an invented literal.
-- **Added**: `component.author` carries the revision round — what a reply re-enters, what re-points a story at a hand-authored platform file, and when another render is needed.
+- **Added**: `rules/props.yaml` gains four rulings:
+  - `stateProps` declares active states illegal while `disabled`, through `invalidPropCombinations`.
+  - `codeOnly` is a three-way table — a control Figma can express is an ordinary prop, one only code can express is code-only, and only what no prop surface carries goes supplemental.
+  - `enum` keeps a named step's name in a letter scale (`[XS, S, M, L, Lead]`).
+  - State-settability defers to the `states` convention.
+- **Added**: `rules/anatomy.yaml` and the slots reference settle the primitive-or-instance boundary:
+  - Hand-authored `promotedPrimitive` blocks are ruled out; authored elements declare `instanceOf` and render as instances.
+  - `primitiveOrInstance` is a four-row decision table — own internals stay primitive, composed content promotes to a mapped component, a pending target means author the primitive and report the gap, and a slot's `contentStyles` keeps its fill primitive.
+  - The slots reference states the slot-only component shape — the root is the slot, and a container root is earned by a sibling element.
+- **Added**: `rules/styles.yaml`, `rules/variants.yaml`, and `rules/examples.yaml` gain rulings:
+  - `tokens` orders the token cascade — which artifact answers which question, from the per-type foundations reports down to the raw caches — and states that a zero in the foundations index means unseen, not absent.
+  - `cornerRadius` has its own rule, apart from `padding`/`strokeWeight` — the corner and side vocabularies are different key sets.
+  - `variantBudget` multiplies out the Figma variant cross product before deltas are written; a product over 100 stops for approval.
+  - A resized instance example carries its own box styles — `layoutSizingHorizontal: FIXED` with a raw-px width (ADR-124).
+- **Added**: `component.author` gains judgment steps:
+  - The bindings read runs at element scope — a key scoped to element types that exclude the carrying element is skipped silently there.
+  - Pattern-reading starts at the analysis reports, opening an individual sibling only when a specific question warrants it.
+  - A named concept that resolves to nothing becomes a question in the report, never an invented literal.
+  - The revision round is defined — what a reply re-enters, what re-points a story at a hand-authored platform file, and when another render is needed.
 - **Added**: The primer requires a declaration to be cited entire — a binding's `notes`, a rule's `note`, a schema description.
 
 ### Roles
