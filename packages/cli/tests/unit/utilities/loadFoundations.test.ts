@@ -137,12 +137,16 @@ describe('loadFoundations', () => {
       expect(result.styles.size).toBe(2);
       expect(result.styles.get('style-1')).toEqual({
         id: 'style-1',
+        // The publishing key, recorded so a spec names a style by the identity both
+        // runtimes agree on rather than by an id local to one file.
+        key: 'style-1',
         name: 'Heading',
         type: 'TEXT',
         description: 'Main heading'
       });
       expect(result.styles.get('style-2')).toEqual({
         id: 'style-2',
+        key: 'style-2',
         name: 'Primary Fill',
         type: 'FILL',
         description: undefined
@@ -334,6 +338,9 @@ describe('loadFoundations', () => {
 
       expect(result.styles.get('copy:2')).toEqual({
         id: 'copy:2',
+        // A file-seeded entry carries the key too: `id` here is the node id, which
+        // resolves only in the file it came from.
+        key: 'key-hash-1',
         name: 'Body/Medium',
         type: 'TEXT',
         description: 'A copy'
