@@ -342,7 +342,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
           path: path.join(dir, 'Overview.stories.tsx'),
           content: renderTemplate(overviewTemplate, {
             NAV_TITLE: `${spec.navFolder}/Overview`,
-            PAGE_HEADING: JSON.stringify(`${displayName} / Overview`),
+            PAGE_HEADING: JSON.stringify(displayName),
             OVERVIEW_DATA: JSON.stringify(data),
           }),
         });

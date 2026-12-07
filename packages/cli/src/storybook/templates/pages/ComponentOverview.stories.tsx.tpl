@@ -84,13 +84,13 @@ const CSS = `
 .sxov .spx { font:inherit; font-size:15px; line-height:1; color:var(--ink-2); background:none; border:1px solid var(--border); border-radius:6px; width:26px; height:26px; cursor:pointer; flex:none; margin-left:auto; }
 .sxov .spx:hover { background:var(--wash); }
 .sxov .sig { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
-.sxov .pill { display:inline-flex; align-items:center; gap:6px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px;
+.sxov .sigpill { display:inline-flex; align-items:center; gap:6px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px;
   background:var(--wash); border:1px solid var(--border); border-radius:999px; padding:2px 6px 2px 10px; color:var(--ink-2); }
-.sxov .pill.dim { padding-right:10px; color:var(--muted); }
-.sxov .pill .picon { width:17px; height:17px; margin-left:-2px; }
-.sxov .pill .pv { color:var(--ink); font-weight:700; }
-.sxov .pill .px { font:inherit; font-size:11px; line-height:1; color:var(--muted); background:none; border:none; cursor:pointer; padding:2px 3px; border-radius:50%; }
-.sxov .pill .px:hover { color:var(--ink); background:var(--grid); }
+.sxov .sigpill.dim { padding-right:10px; color:var(--muted); }
+.sxov .sigpill .picon { width:17px; height:17px; margin-left:-2px; }
+.sxov .sigpill .pv { color:var(--ink); font-weight:700; }
+.sxov .sigpill .px { font:inherit; font-size:11px; line-height:1; color:var(--muted); background:none; border:none; cursor:pointer; padding:2px 3px; border-radius:50%; }
+.sxov .sigpill .px:hover { color:var(--ink); background:var(--grid); }
 .sxov .addwrap { position:relative; display:inline-flex; }
 .sxov .padd { font:inherit; font-size:14px; line-height:1; color:var(--ink-2); background:none; border:1px dashed var(--border); border-radius:999px; width:22px; height:22px; cursor:pointer; flex:none; }
 .sxov .padd:hover { background:var(--wash); }
@@ -138,12 +138,12 @@ const CSS = `
 .sxov .meta-line { font-size:13px; color:var(--muted); padding:16px 20px 0; }
 .sxov .meta-line .mono { font-size:12px; }
 .sxov .cat-head { font-size:20px; font-weight:700; color:var(--ink); margin:0; padding:22px 20px 10px; }
-.sxov .card { border-top:1px solid var(--grid); padding:16px 20px; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:8px 28px; align-items:start; }
-.sxov .card:first-of-type { border-top:none; }
-.sxov .cards { padding-bottom:8px; }
-.sxov .card .fields { min-width:0; }
+.sxov .scard { border-top:1px solid var(--grid); padding:16px 20px; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:8px 28px; align-items:start; }
+.sxov .scard:first-of-type { border-top:none; }
+.sxov .scards { padding-bottom:8px; }
+.sxov .scard .fields { min-width:0; }
 .sxov .intent { margin:0; font-size:16px; line-height:1.5; }
-@media (max-width:760px) { .sxov .card { grid-template-columns:1fr; } }
+@media (max-width:760px) { .sxov .scard { grid-template-columns:1fr; } }
 .sxov .fld { display:grid; grid-template-columns:110px 1fr; gap:10px; padding:3px 0; font-size:13.5px; align-items:baseline; }
 .sxov .fld .fk { font-size:11.5px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--muted); }
 .sxov .fld .fv { color:var(--ink-2); min-width:0; overflow-wrap:anywhere; }
@@ -260,9 +260,13 @@ function engine(root: HTMLElement): void {
     `<svg width="${w}" height="${h}" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 9.8 5.8 14.8 5.8 10.8 8.8 12.4 13.8 8 10.8 3.6 13.8 5.2 8.8 1.2 5.8 6.2 5.8Z" fill="${color || "currentColor"}"/></svg>`;
   const cssColor = (v: any) => (typeof v === "string" ? v : null);
 
-  function buildNode(name: string, children: any, resolved: any): HTMLElement | null {
-    const a = DATA.anatomy[name] || { type: "container" };
-    const s = resolved.elements[name] || {};
+  // `scope` swaps the anatomy and resolved-style lookups for a slot example's
+  // own subtree; the default scope is the component's spec.
+  function buildNode(name: string, children: any, resolved: any, scope?: any): HTMLElement | null {
+    const anatomyMap = scope ? scope.anatomy : DATA.anatomy;
+    const elementsMap = scope ? scope.elements : resolved.elements;
+    const a = anatomyMap[name] || { type: "container" };
+    const s = elementsMap[name] || {};
     if (val(s, "visible") === false) return null;
     const el = document.createElement(a.type === "text" ? "span" : "div");
     const st = el.style as any;
@@ -285,10 +289,11 @@ function engine(root: HTMLElement): void {
       st.display = "inline-flex";
     } else if (a.type === "instance" || a.type === "image") {
       el.className = "ph";
-      el.textContent = name;
+      el.textContent = a.label || name;
       const w = val(s, "width"), h = val(s, "height");
       if (typeof w === "number") st.width = w + "px";
       if (typeof h === "number") st.height = h + "px";
+      if (val(s, "layoutSizingHorizontal") === "FILL") st.alignSelf = "stretch";
       st.boxSizing = "border-box";
     } else {
       st.display = "flex";
@@ -332,11 +337,31 @@ function engine(root: HTMLElement): void {
 
     if (children) {
       for (const c of children) {
-        const childEl = buildNode(entryName(c), entryChildren(c), resolved);
+        const childEl = buildNode(entryName(c), entryChildren(c), resolved, scope);
         if (childEl) el.appendChild(childEl);
       }
-      if (children.some((c: any) => (resolved.elements[entryName(c)] || {}).position?.value === "ABSOLUTE"))
+      if (children.some((c: any) => (elementsMap[entryName(c)] || {}).position?.value === "ABSOLUTE"))
         st.position = st.position || "relative";
+    }
+
+    // An empty slot fills with its first slot-content example — what the
+    // emitted default story shows — rendered through the same walker with the
+    // example's own anatomy and styles.
+    if (a.type === "slot" && !el.childNodes.length && !scope) {
+      const keys = Object.keys(DATA.slotExamples || {});
+      const ex = (DATA.slotExamples || {})[name] || (keys.length === 1 ? DATA.slotExamples[keys[0]] : null);
+      if (ex) {
+        const exElements: any = {};
+        for (const [en, styles] of Object.entries(ex.elements) as any) {
+          exElements[en] = {};
+          for (const [k, v] of Object.entries(styles)) exElements[en][k] = resolveVal(v, {});
+        }
+        const exScope = { anatomy: ex.anatomy, elements: exElements };
+        for (const c of ex.layout) {
+          const childEl = buildNode(entryName(c), entryChildren(c), resolved, exScope);
+          if (childEl) el.appendChild(childEl);
+        }
+      }
     }
     return el;
   }
@@ -346,7 +371,12 @@ function engine(root: HTMLElement): void {
     host.innerHTML = "";
     for (const e of resolved.layout) {
       const node = buildNode(entryName(e), entryChildren(e), resolved);
-      if (node) { node.style.position = node.style.position || "relative"; host.appendChild(node); }
+      if (!node) continue;
+      node.style.position = node.style.position || "relative";
+      // A FILL-width root has nothing to fill on the stage — give it a stated
+      // width so the artwork shows at a plausible card/panel size.
+      if (node.style.flex) { node.style.flex = ""; node.style.width = "380px"; node.style.maxWidth = "100%"; }
+      host.appendChild(node);
     }
   }
 
@@ -578,9 +608,9 @@ function engine(root: HTMLElement): void {
 
   function renderSignature(): void {
     const pills = SIG_PROPS.filter((k) => state[k] !== DATA.props[k].default).map((k) =>
-      `<span class="pill"><span class="picon ${DATA.props[k].type}">${PROP_ICONS[PROP_TYPE_ICON[DATA.props[k].type]]}</span>${escapeHtml(k)} <b class="pv">${escapeHtml(String(state[k]))}</b><button class="px" type="button" data-prop="${k}" aria-label="Reset ${k}">✕</button></span>`);
+      `<span class="sigpill"><span class="picon ${DATA.props[k].type}">${PROP_ICONS[PROP_TYPE_ICON[DATA.props[k].type]]}</span>${escapeHtml(k)} <b class="pv">${escapeHtml(String(state[k]))}</b><button class="px" type="button" data-prop="${k}" aria-label="Reset ${k}">✕</button></span>`);
     q(".sig").innerHTML =
-      (pills.length ? pills.join("") : `<span class="pill dim">Default</span>`) +
+      (pills.length ? pills.join("") : `<span class="sigpill dim">Default</span>`) +
       `<span class="addwrap"><button class="padd" type="button" aria-label="Add a prop" aria-haspopup="true">+</button><div class="addmenu" hidden></div></span>`;
   }
 
@@ -821,6 +851,8 @@ const DEPS_CSS = `
   --line-strong: color-mix(in srgb, currentColor 28%, transparent);
   --wash: color-mix(in srgb, currentColor 6%, transparent); }
 .deps-report .canvas { position: relative; display: grid; grid-template-columns: minmax(0,1fr) minmax(210px,268px) minmax(0,1fr); gap: 48px; align-items: center; }
+.deps-report .canvas.lone { grid-template-columns: minmax(210px, 300px); justify-content: center; }
+.deps-report .lone-note { text-align: center; font-size: 13px; opacity: 0.65; font-style: italic; margin: 14px 0 0; }
 .deps-report svg.edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .deps-report svg.edges .line { fill: none; stroke-linecap: round; transition: stroke-width 0.12s; }
 .deps-report svg.edges g.edge.dim .line { opacity: 0.18; }
@@ -841,9 +873,12 @@ const DEPS_CSS = `
 .deps-report .pill .ct { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; opacity: 0.55; font-variant-numeric: tabular-nums; flex: none; }
 .deps-report .pill .hop { font-size: 10px; opacity: 0.5; font-variant-numeric: tabular-nums; flex: none; }
 .deps-report .center { position: relative; z-index: 2; }
-.deps-report .card { border: 1px solid var(--line-strong); border-top-width: 3px; border-radius: 12px; padding: 16px; background: var(--wash); }
+.deps-report .card { border: 1px solid var(--line-strong); border-top-width: 3px; border-radius: 12px; padding: 16px; background: var(--wash); box-sizing: border-box; max-width: 100%; }
 .deps-report .card .role { font-size: 10px; letter-spacing: 0.09em; text-transform: uppercase; font-weight: 700; opacity: 0.75; }
-.deps-report .card h2 { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 19px; font-weight: 600; margin: 4px 0 0; letter-spacing: -0.01em; word-break: break-word; }
+/* Explicit resets where Storybook's docs typography reaches in: the docs
+   container styles h2 with its own margins and a full-width border-bottom. */
+.deps-report .card h2 { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 19px; font-weight: 600; margin: 4px 0 0; padding: 0; border: none; letter-spacing: -0.01em; word-break: break-word; color: inherit; }
+.deps-report .metrics .metric, .deps-report .metrics .metric > div { min-width: 0; }
 .deps-report .card .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 9px; }
 .deps-report .tag { font-size: 10.5px; font-weight: 500; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--line); opacity: 0.85; display: inline-flex; align-items: center; gap: 5px; }
 .deps-report .tag .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
@@ -939,6 +974,7 @@ function DependencyButterfly() {
 
   const left = groupWing('left');
   const right = groupWing('right');
+  const lone = !OUT.length && !IN.length;
   const directDeps = OUT.length;
   const directDependents = IN.length;
   const indirectDependents = Object.keys(BF.transitiveDependents || {}).length;
@@ -998,9 +1034,9 @@ function DependencyButterfly() {
   return (
     <div className="deps-report">
       <style>{DEPS_CSS}</style>
-      <div className="canvas" ref={canvasRef}>
-        <svg className="edges" ref={svgRef} aria-hidden="true" />
-        {wing(left, 'left')}
+      <div className={lone ? 'canvas lone' : 'canvas'} ref={canvasRef}>
+        {lone ? null : <svg className="edges" ref={svgRef} aria-hidden="true" />}
+        {lone ? null : wing(left, 'left')}
         <div className="center">
           <div className="card" style={{ borderTopColor: ID_LINE[kindOf(BF.focus)] }}>
             <div className="role">{kindOf(BF.focus) === 'foreign' ? 'not specced in this library' : kindOf(BF.focus)}</div>
@@ -1021,10 +1057,11 @@ function DependencyButterfly() {
             </dl>
           </div>
         </div>
-        {wing(right, 'right')}
+        {lone ? null : wing(right, 'right')}
       </div>
+      {lone ? <p className="lone-note">No ties in either direction.</p> : null}
 
-      <div className="legend">
+      {lone ? null : <div className="legend">
         {KINDS.map((k) => (
           <span className="li" key={k}>
             <svg width="28" height="9" aria-hidden="true">
@@ -1040,7 +1077,7 @@ function DependencyButterfly() {
           ))}
         </span>
         <span className="note">Every arrow points at the component being depended upon.</span>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -1056,13 +1093,13 @@ function SupplementalPanel() {
     <span className="fchips">{names.map((n) => <span className="fchip" key={n}>{n}</span>)}</span>
   );
   const card = (intent: string, fields: React.ReactNode) => (
-    <div className="card"><p className="intent">{intent}</p><div className="fields">{fields}</div></div>
+    <div className="scard"><p className="intent">{intent}</p><div className="fields">{fields}</div></div>
   );
   return (
     <div className="section">
       <p className="meta-line">Behavior the spec cannot carry yet, each pinned to the schema gap that excludes it · status <b>proposed</b> · updated 2026-11-10</p>
       <h2 className="cat-head">Motion</h2>
-      <div className="cards">
+      <div className="scards">
         {card('The hover background fades from fully transparent to fully opaque over 160ms on hover or press, and fades back out over the same duration when both end.', <>
           {fld('Schema gap', <><span className="mono">styles.schema.json#/definitions/Styles</span> — the property set carries no transition, duration, easing or delay key, so no variant delta can state how a style change is traversed, only its endpoints.</>)}
           {fld('Platforms', chips(['react']))}
@@ -1087,7 +1124,7 @@ function SupplementalPanel() {
         </>)}
       </div>
       <h2 className="cat-head" style={{ borderTop: '1px solid var(--grid)' }}>Slot composition</h2>
-      <div className="cards">
+      <div className="scards">
         {card('A button renders at least one text child; a fill of only glyph children is rejected.', <>
           {fld('Schema gap', <><span className="mono">component.schema.json#/definitions/SlotProp</span> — minChildren counts children and anyOf lists permitted kinds, but no field requires that a child of a given kind be present.</>)}
           {fld('Checked by', 'manual')}

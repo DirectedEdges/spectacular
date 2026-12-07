@@ -207,6 +207,50 @@ function butterflySlice(key: string, ctx: OverviewContext): Dict | null {
   };
 }
 
+/**
+ * The first slot-content example for each slot prop, from examples.yaml —
+ * what the emitted default story fills the slot with. Normalized to the same
+ * shape the page's renderer walks: anatomy (with a display label per
+ * instance), flat element styles, and the layout tree.
+ *
+ * POC note: container styles merge `$extensions.com.figma.styles`, which the
+ * emitters are forbidden to read — the contract states instance
+ * propConfigurations whose meaning lives in the instanced component, and this
+ * preview has no cross-component resolution to decode them.
+ */
+function slotExamples(folder: string, apiProps: Dict): Dict {
+  const file = ['yaml', 'yml'].map((ext) => path.join(folder, `examples.${ext}`)).find((f) => fs.existsSync(f));
+  if (!file) return {};
+  let doc: Dict;
+  try {
+    doc = yaml.parse(fs.readFileSync(file, 'utf-8')) as Dict;
+  } catch {
+    return {};
+  }
+  const byExample = (doc.slotContentExamples ?? {}) as Record<string, Dict>;
+  const out: Dict = {};
+  for (const [name, def] of Object.entries(apiProps)) {
+    if (String((def as Dict)?.type ?? '').toLowerCase() !== 'slot') continue;
+    const key = Object.keys(byExample).find((k) => k.endsWith(`__${name}`) && k.split('__').length === 2);
+    if (!key) continue;
+    const ex = byExample[key];
+    const anatomy: Dict = {};
+    for (const [el, raw] of Object.entries((ex.anatomy as Dict) ?? {})) {
+      const a = raw as Dict;
+      const figmaName = ((a.$extensions as Dict)?.['com.figma'] as Dict)?.name;
+      anatomy[el] = { type: a.type ?? 'container', instanceOf: a.instanceOf, label: figmaName ?? a.instanceOf ?? el };
+    }
+    const elements: Dict = {};
+    for (const [el, raw] of Object.entries((ex.elements as Dict) ?? {})) {
+      const body = raw as Dict;
+      const figmaStyles = (((body.$extensions as Dict)?.['com.figma'] as Dict)?.styles as Dict) ?? {};
+      elements[el] = normalizeElement({ styles: { ...(body.styles as Dict), ...figmaStyles } });
+    }
+    out[name] = { example: key, anatomy, elements, layout: ex.layout ?? [] };
+  }
+  return out;
+}
+
 /** The baked JSON document one component's Overview page consumes, or null when the spec lacks variants. */
 export function buildOverviewData(
   key: string,
@@ -242,9 +286,12 @@ export function buildOverviewData(
     return out;
   });
 
+  const examples = slotExamples(folder, (api.props as Dict) ?? {});
+
   const used = new Set<string>();
   collectTokens(elementsDefault, used);
   collectTokens(variants, used);
+  collectTokens(examples, used);
   const tokens: Dict = {};
   for (const t of used) if (ctx.tokenValues.has(t)) tokens[t] = ctx.tokenValues.get(t);
 
@@ -257,6 +304,7 @@ export function buildOverviewData(
     layoutDefault: variantsDoc.default.layout ?? [],
     elementsDefault,
     variants,
+    slotExamples: examples,
     tokens,
     graph: butterflySlice(key, ctx),
   };
