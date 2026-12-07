@@ -1201,7 +1201,7 @@ function OverviewPage() {
     <>
       <style>{CSS}</style>
       <h1>{ {{PAGE_HEADING}} }</h1>
-      <div className="sxov">
+      <div className="sxov sb-unstyled">
         <div className="pivot-tabs" role="tablist">
           {TAB_NAMES.map((name) => (
             <button key={name} className="ptab" role="tab" aria-selected={tab === name}
@@ -1213,15 +1213,15 @@ function OverviewPage() {
       {/* The engine's panel stays mounted across tab switches — its prop and
           selection state lives in the DOM it built. */}
       <div hidden={tab !== 'Overview'}>
-        <div className="sxov" ref={ref} />
-        <div className="sxov">
+        <div className="sxov sb-unstyled" ref={ref} />
+        <div className="sxov sb-unstyled">
           <div className="section">
             <h2 className="dep-head">Dependency graph</h2>
             <div className="dep-body"><DependencyButterfly /></div>
           </div>
         </div>
       </div>
-      {tab === 'Supplemental' ? <div className="sxov"><SupplementalPanel /></div> : null}
+      {tab === 'Supplemental' ? <div className="sxov sb-unstyled"><SupplementalPanel /></div> : null}
     </>
   );
 }
