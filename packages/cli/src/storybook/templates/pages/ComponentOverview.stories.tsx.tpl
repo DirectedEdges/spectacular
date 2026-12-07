@@ -118,6 +118,8 @@ const CSS = `
 .sxov .sval { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; overflow-wrap:anywhere; }
 .sxov .sval .sw { width:10px; height:10px; border-radius:2px; border:1px solid var(--border); flex:none; }
 .sxov .sval .bind { color:var(--t-string); }
+.sxov .sval .tok, .sxov .slv .tok { color:var(--ink); font-weight:700; }
+.sxov .srow.dflt .sval .tok, .sxov .slayer.over .slv .tok { color:var(--muted); font-weight:600; }
 .sxov .srow.layered { cursor:pointer; }
 .sxov .srow.layered:hover { background:var(--wash); }
 .sxov .srow.dflt .skey, .sxov .srow.dflt .sval { color:var(--muted); }
@@ -603,7 +605,7 @@ function engine(root: HTMLElement): void {
     if (entry.binding) return `<span class="bind">← props/${escapeHtml(entry.binding)}</span>`;
     const v = entry.value;
     const sw = typeof v === "string" && /^#/.test(v) ? `<span class="sw" style="background:${v}"></span>` : "";
-    if (entry.token) return `${sw}<span>${escapeHtml(entry.token)}</span>`;
+    if (entry.token) return `${sw}<span class="tok">${escapeHtml(entry.token)}</span>`;
     if (v === null || v === undefined) return `<span>none</span>`;
     if (typeof v === "object") return `<span>${escapeHtml(JSON.stringify(v))}</span>`;
     return `${sw}<span>${escapeHtml(String(v))}</span>`;
