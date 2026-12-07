@@ -10,9 +10,18 @@
 // The engine below is plain DOM code scoped to this page's root element; the
 // React wrapper only mounts it. All data is baked at publish time.
 import * as React from 'react';
+import { composeStories } from '@storybook/react';
+import { createRoot } from 'react-dom/client';
 import type { Meta, StoryObj } from '@storybook/react';
 
 const DATA: any = {{OVERVIEW_DATA}};
+
+// The component's own emitted React stories, when the workspace emitted them —
+// the artwork renders the real component through its Default story, and the
+// spec-drawn approximation below is only the fallback.
+{{REACT_STORIES_IMPORT}}
+const COMPOSED: any = reactStories ? composeStories(reactStories as any) : null;
+const DefaultStory: any = COMPOSED ? (COMPOSED.Default ?? Object.values(COMPOSED)[0]) : null;
 
 const CSS = `
 .sxov { --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
@@ -366,8 +375,38 @@ function engine(root: HTMLElement): void {
     return el;
   }
 
+  // Current prop state as the emitted component's args. Prop names are the
+  // contract's own; enum values map onto the story's argType options by
+  // normalized match (the React contract may case values differently), and a
+  // value with no counterpart is omitted so the story's default stands.
+  function mapArgsForReact(props: any): any {
+    const argTypes = (reactStories as any)?.default?.argTypes || {};
+    const norm = (s: any) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const out: any = {};
+    for (const [k, def] of Object.entries(DATA.props) as any) {
+      if (["slot", "instance", "image"].includes(def.type)) continue;
+      let v = props[k];
+      if (def.type === "enum") {
+        const options = argTypes[k]?.options;
+        if (Array.isArray(options)) {
+          const hit = options.find((o: any) => norm(o) === norm(v));
+          if (hit === undefined) continue;
+          v = hit;
+        }
+      }
+      out[k] = v;
+    }
+    return out;
+  }
+
   function renderComponent(props: any, resolved: any): void {
     const host = q(".render-host");
+    if (DefaultStory) {
+      let reactRoot = (host as any).__reactRoot;
+      if (!reactRoot) { reactRoot = createRoot(host); (host as any).__reactRoot = reactRoot; }
+      reactRoot.render(React.createElement(DefaultStory, mapArgsForReact(props)));
+      return;
+    }
     host.innerHTML = "";
     for (const e of resolved.layout) {
       const node = buildNode(entryName(e), entryChildren(e), resolved);

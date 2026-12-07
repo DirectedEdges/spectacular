@@ -15,6 +15,7 @@ import type { Concern, BuiltFile } from '../types.js';
 import type { Workspace } from '../../workspace.js';
 import { resolveSpecsLayout, SPEC_KINDS, type SpecKind } from '../../../utilities/specsLayout.js';
 import { kebabizePath } from '../../../transforms/css/values/tokens.js';
+import { toPascalCase } from '../../../transforms/naming.js';
 import { readTemplate, renderTemplate } from '../../templates.js';
 import { reportNameFor } from '../../../testing/visual/types.js';
 import { PLATFORM_LEAVES, specDisplayName, specNavFolder } from './navTitle.js';
@@ -338,12 +339,20 @@ function viewPages(ws: Workspace): BuiltFile[] {
     if (spec.kind === 'component') {
       const data = buildOverviewData(spec.key, spec.folder, overviewCtx);
       if (data) {
+        // The emitted React stories module, imported relative to where this
+        // page is published, so the artwork renders the real component.
+        const storiesFile = path.join(ws.root, 'react', 'src', 'components', toPascalCase(spec.key), 'stories.tsx');
+        const pageDir = path.join(ws.root, 'storybook', 'content', 'components', dir);
+        const reactImport = fs.existsSync(storiesFile)
+          ? `import * as reactStories from '${path.relative(pageDir, storiesFile).replace(/\\/g, '/').replace(/\.tsx$/, '')}';`
+          : 'const reactStories: any = null;';
         files.push({
           path: path.join(dir, 'Overview.stories.tsx'),
           content: renderTemplate(overviewTemplate, {
             NAV_TITLE: `${spec.navFolder}/Overview`,
             PAGE_HEADING: JSON.stringify(displayName),
             OVERVIEW_DATA: JSON.stringify(data),
+            REACT_STORIES_IMPORT: reactImport,
           }),
         });
       }
