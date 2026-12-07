@@ -18,6 +18,7 @@ import { kebabizePath } from '../../../transforms/css/values/tokens.js';
 import { readTemplate, renderTemplate } from '../../templates.js';
 import { reportNameFor } from '../../../testing/visual/types.js';
 import { PLATFORM_LEAVES, specDisplayName, specNavFolder } from './navTitle.js';
+import { buildOverviewData, dependencyEdges, foundationsTokenValues } from './overview.js';
 
 /**
  * A spec document published as its own view. `examples` is deliberately not one.
@@ -71,6 +72,7 @@ const PLATFORMS = [
  */
 export function viewLeaves(): string[] {
   return [
+    'Overview',
     ...PLATFORMS.map((p) => p.leaf),
     ...SPEC_VIEWS.map((v) => v.leaf),
     TESTING_FOLDER,
@@ -309,15 +311,42 @@ function reportHasSpec(ws: Workspace, candidates: string[], kindDir: string, key
 function viewPages(ws: Workspace): BuiltFile[] {
   const specTemplate = readTemplate('pages/SpecConcern.stories.tsx.tpl');
   const testingTemplate = readTemplate('pages/ComponentTesting.stories.tsx.tpl');
+  const overviewTemplate = readTemplate('pages/ComponentOverview.stories.tsx.tpl');
   const files: BuiltFile[] = [];
 
-  for (const spec of specFolders(ws)) {
+  const specs = specFolders(ws);
+  // Shared context the Overview pages bake from: resolved token values, the
+  // dependency edges, and where each component's own Overview page sits so a
+  // dependency chip can deep-link to it.
+  const overviewCtx = {
+    tokenValues: foundationsTokenValues(ws),
+    edges: dependencyEdges(ws),
+    navFolders: new Map(specs.filter((s) => s.kind === 'component').map((s) => [s.key, s.navFolder])),
+  };
+
+  for (const spec of specs) {
     // The kind as the host reads it off a story id, and as the specs/ directory
     // names it — plural, where SpecKind is singular.
     const kindDir = spec.kind === 'component' ? 'components' : 'compositions';
     const dir = path.join(spec.kind, spec.key);
 
     const displayName = specDisplayName(spec.navFolder);
+
+    // Overview (POC, components only): skipped without complaint when the spec
+    // lacks the variants document the resolver needs.
+    if (spec.kind === 'component') {
+      const data = buildOverviewData(spec.key, spec.folder, overviewCtx);
+      if (data) {
+        files.push({
+          path: path.join(dir, 'Overview.stories.tsx'),
+          content: renderTemplate(overviewTemplate, {
+            NAV_TITLE: `${spec.navFolder}/Overview`,
+            PAGE_HEADING: JSON.stringify(`${displayName} / Overview`),
+            OVERVIEW_DATA: JSON.stringify(data),
+          }),
+        });
+      }
+    }
 
     for (const view of SPEC_VIEWS) {
       if (!view.always && !hasSpecDoc(spec.folder, view.concern)) continue;

@@ -84,6 +84,7 @@ const preview: Preview = {
       storySort: (a, b) => {
         const SECTIONS = ['Overview', 'Foundations', 'Components', 'Compositions', 'Analysis', 'Versions'];
         const VIEWS = [
+          'Overview',
           'React',
           'Web component',
           'API',

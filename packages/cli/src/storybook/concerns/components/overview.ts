@@ -1,0 +1,190 @@
+// Data for a component's Overview page (POC): the spec's anatomy, props and
+// variant deltas normalized into one JSON document the page's resolver
+// consumes, plus resolved token values and the component's direct dependency
+// edges for the Dependency graph section.
+import fs from 'fs-extra';
+import path from 'path';
+import yaml from 'yaml';
+import type { Workspace } from '../../workspace.js';
+import { resolveSpecsLayout } from '../../../utilities/specsLayout.js';
+
+type Dict = Record<string, unknown>;
+
+const isToken = (v: unknown): v is { $token: string } =>
+  Boolean(v && typeof v === 'object' && '$token' in (v as Dict));
+const isBinding = (v: unknown): v is { $binding: string } =>
+  Boolean(v && typeof v === 'object' && '$binding' in (v as Dict));
+
+function normalizeValue(v: unknown): unknown {
+  if (isToken(v)) return { $token: v.$token };
+  if (isBinding(v)) return { $binding: String(v.$binding).replace('#/props/', '') };
+  return v;
+}
+
+/** CSS box-shadow text from a styles `effects` block, or null when none shows. */
+function effectsToShadow(effects: unknown): string | null {
+  const shadows = (effects as { shadows?: Dict[] } | null)?.shadows;
+  if (!Array.isArray(shadows)) return null;
+  const parts = shadows
+    .filter((s) => s.visible !== false)
+    .map(
+      (s) =>
+        `${s.inset ? 'inset ' : ''}${Number(s.offsetX) || 0}px ${Number(s.offsetY) || 0}px ` +
+        `${Number(s.blur) || 0}px ${Number(s.spread) || 0}px ${typeof s.color === 'string' ? s.color : '#0003'}`
+    );
+  return parts.length ? parts.join(', ') : null;
+}
+
+/** Flatten one element's styles+content into the flat key map the page consumes. */
+function normalizeElement(el: Dict): Dict {
+  const out: Dict = {};
+  for (const [k, v] of Object.entries((el.styles as Dict) ?? {})) {
+    if (k === 'padding' && v && typeof v === 'object' && !isToken(v)) {
+      const pad = v as Dict;
+      for (const [side, cap] of [['top', 'Top'], ['bottom', 'Bottom'], ['start', 'Start'], ['end', 'End']] as const)
+        if (pad[side] !== undefined) out['padding' + cap] = normalizeValue(pad[side]);
+      continue;
+    }
+    if (k === 'effects') {
+      out.shadow = effectsToShadow(v);
+      continue;
+    }
+    out[k] = normalizeValue(v);
+  }
+  if (el.content !== undefined) out.content = normalizeValue(el.content);
+  return out;
+}
+
+function collectTokens(node: unknown, into: Set<string>): void {
+  if (!node || typeof node !== 'object') return;
+  if (isToken(node)) {
+    into.add(node.$token);
+    return;
+  }
+  for (const v of Object.values(node as Dict)) collectTokens(v, into);
+}
+
+/** api.yaml props to the page's control model. */
+function normalizeProps(apiProps: Dict = {}): Dict {
+  const out: Dict = {};
+  for (const [name, raw] of Object.entries(apiProps)) {
+    const def = (raw ?? {}) as Dict;
+    const type = String(def.type ?? 'string').toLowerCase();
+    const options = Array.isArray(def.enum) ? def.enum.map(String) : undefined;
+    if (options?.length) {
+      out[name] = { type: 'enum', options, default: String(def.default ?? options[0]) };
+    } else if (type === 'boolean') {
+      out[name] = { type: 'boolean', default: Boolean(def.default) };
+    } else if (type === 'number') {
+      out[name] = { type: 'number', default: typeof def.default === 'number' ? def.default : 0 };
+    } else if (['slot', 'instance', 'image'].includes(type)) {
+      out[name] = { type, default: null };
+    } else {
+      const example = Array.isArray(def.examples) ? String(def.examples[0] ?? '') : '';
+      out[name] = { type: 'string', default: String(def.default ?? example.replace(/^\{|\}$/g, '')) };
+    }
+  }
+  return out;
+}
+
+/** Token name → resolved default value, from the foundations analysis parts. */
+export function foundationsTokenValues(ws: Workspace): Map<string, unknown> {
+  const values = new Map<string, unknown>();
+  const dir = path.join(resolveSpecsLayout(ws.specsDir).analysisDir(), 'foundations');
+  if (!fs.existsSync(dir)) return values;
+  for (const file of fs.readdirSync(dir)) {
+    if (!file.endsWith('.yaml') && !file.endsWith('.yml')) continue;
+    try {
+      const doc = yaml.parse(fs.readFileSync(path.join(dir, file), 'utf-8')) as { tokens?: Dict[] };
+      for (const t of doc?.tokens ?? [])
+        if (t.defaultValue !== undefined && typeof t.$token === 'string') values.set(t.$token, t.defaultValue);
+    } catch {
+      // A foundations part that does not parse costs token values, not the page.
+    }
+  }
+  return values;
+}
+
+/** Component key → its direct dependency edges, from the dependencies analysis. */
+export function dependencyEdges(ws: Workspace): Map<string, { uses: string[]; usedBy: string[] }> {
+  const edges = new Map<string, { uses: string[]; usedBy: string[] }>();
+  const file = path.join(resolveSpecsLayout(ws.specsDir).analysisDir(), 'dependencies.byComponent.yaml');
+  if (!fs.existsSync(file)) return edges;
+  try {
+    const doc = yaml.parse(fs.readFileSync(file, 'utf-8')) as Record<string, Dict>;
+    for (const [key, entry] of Object.entries(doc ?? {})) {
+      edges.set(key, {
+        uses: Array.isArray(entry.directDependencies) ? (entry.directDependencies as string[]) : [],
+        usedBy: Array.isArray(entry.directDependents) ? (entry.directDependents as string[]) : [],
+      });
+    }
+  } catch {
+    // No edges beats no page.
+  }
+  return edges;
+}
+
+export interface OverviewContext {
+  tokenValues: Map<string, unknown>;
+  edges: Map<string, { uses: string[]; usedBy: string[] }>;
+  /** Component key → the nav folder its Overview page sits in, for cross-links. */
+  navFolders: Map<string, string>;
+}
+
+/** The baked JSON document one component's Overview page consumes, or null when the spec lacks variants. */
+export function buildOverviewData(
+  key: string,
+  folder: string,
+  ctx: OverviewContext
+): Dict | null {
+  const read = (concern: string): Dict | null => {
+    for (const ext of ['yaml', 'yml']) {
+      const file = path.join(folder, `${concern}.${ext}`);
+      if (!fs.existsSync(file)) continue;
+      try {
+        return yaml.parse(fs.readFileSync(file, 'utf-8')) as Dict;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  };
+  const api = read('api');
+  const variantsDoc = read('variants') as { default?: Dict; variants?: Dict[] } | null;
+  if (!api || !variantsDoc?.default) return null;
+
+  const elementsDefault: Dict = {};
+  for (const [el, body] of Object.entries((variantsDoc.default.elements as Dict) ?? {}))
+    elementsDefault[el] = normalizeElement((body ?? {}) as Dict);
+
+  const variants = (variantsDoc.variants ?? []).map((v) => {
+    const elements: Dict = {};
+    for (const [el, body] of Object.entries((v.elements as Dict) ?? {}))
+      elements[el] = normalizeElement((body ?? {}) as Dict);
+    const out: Dict = { configuration: v.configuration ?? {}, elements };
+    if (v.layout) out.layout = v.layout;
+    return out;
+  });
+
+  const used = new Set<string>();
+  collectTokens(elementsDefault, used);
+  collectTokens(variants, used);
+  const tokens: Dict = {};
+  for (const t of used) if (ctx.tokenValues.has(t)) tokens[t] = ctx.tokenValues.get(t);
+
+  const dep = ctx.edges.get(key) ?? { uses: [], usedBy: [] };
+  const chip = (n: string): Dict => ({ name: n, nav: ctx.navFolders.get(n) ?? null });
+
+  return {
+    name: key,
+    title: typeof api.title === 'string' ? api.title : key,
+    anatomy: api.anatomy ?? {},
+    props: normalizeProps(api.props as Dict),
+    invalid: api.invalidPropCombinations ?? [],
+    layoutDefault: variantsDoc.default.layout ?? [],
+    elementsDefault,
+    variants,
+    tokens,
+    deps: { uses: dep.uses.map(chip), usedBy: dep.usedBy.map(chip) },
+  };
+}
