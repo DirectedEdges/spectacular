@@ -891,7 +891,7 @@ const overviewHref = (nav: string) => {
 };
 
 const DEPS_CSS = `
-.deps-report { font-size: 14px; line-height: 1.45;
+.deps-report { font-family: "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.45;
   --line: color-mix(in srgb, currentColor 14%, transparent);
   --line-strong: color-mix(in srgb, currentColor 28%, transparent);
   --wash: color-mix(in srgb, currentColor 6%, transparent); }
