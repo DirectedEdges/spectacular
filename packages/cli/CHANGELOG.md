@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`specs scan` reports component names used by more than one component.** A spec names a target by `instanceOf`, which is the component's name formatted, so two components sharing a name collapse to one key and a render resolves it to whichever the manifest holds. Scan is the one place the whole component list is in hand; capture sees a single instance's main component and cannot know a second claims its name.
 - **A style's publishing key reaches the generator, so a spec names a style the same way whichever runtime read it.** The key was already in hand when foundations were loaded but was never recorded on the style, leaving `specs generate` to fall back to a node id that resolves only in the file it came from.
 - **A spec captured over the bridge carries its styling and themes documents**, written by `specs generate --from-bridge` alongside api, variants, and examples — the same five files a workspace spec folder holds.
 - **Checkbox and switch role components render their variants correctly in React**, with each state—hover, pressed, error, disabled, selected—displaying distinctly; hidden controls stay hidden and disabled cursor affordance matches.
