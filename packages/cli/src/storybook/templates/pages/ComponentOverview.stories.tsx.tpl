@@ -115,7 +115,7 @@ const CSS = `
 .sxov .srow { display:grid; grid-template-columns:190px 1fr auto; gap:8px; align-items:baseline; padding:5px 4px; border-top:1px solid var(--grid); }
 .sxov .srow:first-of-type { border-top:none; }
 .sxov .skey { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; color:var(--ink-2); overflow-wrap:break-word; }
-.sxov .sval { font-family:"Nunito Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif; font-size:13px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; overflow-wrap:anywhere; }
+.sxov .sval { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; overflow-wrap:anywhere; }
 .sxov .sval .sw { width:10px; height:10px; border-radius:2px; border:1px solid var(--border); flex:none; }
 .sxov .sval .bind { color:var(--t-string); }
 .sxov .srow.layered { cursor:pointer; }
@@ -129,7 +129,7 @@ const CSS = `
 @media (prefers-reduced-motion:reduce) { .sxov .sx { transition:none; } }
 .sxov .slayers { grid-column:1 / -1; display:none; flex-direction:column; gap:14px; margin:4px 0 2px; padding:10px 0; border-radius:6px; background:var(--over-wash); }
 .sxov .srow.open .slayers { display:flex; }
-.sxov .slayer { display:grid; grid-template-columns:190px 1fr auto; gap:2px 8px; font-family:"Nunito Sans",-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif; font-size:12.5px; }
+.sxov .slayer { display:grid; grid-template-columns:190px 1fr auto; gap:2px 8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; }
 .sxov .slayer .slabel { grid-column:1 / -1; font-size:11.5px; color:var(--muted); }
 .sxov .slayer .slv { grid-column:2; display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; overflow-wrap:anywhere; }
 .sxov .slayer.over .slv { color:var(--muted); text-decoration:line-through; }
