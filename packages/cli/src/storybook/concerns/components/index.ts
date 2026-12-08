@@ -320,17 +320,24 @@ function viewPages(ws: Workspace): BuiltFile[] {
   // dependency edges, and where each component's own Overview page sits so a
   // dependency chip can deep-link to it.
   const componentSpecs = specs.filter((s) => s.kind === 'component');
-  const subSpecs = componentSpecs.map((s) => ({ parent: s, subs: subcomponentsOf(s.folder, s.key) }));
+  const componentKeys = new Set(componentSpecs.map((s) => s.key));
+  // A spec folder of its own is the stronger claim (as the analyzer holds):
+  // a block whose derived key names a real component gets no page of its own.
+  const subSpecs = componentSpecs.map((s) => ({
+    parent: s,
+    subs: subcomponentsOf(s.folder, s.key).filter((sub) => !componentKeys.has(sub.key)),
+  }));
   const overviewCtx = {
     tokenValues: foundationsTokenValues(ws),
     edges: dependencyEdges(ws),
     graph: dependencyGraph(ws),
     navFolders: new Map([
-      ...componentSpecs.map((s) => [s.key, s.navFolder] as [string, string]),
       // Subcomponents nav under the folder their own title names, which the
-      // emitters derive the same way — `Components/DE Card/Reviews`.
+      // emitters derive the same way — `Components/DE Card/Reviews`. Component
+      // entries come second so a folder spec's nav always wins.
       ...subSpecs.flatMap(({ subs }) =>
         subs.map((sub) => [sub.key, specNavFolder('component', sub.key, sub.title)] as [string, string])),
+      ...componentSpecs.map((s) => [s.key, s.navFolder] as [string, string]),
     ]),
   };
 
