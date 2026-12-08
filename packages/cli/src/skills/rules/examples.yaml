@@ -10,19 +10,20 @@
 # projects).
 instanceExamples:
   guidelines:
-    - must: "author the named entries under `items`, beside an optional `orientation` that says how they sit relative to each other"
+    - must: "author the named entries under `items`
       adr: 125
-    - must: "show only configurations the variants do not already carry — a variant is the component in one state, and an example that restates one documents nothing twice and emits a second story for the same thing"
-      must-not: "write an example per state, per appearance, or per size — the variant matrix is where a state lives, and every surface already renders it"
-      note: "the test is whether the configuration is reachable by setting the props a variant sets; if it is, drop the example"
-    - must: "write no instance examples at all where every configuration is a variant — a component whose props are all state is fully documented by its matrix, and zero entries is the right answer rather than a gap to fill"
-    - may: "keep an example whose props the matrix reaches when its **content** is what it documents — the variants cover a prop surface, not what the component holds, so a realistic string, a different glyph, or a composed fill can carry something no variant shows"
-      should-not: "write an example per possible content value"
-      instead: "keep one that reads differently from the default; a second of the same kind earns nothing"
-    - should: "give each entry a title naming the usage rather than the configuration — what a reader is looking at, not which props are set"
-    - may: "state an example's own box on the entry's `styles` — an author-resized example records `layoutSizingHorizontal: FIXED` with a raw-px `width`, and one left at its component's natural size omits `styles` entirely"
-      note: "these are the example instance's styles, never its content's — a narrower line measure on a text example is this field, not a shorter string"
+    - may: "add an optional `orientation` that says how they render visually relative to each other"
+      adr: 125
+    - must: "author only configurations the variants do not already carry — an example that restates an enumerated configuration documented in variants.yaml adds nothing"
+      must-not: "write examples per enumerated combination — the variant matrix is where a prop configuration lives"
+      note: "the test is whether the prop configuration is reachable by setting enum props that variants set"
+    - must: "write no instance examples at all where every configuration is a variant — a component whose props are all enums is fully documented by its matrix, and zero instanceExample items is the right answer rather than a gap to fill"
+    - may: "keep an example whose props the matrix reaches when its **content** is what it documents — the variants cover a prop surface, not what the component holds, so a realistic string, a different glyph, or a composed fill carry something no variant shows"
+      should-not: "write overly exhaustive instanceExamples per possible content value; instanceExamples are not tests but instead tell common stories"
+      instead: "include examples that exercise realistic content such as long or very short strings"
+    - should: "author instanceExample titles that serve as a short caption rather than restating included configurations"
+    - may: "set `styles` on the example root's own box when relevant such as `layoutSizingHorizontal: FIXED` coupled with `width: <raw px>` or emit the component's natural size by omitting `styles` entirely"
       adr: 124
-    - must: "fill a slot prop with a `$slotContent` pointer — an instance example is a documented configuration, not a live binding"
+    - must: "fill a slot prop with a slot content pointer like `$slotContent: "#/components/<componentName>/slotContentExamples/<pointerKey>"`"
       must-not: "write inline content or a `$binding` there"
       adr: [46, 47]
