@@ -15,10 +15,19 @@ import { CssTransformer } from '../transforms/Css.js';
 import { CssvarsTransformer } from '../transforms/Cssvars.js';
 import { ReactTransformer, StoriesTransformer, proEntitled as reactProEntitled } from '@directededges/react-from-specs';
 import { WebComponentsTransformer, WcStoriesTransformer, proEntitled as wcProEntitled } from '@directededges/webcomponents-from-specs';
+import { SwiftUITransformer, proEntitled as swiftuiProEntitled } from '@directededges/swiftui-from-specs';
+import { SwiftTokensTransformer } from '../transforms/SwiftTokens.js';
+import { SwiftGlyphsTransformer } from '../transforms/SwiftGlyphs.js';
 import type { Transformer } from '../transforms/transformer.js';
 import { runEmitters, emitOnce, type EmitOptions, type EmitResult } from './run.js';
 
-export type TargetId = 'react' | 'webcomponents';
+export type TargetId = 'react' | 'webcomponents' | 'swiftui';
+
+const PRO_ENTITLED: Record<TargetId, typeof reactProEntitled> = {
+  react: reactProEntitled,
+  webcomponents: wcProEntitled,
+  swiftui: swiftuiProEntitled,
+};
 
 interface TargetOptions extends EmitOptions {
   /** Commander sets this false when `--no-stories` is passed. */
@@ -34,6 +43,11 @@ interface TargetOptions extends EmitOptions {
  * runs produces the same file, which is why it has no command of its own.
  */
 function transformersFor(target: TargetId, stories: boolean): Transformer[] {
+  // SwiftUI carries styling inside the emitted views, so the CSS transformers —
+  // including the platform-neutral cssvars file, which is still a CSS artifact —
+  // have nothing to say to this tree. Its token definitions are the swifttokens
+  // transform, the cssvars sibling that writes compiled constants instead.
+  if (target === 'swiftui') return [new SwiftTokensTransformer(), new SwiftGlyphsTransformer(), new SwiftUITransformer()];
   const emit: Transformer[] =
     target === 'react'
       ? [new ReactTransformer(), ...(stories ? [new StoriesTransformer()] : [])]
@@ -58,7 +72,7 @@ export function targetCommand(target: TargetId, description: string): Command {
         {
           label: target,
           transformers: transformersFor(target, options.stories),
-          proEntitled: target === 'react' ? reactProEntitled : wcProEntitled,
+          proEntitled: PRO_ENTITLED[target],
         },
         options,
       );
@@ -80,7 +94,7 @@ export async function emitTarget(
     {
       label: target,
       transformers: transformersFor(target, options.stories !== false),
-      proEntitled: target === 'react' ? reactProEntitled : wcProEntitled,
+      proEntitled: PRO_ENTITLED[target],
     },
     options,
   );

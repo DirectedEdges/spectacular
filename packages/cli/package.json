@@ -25,6 +25,7 @@
     "@directededges/specs-from-figma": "^0.42.0",
     "@directededges/specs-schema": "^0.42.0",
     "@directededges/specs-schema-core": "^0.1.0",
+    "@directededges/swiftui-from-specs": "^0.1.0",
     "@directededges/webcomponents-from-specs": "^0.9.0",
     "commander": "^11.1.0",
     "fs-extra": "^11.2.0",
