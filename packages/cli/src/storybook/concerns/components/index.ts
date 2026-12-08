@@ -19,7 +19,7 @@ import { toPascalCase } from '../../../transforms/naming.js';
 import { readTemplate, renderTemplate } from '../../templates.js';
 import { reportNameFor } from '../../../testing/visual/types.js';
 import { PLATFORM_LEAVES, specDisplayName, specNavFolder } from './navTitle.js';
-import { buildOverviewData, dependencyEdges, dependencyGraph, foundationsTokenValues } from './overview.js';
+import { buildOverviewData, buildSubcomponentOverviewData, dependencyEdges, dependencyGraph, foundationsTokenValues, subcomponentsOf } from './overview.js';
 
 /**
  * A spec document published as its own view. `examples` is deliberately not one.
@@ -319,11 +319,19 @@ function viewPages(ws: Workspace): BuiltFile[] {
   // Shared context the Overview pages bake from: resolved token values, the
   // dependency edges, and where each component's own Overview page sits so a
   // dependency chip can deep-link to it.
+  const componentSpecs = specs.filter((s) => s.kind === 'component');
+  const subSpecs = componentSpecs.map((s) => ({ parent: s, subs: subcomponentsOf(s.folder, s.key) }));
   const overviewCtx = {
     tokenValues: foundationsTokenValues(ws),
     edges: dependencyEdges(ws),
     graph: dependencyGraph(ws),
-    navFolders: new Map(specs.filter((s) => s.kind === 'component').map((s) => [s.key, s.navFolder])),
+    navFolders: new Map([
+      ...componentSpecs.map((s) => [s.key, s.navFolder] as [string, string]),
+      // Subcomponents nav under the folder their own title names, which the
+      // emitters derive the same way — `Components/DE Card/Reviews`.
+      ...subSpecs.flatMap(({ subs }) =>
+        subs.map((sub) => [sub.key, specNavFolder('component', sub.key, sub.title)] as [string, string])),
+    ]),
   };
 
   for (const spec of specs) {
@@ -353,6 +361,29 @@ function viewPages(ws: Workspace): BuiltFile[] {
             PAGE_HEADING: JSON.stringify(displayName),
             OVERVIEW_DATA: JSON.stringify(data),
             REACT_STORIES_IMPORT: reactImport,
+          }),
+        });
+      }
+
+      // One Overview per subcomponent block, inside the subcomponent's own
+      // sidebar folder, built from the parent's api/variants documents.
+      for (const sub of subSpecs.find((s) => s.parent === spec)?.subs ?? []) {
+        const subData = buildSubcomponentOverviewData(sub, overviewCtx);
+        if (!subData) continue;
+        const subNav = overviewCtx.navFolders.get(sub.key)!;
+        const subDirName = toPascalCase(sub.name);
+        const subStories = path.join(ws.root, 'react', 'src', 'components', toPascalCase(spec.key), subDirName, 'stories.tsx');
+        const subPageDir = path.join(ws.root, 'storybook', 'content', 'components', dir, subDirName);
+        const subReactImport = fs.existsSync(subStories)
+          ? `import * as reactStories from '${path.relative(subPageDir, subStories).replace(/\\/g, '/').replace(/\.tsx$/, '')}';`
+          : 'const reactStories: any = null;';
+        files.push({
+          path: path.join(dir, subDirName, 'Overview.stories.tsx'),
+          content: renderTemplate(overviewTemplate, {
+            NAV_TITLE: `${subNav}/Overview`,
+            PAGE_HEADING: JSON.stringify(specDisplayName(subNav)),
+            OVERVIEW_DATA: JSON.stringify(subData),
+            REACT_STORIES_IMPORT: subReactImport,
           }),
         });
       }

@@ -177,6 +177,9 @@ function butterflySlice(key: string, ctx: OverviewContext): Dict | null {
   if (!g?.nodes?.[key]) return null;
   const edges = (g.edges ?? []).filter((e) => e.from === key || e.to === key);
   const names = new Set<string>([key]);
+  // A subcomponent's page shows its parent even though no edge ties them.
+  const own = g.nodes[key] as Dict;
+  if (typeof own.subcomponentOf === 'string') names.add(own.subcomponentOf);
   for (const e of edges) {
     names.add(e.from);
     names.add(e.to);
@@ -249,6 +252,84 @@ function slotExamples(folder: string, apiProps: Dict): Dict {
     out[name] = { example: key, anatomy, elements, layout: ex.layout ?? [] };
   }
   return out;
+}
+
+/** One `subcomponents:` block entry, read off the parent's spec documents. */
+export interface SubcomponentSpec {
+  /** Graph key — the parent key with the capitalized block name appended. */
+  key: string;
+  /** Block name as the spec declares it, e.g. `reviews`. */
+  name: string;
+  title: string;
+  api: Dict;
+  variants: Dict | null;
+}
+
+export function subcomponentsOf(folder: string, parentKey: string): SubcomponentSpec[] {
+  const read = (concern: string): Dict | null => {
+    for (const ext of ['yaml', 'yml']) {
+      const file = path.join(folder, `${concern}.${ext}`);
+      if (!fs.existsSync(file)) continue;
+      try {
+        return yaml.parse(fs.readFileSync(file, 'utf-8')) as Dict;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  };
+  const api = read('api');
+  const variantsDoc = read('variants');
+  const out: SubcomponentSpec[] = [];
+  for (const [name, raw] of Object.entries((api?.subcomponents as Dict) ?? {})) {
+    const entry = (raw ?? {}) as Dict;
+    out.push({
+      key: parentKey + name.charAt(0).toUpperCase() + name.slice(1),
+      name,
+      title: typeof entry.title === 'string' ? entry.title : name,
+      api: entry,
+      variants: ((variantsDoc?.subcomponents as Dict)?.[name] as Dict) ?? null,
+    });
+  }
+  return out;
+}
+
+/** The baked Overview document for one subcomponent, or null when its block lacks variants. */
+export function buildSubcomponentOverviewData(sub: SubcomponentSpec, ctx: OverviewContext): Dict | null {
+  const variantsDoc = sub.variants as { default?: Dict; variants?: Dict[] } | null;
+  if (!variantsDoc?.default) return null;
+
+  const elementsDefault: Dict = {};
+  for (const [el, body] of Object.entries((variantsDoc.default.elements as Dict) ?? {}))
+    elementsDefault[el] = normalizeElement((body ?? {}) as Dict);
+  const variants = (variantsDoc.variants ?? []).map((v) => {
+    const elements: Dict = {};
+    for (const [el, body] of Object.entries((v.elements as Dict) ?? {}))
+      elements[el] = normalizeElement((body ?? {}) as Dict);
+    const out: Dict = { configuration: v.configuration ?? {}, elements };
+    if (v.layout) out.layout = v.layout;
+    return out;
+  });
+
+  const used = new Set<string>();
+  collectTokens(elementsDefault, used);
+  collectTokens(variants, used);
+  const tokens: Dict = {};
+  for (const t of used) if (ctx.tokenValues.has(t)) tokens[t] = ctx.tokenValues.get(t);
+
+  return {
+    name: sub.key,
+    title: sub.title,
+    anatomy: sub.api.anatomy ?? {},
+    props: normalizeProps((sub.api.props as Dict) ?? {}),
+    invalid: [],
+    layoutDefault: variantsDoc.default.layout ?? [],
+    elementsDefault,
+    variants,
+    slotExamples: {},
+    tokens,
+    graph: butterflySlice(sub.key, ctx),
+  };
 }
 
 /** The baked JSON document one component's Overview page consumes, or null when the spec lacks variants. */

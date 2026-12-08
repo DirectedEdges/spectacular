@@ -29,8 +29,8 @@ interface NestedSite {
 }
 
 interface SpecRecord {
-  /** Which kind of spec this came from, straight off the run context. */
-  specKind: 'component' | 'composition';
+  /** Which kind of spec this came from — a `subcomponents:` block entry gets its own record. */
+  specKind: 'component' | 'composition' | 'subcomponent';
   /** The names this spec's `subcomponents:` block declares, already qualified. */
   subcomponents: string[];
   props: string[];
@@ -189,19 +189,43 @@ export class DependenciesAnalyzer implements Transformer {
     // join is applied here rather than left for a reader to guess.
     record.subcomponents = Object.keys(apiSubcomponents)
       .map((sub) => componentKey + sub.charAt(0).toUpperCase() + sub.slice(1));
-    for (const sub of Object.values(apiSubcomponents)) {
-      const subEntry = sub as Record<string, unknown>;
-      collectSlotTargets((subEntry.props ?? {}) as Record<string, unknown>, record);
-      // Subcomponents collapse into the parent: their instances become parent
-      // edges, but their element keys stay out of nested-path resolution.
-      collectAnatomy((subEntry.anatomy ?? {}) as Record<string, unknown>, record, false);
-    }
 
     collectVariantSections(variantsSource, props, record);
+
+    // Each subcomponent gets a record of its own, so an instance inside its
+    // anatomy is that subcomponent's edge, not the parent's — a card's reviews
+    // block holding a badge means the reviews depend on the badge, and the
+    // card composes the reviews. The parent keeps only the declaration.
     const sourceSubcomponents = (variantsSource.subcomponents ?? {}) as Record<string, unknown>;
-    for (const [subName, sub] of Object.entries(sourceSubcomponents)) {
-      const subProps = ((apiSubcomponents[subName] as Record<string, unknown> | undefined)?.props ?? {}) as Record<string, unknown>;
-      collectVariantSections(sub as Record<string, unknown>, subProps, record);
+    for (const [subName, sub] of Object.entries(apiSubcomponents)) {
+      const subEntry = sub as Record<string, unknown>;
+      const subKey = componentKey + subName.charAt(0).toUpperCase() + subName.slice(1);
+      const subProps = (subEntry.props ?? {}) as Record<string, unknown>;
+      const subRecord: SpecRecord = {
+        specKind: 'subcomponent',
+        subcomponents: [],
+        props: Object.keys(subProps).sort((a, b) => a.localeCompare(b)),
+        elementTargets: new Map(),
+        instanceSites: new Map(),
+        swapCandidates: new Map(),
+        slotTargets: new Map(),
+        exampleTargets: new Map(),
+        exampleOrigins: new Map(),
+        exampleRefs: new Map(),
+        usageSites: [],
+        nestedSites: [],
+      };
+      collectSlotTargets(subProps, subRecord);
+      collectAnatomy((subEntry.anatomy ?? {}) as Record<string, unknown>, subRecord, true);
+      const sourceSub = sourceSubcomponents[subName] as Record<string, unknown> | undefined;
+      if (sourceSub) {
+        collectVariantSections(sourceSub, subProps, subRecord);
+        collectExampleOrigins(sourceSub, subRecord);
+      }
+      inheritExampleOrigins(subRecord);
+      // A spec folder of its own is the stronger claim: never shadow one with
+      // the parent's block view of the same name.
+      if (!this._records.has(subKey)) this._records.set(subKey, subRecord);
     }
 
     const slotContentExamples = (examplesSource.slotContentExamples ?? {}) as Record<string, unknown>;
@@ -215,9 +239,6 @@ export class DependenciesAnalyzer implements Transformer {
     // in one document, a split spec in two.
     collectExampleOrigins(variantsSource, record);
     collectExampleOrigins(examplesSource, record);
-    for (const sub of Object.values(sourceSubcomponents)) {
-      collectExampleOrigins(sub as Record<string, unknown>, record);
-    }
     inheritExampleOrigins(record);
 
     this._records.set(componentKey, record);

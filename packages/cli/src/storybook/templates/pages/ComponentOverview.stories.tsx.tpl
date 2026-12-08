@@ -1019,7 +1019,16 @@ function DependencyButterfly() {
 
   const left = groupWing('left');
   const right = groupWing('right');
-  const lone = !OUT.length && !IN.length;
+  // Every subcomponent of the focus shows on the left, edge or no edge — a
+  // declared part is composed even when it is not a nested instance.
+  const partNames = new Set(left.parts.map((r) => r.other));
+  for (const [n, node] of Object.entries(BF.nodes) as any) {
+    if (node.subcomponentOf !== BF.focus || n === BF.focus || partNames.has(n)) continue;
+    left.parts.push({ pair: { from: BF.focus, to: n, kinds: {} }, kinds: [], other: n });
+  }
+  left.parts.sort((a, b) => a.other.localeCompare(b.other));
+  const parentOf: string | null = (BF.nodes[BF.focus] || {}).subcomponentOf || null;
+  const lone = !OUT.length && !IN.length && !left.parts.length && !parentOf;
   const directDeps = OUT.length;
   const directDependents = IN.length;
   const indirectDependents = Object.keys(BF.transitiveDependents || {}).length;
@@ -1102,7 +1111,21 @@ function DependencyButterfly() {
             </dl>
           </div>
         </div>
-        {lone ? null : wing(right, 'right')}
+        {lone ? null : (
+          <div className="wing right">
+            {parentOf ? (
+              <div className="group parts">
+                <div className="group-head">Subcomponent of<span className="ct">1</span></div>
+                <div className="pills">
+                  {BF.navs[parentOf]
+                    ? <a className="pill component" href={overviewHref(BF.navs[parentOf])} target="_top" style={{ background: ID_FILL.component, borderColor: ID_LINE.component }}><span className="nm">{parentOf}</span></a>
+                    : <span className="pill component" style={{ background: ID_FILL.component, borderColor: ID_LINE.component }}><span className="nm">{parentOf}</span></span>}
+                </div>
+              </div>
+            ) : null}
+            {wing(right, 'right')}
+          </div>
+        )}
       </div>
       {lone ? <p className="lone-note">No ties in either direction.</p> : null}
 
