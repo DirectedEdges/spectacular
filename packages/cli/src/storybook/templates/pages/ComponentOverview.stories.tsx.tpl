@@ -885,9 +885,13 @@ const GROUP_TITLE: Record<'left' | 'right', Record<GroupId, string>> = {
 
 // Story id from a nav title the way Storybook sanitizes titles, so a pill can
 // deep-link to another component's Overview page in this same Storybook.
+// The page renders inside the preview iframe, so a relative `?path=` resolves
+// against iframe.html and strands the reader on the bare preview — the href
+// must point at the manager root for `target="_top"` to land in the full UI.
 const overviewHref = (nav: string) => {
   const id = (nav + '/Overview').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  return `?path=/story/${id}--page`;
+  const managerRoot = document.location.pathname.replace(/iframe\.html.*$/, '');
+  return `${managerRoot}?path=/story/${id}--page`;
 };
 
 const DEPS_CSS = `
