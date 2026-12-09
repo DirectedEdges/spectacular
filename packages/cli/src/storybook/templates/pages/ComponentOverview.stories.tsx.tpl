@@ -32,7 +32,9 @@ const CSS = `
 .sxov .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.93em; }
 .sxov .section { background:var(--surface); border:1px solid var(--border); border-radius:8px; margin-top:20px; }
 .sxov .stage { display:flex; align-items:center; justify-content:center; border-radius:8px 8px 0 0;
-  background-image:radial-gradient(var(--stage-dot) 1px,transparent 1px); background-size:16px 16px; position:relative; padding:50px 20px; box-sizing:border-box; }
+  background-image:radial-gradient(var(--stage-dot) 1px,transparent 1px); background-size:16px 16px; position:relative; padding:50px 20px; box-sizing:border-box;
+  max-height:500px; overflow-y:auto; }
+.sxov .stage .render-host { margin:auto 0; }
 .sxov .render-host { max-width:85%; }
 .sxov .split { display:grid; grid-template-columns:var(--split-left, 40%) minmax(0,1fr); border-top:1px solid var(--grid); position:relative; }
 .sxov .split-handle { position:absolute; top:0; bottom:0; left:var(--split-left, 40%); width:9px; margin-left:-4px; cursor:col-resize; z-index:3; touch-action:none; }
