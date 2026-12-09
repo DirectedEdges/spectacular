@@ -674,9 +674,11 @@ function engine(root: HTMLElement): void {
     const v = entry.value;
     const sw = typeof v === "string" && /^#/.test(v) ? `<span class="sw" style="background:${v}"></span>` : "";
     if (entry.token) {
+      // Token picker parked for now — flip to re-enable; the menu code stays.
+      const TOKEN_PICKER_ENABLED = false;
       const type = entry.tokenType;
       const options = type && (DATA.tokenCatalog || {})[type];
-      if (pickable && options && options.length) {
+      if (TOKEN_PICKER_ENABLED && pickable && options && options.length) {
         return `${sw}<button type="button" class="tok tokpick" data-token="${escapeHtml(entry.token)}" data-type="${escapeHtml(type)}" title="Choose a ${escapeHtml(type)} token">${escapeHtml(entry.token)}<span class="caret">▾</span></button>`;
       }
       return `${sw}<span class="tok">${escapeHtml(entry.token)}</span>`;
@@ -1462,12 +1464,11 @@ function StylingUsage() {
     ));
   };
 
-  // Tokens on the right, in the token display: swatch, bold mono name, kind.
-  const tokenLine = (name: string, type: string | null, kind: string | null, suffix?: string) => (
+  // Tokens in the token display: swatch and bold mono name.
+  const tokenLine = (name: string, type: string | null, _kind: string | null, suffix?: string) => (
     <span className="su-key" key={`${name} ${suffix ?? ''}`}>
       <SuSwatch name={name} type={type} />
       <span>{name}</span>
-      {kind ? <span className="kindtag">{kind}</span> : null}
       {suffix ? <span className="su-site">{suffix}</span> : null}
     </span>
   );
