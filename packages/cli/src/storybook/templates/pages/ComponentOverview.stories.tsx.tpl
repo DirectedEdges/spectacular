@@ -130,8 +130,8 @@ const CSS = `
 .sxov button.tokpick { font:inherit; font-weight:700; color:var(--ink); background:none; border:none; border-radius:4px; padding:0 2px; cursor:pointer; display:inline-flex; align-items:center; gap:4px; }
 .sxov button.tokpick:hover { background:var(--wash); color:var(--bar); }
 .sxov .tokpick .caret { font-size:9px; color:var(--muted); }
-.sxov .tokmenu { position:absolute; left:20px; right:20px; z-index:20; background:var(--surface); border:1px solid var(--border); border-radius:8px;
-  box-shadow:0 6px 24px rgba(11,11,11,0.14); padding:8px; }
+.sxov .tokmenu { position:fixed; width:300px; z-index:40; background:var(--surface); border:1px solid var(--border); border-radius:8px;
+  box-shadow:0 6px 24px rgba(11,11,11,0.14); padding:8px; box-sizing:border-box; }
 .sxov .tokmenu .tokfind { width:100%; box-sizing:border-box; background:var(--page); color:var(--ink); border:1px solid var(--border); border-radius:6px; padding:5px 9px; font:inherit; font-size:13px; margin-bottom:6px; }
 .sxov .tokmenu .tokopts { max-height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:1px; }
 .sxov .tokmenu .tokopts button { display:flex; align-items:center; gap:8px; width:100%; text-align:left; font:inherit; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px;
@@ -813,14 +813,17 @@ function engine(root: HTMLElement): void {
     const current = btn.dataset.token;
     const options = (DATA.tokenCatalog[type] || []) as any[];
 
+    // A fixed-position popover outside the pane's scroll flow, anchored to the
+    // clicked token and clamped to the viewport.
     const menu = document.createElement("div");
     menu.className = "tokmenu";
-    const paneRect = pane.getBoundingClientRect();
     const btnRect = btn.getBoundingClientRect();
-    menu.style.top = btnRect.bottom - paneRect.top + pane.scrollTop + 4 + "px";
+    menu.style.left = Math.max(8, Math.min(btnRect.left, window.innerWidth - 308)) + "px";
+    menu.style.top = Math.min(btnRect.bottom + 4, window.innerHeight - 340) + "px";
     menu.innerHTML = `<input type="text" class="tokfind" placeholder="Search ${escapeHtml(type)} tokens…" aria-label="Search tokens">
       <div class="tokopts"></div>`;
-    pane.appendChild(menu);
+    root.appendChild(menu);
+    pane.addEventListener("scroll", closeTokenMenu, { once: true });
 
     const list = menu.querySelector(".tokopts") as any;
     const render = (filter: string) => {
