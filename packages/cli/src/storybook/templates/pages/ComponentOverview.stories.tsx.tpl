@@ -895,7 +895,10 @@ function engine(root: HTMLElement): void {
   // so nothing in the Anatomy/Props row is height-capped or forced to scroll.
   function syncPaneHeight(): void {
     const pane = q(".pane-detail");
-    pane.style.minHeight = selectedEl ? q(".stylePane").scrollHeight + "px" : "";
+    // Clear first: the panel fills the pane, so measuring under the previous
+    // min-height reads the old height back and the row can never shrink.
+    pane.style.minHeight = "";
+    if (selectedEl) pane.style.minHeight = q(".stylePane").scrollHeight + "px";
   }
 
   function showPane(): void {
