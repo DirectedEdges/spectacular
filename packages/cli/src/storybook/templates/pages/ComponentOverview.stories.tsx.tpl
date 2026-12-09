@@ -938,52 +938,61 @@ function engine(root: HTMLElement): void {
   function drawAnnotations(): void {
     const inner = q(".stage-inner"), svg = q(".anno-svg"), layer = q(".anno-layer"), host = q(".render-host");
     const base = inner.getBoundingClientRect();
-    const box = host.getBoundingClientRect();
+    const boxRect = host.getBoundingClientRect();
+    const box = { left: boxRect.left - base.left, right: boxRect.right - base.left, top: boxRect.top - base.top, bottom: boxRect.bottom - base.top };
     const focusName = hoverEl ?? selectedEl;
-    const MARK_R = 9, GAP = 26, SPACING = 26;
+    // The plugin's constants, scaled to this page's 18px dot (it uses 24px).
+    const SIZE = 18, R = SIZE / 2, GAP = 24, THRESHOLD = 22;
 
-    const sides: any = { left: [], right: [] };
-    for (const [name, n] of markerIndex) {
-      const el = findStageEl(name);
-      if (!el) continue;
-      const r = el.getBoundingClientRect();
-      if (!r.width && !r.height) continue;
-      const rel = { left: r.left - base.left, right: r.right - base.left, top: r.top - base.top, bottom: r.bottom - base.top };
-      const cy = (rel.top + rel.bottom) / 2;
-      const side = (r.left + r.right) / 2 < (box.left + box.right) / 2 ? "left" : "right";
-      sides[side].push({ name, n, rel, cy });
-    }
+    const placed: Array<{ x: number; y: number }> = [];
+    const collides = (x: number, y: number) =>
+      placed.some((p) => Math.abs(p.x - x) < THRESHOLD && Math.abs(p.y - y) < THRESHOLD);
 
     const defsParts: string[] = [];
-    const outlineTarget: any = focusName ? findStageEl(focusName) : null;
-    for (const side of ["left", "right"]) {
-      const rows = sides[side].sort((a: any, b: any) => a.cy - b.cy);
-      // Stack down the rail: each marker wants its element's centre, pushed
-      // down just enough to clear the one above.
-      let lastY = -Infinity;
-      for (const row of rows) {
-        const my = Math.max(row.cy, lastY + SPACING);
-        lastY = my;
-        const mx = side === "left" ? box.left - base.left - GAP : box.right - base.left + GAP;
-        const ax = side === "left" ? row.rel.left : row.rel.right;
-        const tailStart = side === "left" ? mx + MARK_R : mx - MARK_R;
-        const dim = focusName && focusName !== row.name ? " dim" : "";
-        // Orthogonal tail: one horizontal line when the marker sits level with
-        // the element's centre, else two sides of a rectangle — out, then down
-        // the element's near edge to its centre.
-        const tail = Math.abs(my - row.cy) < 1
-          ? `M ${tailStart} ${my} L ${ax} ${my}`
-          : `M ${tailStart} ${my} L ${ax} ${my} L ${ax} ${row.cy}`;
-        defsParts.push(
-          `<g class="mk${dim}" data-mk="${row.name}">` +
-          `<path d="${tail}" stroke="var(--anno)" stroke-width="1" fill="none"></path>` +
-          `<circle cx="${mx}" cy="${my}" r="${MARK_R}" fill="var(--anno)"></circle>` +
-          `<text x="${mx}" y="${my}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="11" font-weight="700" font-family="system-ui">${row.n}</text>` +
-          `</g>`
+    for (const [name, n] of markerIndex) {
+      const elNode = findStageEl(name);
+      if (!elNode) continue;
+      const r = elNode.getBoundingClientRect();
+      if (!r.width && !r.height) continue;
+      const el = { left: r.left - base.left, right: r.right - base.left, top: r.top - base.top, bottom: r.bottom - base.top };
+      const cx = (el.left + el.right) / 2, cy = (el.top + el.bottom) / 2;
+
+      // Eight candidates — four sides by two rings, the dot aligned to the
+      // element's centre on the tail axis so every tail is a straight
+      // perpendicular. Distance is the tail's span; the nearest eligible
+      // candidate wins and a collision pushes to another side or the outer ring.
+      const ringOut = (ring: number) => (ring === 1 ? GAP + R : 2 * GAP + 1.5 * SIZE);
+      const candidates: Array<{ x: number; y: number; side: string; d: number }> = [];
+      for (const ring of [1, 2]) {
+        candidates.push(
+          { side: "left", x: box.left - ringOut(ring), y: cy, d: el.left - box.left + GAP + SIZE + (ring - 1) * (GAP + SIZE) },
+          { side: "top", x: cx, y: box.top - ringOut(ring), d: el.top - box.top + GAP + SIZE + (ring - 1) * (GAP + SIZE) },
+          { side: "right", x: box.right + ringOut(ring), y: cy, d: box.right - el.right + GAP + SIZE + (ring - 1) * (GAP + SIZE) },
+          { side: "bottom", x: cx, y: box.bottom + ringOut(ring), d: box.bottom - el.bottom + GAP + SIZE + (ring - 1) * (GAP + SIZE) },
         );
       }
+      const best = candidates
+        .filter((c) => c.d > 0.01 && !collides(c.x, c.y))
+        .sort((a, b) => a.d - b.d)[0];
+      if (!best) continue;
+      placed.push({ x: best.x, y: best.y });
+
+      const tail =
+        best.side === "left" ? `M ${best.x + R} ${best.y} L ${el.left} ${cy}` :
+        best.side === "right" ? `M ${best.x - R} ${best.y} L ${el.right} ${cy}` :
+        best.side === "top" ? `M ${best.x} ${best.y + R} L ${cx} ${el.top}` :
+        `M ${best.x} ${best.y - R} L ${cx} ${el.bottom}`;
+      const dim = focusName && focusName !== name ? " dim" : "";
+      defsParts.push(
+        `<g class="mk${dim}" data-mk="${name}">` +
+        `<path d="${tail}" stroke="var(--anno)" stroke-width="1" fill="none"></path>` +
+        `<circle cx="${best.x}" cy="${best.y}" r="${R}" fill="var(--anno)"></circle>` +
+        `<text x="${best.x}" y="${best.y}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="11" font-weight="700" font-family="system-ui">${n}</text>` +
+        `</g>`
+      );
     }
     svg.innerHTML = defsParts.join("");
+    const outlineTarget: any = focusName ? findStageEl(focusName) : null;
 
     // 1px orange outline sitting 1px outside the focused element's box.
     if (outlineTarget) {
