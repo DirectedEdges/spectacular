@@ -455,7 +455,7 @@ function engine(root: HTMLElement): void {
   // Manager-rooted Overview link, same derivation the butterfly pills use.
   function engineOverviewHref(nav: string): string {
     const id = (nav + "/Overview").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    return `${document.location.pathname.replace(/iframe\.html.*$/, "")}?path=/story/${id}--page`;
+    return `${document.location.pathname.replace(/iframe\.html.*$/, "")}?path=/${managerViewMode()}/${id}--page`;
   }
 
   // The instanced component's name, parenthetical after the element name,
@@ -937,8 +937,20 @@ const GROUP_TITLE: Record<'left' | 'right', Record<GroupId, string>> = {
 const overviewHref = (nav: string) => {
   const id = (nav + '/Overview').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const managerRoot = document.location.pathname.replace(/iframe\.html.*$/, '');
-  return `${managerRoot}?path=/story/${id}--page`;
+  return `${managerRoot}?path=/${managerViewMode()}/${id}--page`;
 };
+
+// The view mode the reader is already in, read off the manager's URL — a link
+// that hard-codes /story/ drops a docs reader into the unconstrained canvas.
+function managerViewMode(): string {
+  try {
+    const p = new URLSearchParams(window.top!.location.search).get('path') || '';
+    if (p.startsWith('/story/')) return 'story';
+  } catch {
+    // Cross-origin top (never in a local Storybook) — fall through.
+  }
+  return 'docs';
+}
 
 const DEPS_CSS = `
 .deps-report { font-family: "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.45;
