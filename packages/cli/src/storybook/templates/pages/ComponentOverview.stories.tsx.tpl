@@ -31,14 +31,20 @@ const CSS = `
 .sxov { --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
   --grid:#e1e0d9; --border:rgba(11,11,11,0.10); --wash:rgba(11,11,11,0.04);
   --t-string:#2a78d6; --t-enum:#4a3aa7; --t-boolean:#eb6834; --t-slot:#1baf7a; --t-number:#eda100; --t-image:#e87ba4;
-  --bar:#256abf; --stage-dot:rgba(11,11,11,0.07); --flash:rgba(37,106,191,0.14); --over-wash:rgba(37,106,191,0.07);
+  --bar:#256abf; --stage-dot:rgba(11,11,11,0.07); --flash:rgba(37,106,191,0.14); --over-wash:rgba(37,106,191,0.07); --anno:#f26322;
   color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; font-size:15px; line-height:1.45; }
 .sxov .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.93em; }
 .sxov .section { background:var(--surface); border:1px solid var(--border); border-radius:8px; margin-top:20px; }
 .sxov .stage { display:flex; align-items:center; justify-content:center; border-radius:8px 8px 0 0;
   background-image:radial-gradient(var(--stage-dot) 1px,transparent 1px); background-size:16px 16px; position:relative; padding:50px 20px; box-sizing:border-box;
   max-height:500px; overflow-y:auto; }
-.sxov .stage .render-host { margin:auto 0; }
+.sxov .stage-inner { position:relative; width:100%; display:flex; justify-content:center; margin:auto 0; }
+.sxov .anno-svg, .sxov .anno-layer { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+.sxov .anno-svg g.mk { transition:opacity 0.12s; }
+.sxov .anno-svg g.mk.dim { opacity:0.2; }
+.sxov .anno-outline { position:absolute; border:1px solid var(--anno); border-radius:2px; pointer-events:none; }
+.sxov .amark { width:15px; height:15px; border-radius:50%; background:var(--anno); color:#fff; font-family:system-ui,sans-serif; font-size:9.5px; font-weight:700;
+  display:inline-flex; align-items:center; justify-content:center; flex:none; box-shadow:0 0 0 1.5px var(--surface), 0 0 0 2.5px var(--anno); margin:0 2px; }
 .sxov .render-host { max-width:85%; }
 .sxov .split { display:grid; grid-template-columns:var(--split-left, 40%) minmax(0,1fr); border-top:1px solid var(--grid); position:relative; }
 .sxov .split-handle { position:absolute; top:0; bottom:0; left:var(--split-left, 40%); width:9px; margin-left:-4px; cursor:col-resize; z-index:3; touch-action:none; }
@@ -214,7 +220,13 @@ const CSS = `
 
 const MARKUP = `
 <div class="section">
-  <div class="stage"><div class="render-host"></div></div>
+  <div class="stage">
+    <div class="stage-inner">
+      <svg class="anno-svg" aria-hidden="true"></svg>
+      <div class="render-host"></div>
+      <div class="anno-layer"></div>
+    </div>
+  </div>
   <div class="split">
     <div class="split-handle" role="separator" aria-orientation="vertical" aria-label="Resize anatomy and props panes"></div>
     <div class="pane pane-left">
@@ -339,6 +351,7 @@ function engine(root: HTMLElement): void {
     const s = elementsMap[name] || {};
     if (val(s, "visible") === false) return null;
     const el = document.createElement(a.type === "text" ? "span" : "div");
+    if (!scope) el.setAttribute("data-element", name);
     const st = el.style as any;
     const opacity = val(s, "opacity");
     if (opacity != null && opacity !== 1) st.opacity = opacity;
@@ -497,6 +510,8 @@ function engine(root: HTMLElement): void {
 
   // ---------------- anatomy tree
   let prevSignature: any = {};
+  // Element name → marker number, in tree-walk order for the current variant.
+  let markerIndex = new Map<string, number>();
 
   // Manager-rooted Overview link, same derivation the butterfly pills use.
   function engineOverviewHref(nav: string): string {
@@ -515,14 +530,17 @@ function engine(root: HTMLElement): void {
 
   function renderTree(props: any, resolved: any): void {
     const included = new Set<string>();
+    markerIndex = new Map();
     function nodeHtml(name: string, children: any): string {
       const a = DATA.anatomy[name] || { type: "container" };
       const sig = JSON.stringify(resolved.elements[name]);
       const changed = prevSignature[name] !== undefined && prevSignature[name] !== sig;
       prevSignature[name] = sig;
       included.add(name);
+      if (!markerIndex.has(name)) markerIndex.set(name, markerIndex.size + 1);
       let html = `<li><div class="tnode${changed ? " flash" : ""}" data-el="${name}">
         <span class="ticon">${elementIcon(a.type)}</span>
+        <span class="amark">${markerIndex.get(name)}</span>
         <span class="tname">${escapeHtml(name)}</span>
         ${instanceRef(a)}
         ${a.role ? `<span class="trole">${escapeHtml(a.role)}</span>` : ""}
@@ -905,12 +923,101 @@ function engine(root: HTMLElement): void {
     if (selectedEl) pane.style.minHeight = q(".stylePane").scrollHeight + "px";
   }
 
+  // ---------------- stage annotations
+  // Markers outside the component box with tails to each element, mirroring the
+  // plugin's anatomy output: left-half elements rail left, right-half rail
+  // right, stacked in vertical order. Elements resolve through the emitted
+  // scaffolds' data-element attributes; the outermost match wins so a nested
+  // scaffold's same-named element never claims the marker.
+  let hoverEl: string | null = null;
+
+  function findStageEl(name: string): any {
+    return q(".render-host").querySelector(`[data-element="${name}"]`);
+  }
+
+  function drawAnnotations(): void {
+    const inner = q(".stage-inner"), svg = q(".anno-svg"), layer = q(".anno-layer"), host = q(".render-host");
+    const base = inner.getBoundingClientRect();
+    const box = host.getBoundingClientRect();
+    const focusName = hoverEl ?? selectedEl;
+    const MARK_R = 9, GAP = 26, SPACING = 26;
+
+    const sides: any = { left: [], right: [] };
+    for (const [name, n] of markerIndex) {
+      const el = findStageEl(name);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width && !r.height) continue;
+      const rel = { left: r.left - base.left, right: r.right - base.left, top: r.top - base.top, bottom: r.bottom - base.top };
+      const cy = (rel.top + rel.bottom) / 2;
+      const side = (r.left + r.right) / 2 < (box.left + box.right) / 2 ? "left" : "right";
+      sides[side].push({ name, n, rel, cy });
+    }
+
+    const defsParts: string[] = [];
+    const outlineTarget: any = focusName ? findStageEl(focusName) : null;
+    for (const side of ["left", "right"]) {
+      const rows = sides[side].sort((a: any, b: any) => a.cy - b.cy);
+      // Stack down the rail: each marker wants its element's centre, pushed
+      // down just enough to clear the one above.
+      let lastY = -Infinity;
+      for (const row of rows) {
+        const my = Math.max(row.cy, lastY + SPACING);
+        lastY = my;
+        const mx = side === "left" ? box.left - base.left - GAP : box.right - base.left + GAP;
+        const ax = side === "left" ? row.rel.left : row.rel.right;
+        const tailStart = side === "left" ? mx + MARK_R : mx - MARK_R;
+        const dim = focusName && focusName !== row.name ? " dim" : "";
+        defsParts.push(
+          `<g class="mk${dim}" data-mk="${row.name}">` +
+          `<path d="M ${tailStart} ${my} L ${ax} ${row.cy}" stroke="var(--anno)" stroke-width="1" fill="none"></path>` +
+          `<circle cx="${mx}" cy="${my}" r="${MARK_R}" fill="var(--surface)" stroke="var(--anno)" stroke-width="1.5"></circle>` +
+          `<circle cx="${mx}" cy="${my}" r="${MARK_R - 3}" fill="var(--anno)"></circle>` +
+          `<text x="${mx}" y="${my}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="8.5" font-weight="700" font-family="system-ui">${row.n}</text>` +
+          `</g>`
+        );
+      }
+    }
+    svg.innerHTML = defsParts.join("");
+
+    // 1px orange outline sitting 1px outside the focused element's box.
+    if (outlineTarget) {
+      const r = outlineTarget.getBoundingClientRect();
+      layer.innerHTML = `<div class="anno-outline" style="left:${r.left - base.left - 2}px;top:${r.top - base.top - 2}px;width:${r.width + 2}px;height:${r.height + 2}px;"></div>`;
+    } else {
+      layer.innerHTML = "";
+    }
+  }
+
+  // The React artwork commits asynchronously — measure on the next frames and
+  // once more after images and fonts settle.
+  function scheduleAnnotations(): void {
+    requestAnimationFrame(() => requestAnimationFrame(drawAnnotations));
+    setTimeout(drawAnnotations, 350);
+  }
+  try {
+    new ResizeObserver(() => drawAnnotations()).observe(q(".stage-inner"));
+  } catch {
+    window.addEventListener("resize", drawAnnotations);
+  }
+
+  function onTreeHover(e: any): void {
+    const node = e.target.closest(".tnode[data-el]");
+    const name = node && e.type === "mouseover" ? node.dataset.el : null;
+    if (name === hoverEl) return;
+    hoverEl = name;
+    drawAnnotations();
+  }
+  q(".tree").addEventListener("mouseover", onTreeHover);
+  q(".tree").addEventListener("mouseout", onTreeHover);
+
   function showPane(): void {
     q(".stylePane").classList.toggle("open", selectedEl !== null);
     for (const n of root.querySelectorAll(".tnode[data-el]"))
       n.classList.toggle("selected", (n as any).dataset.el === selectedEl);
     if (selectedEl) renderStyling();
     syncPaneHeight();
+    drawAnnotations();
   }
 
   function onTreeClick(e: any): void {
@@ -938,6 +1045,7 @@ function engine(root: HTMLElement): void {
     renderTree(state, currentResolved);
     if (rebuildProps) renderProps();
     showPane();
+    scheduleAnnotations();
   }
 
   // Drag the Anatomy/Props divider between 25% and 50% of the row.
