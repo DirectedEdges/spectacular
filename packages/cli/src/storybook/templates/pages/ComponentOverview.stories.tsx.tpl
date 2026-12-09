@@ -46,7 +46,9 @@ const CSS = `
 .sxov .pane h3 { font-size:12px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--muted); margin:22px 0 10px; }
 .sxov .tree { list-style:none; margin:0; padding:0; }
 .sxov .tree ul { list-style:none; margin:0 0 0 9px; padding:0 0 0 22px; border-left:1px solid var(--grid); }
-.sxov .tnode { display:flex; align-items:center; gap:8px; padding:6px 6px; border-radius:6px; min-width:0; cursor:pointer; }
+.sxov .pane-left { overflow:hidden; }
+.sxov .tnode { display:flex; align-items:center; gap:8px; padding:6px 6px; border-radius:6px; min-width:0; max-width:100%; overflow:hidden; cursor:pointer; }
+.sxov .tnode .tref { overflow:hidden; text-overflow:ellipsis; }
 .sxov .tnode:hover { background:var(--wash); }
 .sxov .tnode.selected { background:var(--wash); box-shadow:inset 0 0 0 1px var(--bar); }
 .sxov .tnode.flash { animation:sxov-flash 0.9s ease-out; }
