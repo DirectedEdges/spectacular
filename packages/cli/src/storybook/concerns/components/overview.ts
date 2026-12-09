@@ -383,7 +383,6 @@ export function buildSubcomponentOverviewData(sub: SubcomponentSpec, ctx: Overvi
     slotExamples: {},
     styling: null,
     tokens,
-    tokenCatalog: ctx.tokenCatalog,
     graph: butterflySlice(sub.key, ctx),
   };
 }
@@ -445,7 +444,6 @@ export function buildOverviewData(
     slotExamples: examples,
     styling: stylingUsage(folder),
     tokens,
-    tokenCatalog: ctx.tokenCatalog,
     graph: butterflySlice(key, ctx),
   };
 }

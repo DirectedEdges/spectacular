@@ -369,6 +369,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
             PAGE_HEADING: JSON.stringify(displayName),
             OVERVIEW_DATA: JSON.stringify(data),
             REACT_STORIES_IMPORT: reactImport,
+            TOKEN_CATALOG_IMPORT: "import TOKEN_CATALOG from '../../tokenCatalog.json';",
           }),
         });
       }
@@ -392,6 +393,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
             PAGE_HEADING: JSON.stringify(specDisplayName(subNav)),
             OVERVIEW_DATA: JSON.stringify(subData),
             REACT_STORIES_IMPORT: subReactImport,
+            TOKEN_CATALOG_IMPORT: "import TOKEN_CATALOG from '../../../tokenCatalog.json';",
           }),
         });
       }
@@ -452,6 +454,10 @@ export const components: Concern = {
         path: 'modes.json',
         content: JSON.stringify(deriveModes(ws, ws.config.conventions.storybook?.modes), null, 2) + '\n',
       },
+      // The workspace token catalogue, published once and imported by every
+      // Overview page — baking it per page multiplied ~130KB across the
+      // catalogue and made every publish rewrite megabytes.
+      { path: 'tokenCatalog.json', content: JSON.stringify(foundationsCatalog(ws)) + '\n' },
       // Always written, empty list included: a consumer importing it at build
       // time must resolve before the workspace has a composition.
       { path: 'compositions.json', content: JSON.stringify(deriveCompositions(ws), null, 2) + '\n' },

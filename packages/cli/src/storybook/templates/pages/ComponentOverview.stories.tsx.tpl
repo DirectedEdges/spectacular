@@ -16,6 +16,10 @@ import type { Meta, StoryObj } from '@storybook/react';
 
 const DATA: any = {{OVERVIEW_DATA}};
 
+// The workspace token catalogue, published once beside the pages — see
+// tokenCatalog.json in the components concern.
+{{TOKEN_CATALOG_IMPORT}}
+
 // The component's own emitted React stories, when the workspace emitted them —
 // the artwork renders the real component through its Default story, and the
 // spec-drawn approximation below is only the fallback.
@@ -284,7 +288,7 @@ function engine(root: HTMLElement): void {
   // The $type a token belongs to, off the baked catalogue, for values whose
   // spec entry predates the $type being kept.
   function tokenTypeOf(name: string): string | undefined {
-    for (const [type, list] of Object.entries(DATA.tokenCatalog || {}) as any)
+    for (const [type, list] of Object.entries(TOKEN_CATALOG || {}) as any)
       if (list.some((t: any) => t.name === name)) return type;
     return undefined;
   }
@@ -677,7 +681,7 @@ function engine(root: HTMLElement): void {
       // Token picker parked for now — flip to re-enable; the menu code stays.
       const TOKEN_PICKER_ENABLED = false;
       const type = entry.tokenType;
-      const options = type && (DATA.tokenCatalog || {})[type];
+      const options = type && (TOKEN_CATALOG || {})[type];
       if (TOKEN_PICKER_ENABLED && pickable && options && options.length) {
         return `${sw}<button type="button" class="tok tokpick" data-token="${escapeHtml(entry.token)}" data-type="${escapeHtml(type)}" title="Choose a ${escapeHtml(type)} token">${escapeHtml(entry.token)}<span class="caret">▾</span></button>`;
       }
@@ -831,7 +835,7 @@ function engine(root: HTMLElement): void {
     const styleKey = row.dataset.key;
     const type = btn.dataset.type;
     const current = btn.dataset.token;
-    const options = (DATA.tokenCatalog[type] || []) as any[];
+    const options = (TOKEN_CATALOG[type] || []) as any[];
 
     // A fixed-position popover outside the pane's scroll flow, anchored to the
     // clicked token and clamped to the viewport.
@@ -1436,7 +1440,7 @@ for (const key of ['variables', 'colorStyles', 'textStyles', 'effectStyles']) {
 }
 
 const suTokenValue = (name: string, type: string | null): any =>
-  type ? ((DATA.tokenCatalog || {})[type] || []).find((t: any) => t.name === name)?.value : undefined;
+  type ? ((TOKEN_CATALOG || {})[type] || []).find((t: any) => t.name === name)?.value : undefined;
 
 function SuSwatch({ name, type }: { name: string; type: string | null }) {
   const v = suTokenValue(name, type);
