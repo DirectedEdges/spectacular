@@ -479,7 +479,7 @@ function engine(root: HTMLElement): void {
   // Manager-rooted Overview link, same derivation the butterfly pills use.
   function engineOverviewHref(nav: string): string {
     const id = (nav + "/Overview").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    return `${document.location.pathname.replace(/iframe\.html.*$/, "")}?path=/${managerViewMode()}/${id}--page`;
+    return `${document.location.pathname.replace(/iframe\.html.*$/, "")}?path=${managerViewMode() === "story" ? `/story/${id}--page` : `/docs/${id}--overview`}`;
   }
 
   // The instanced component's name, parenthetical after the element name,
@@ -1049,7 +1049,7 @@ const GROUP_TITLE: Record<'left' | 'right', Record<GroupId, string>> = {
 const overviewHref = (nav: string) => {
   const id = (nav + '/Overview').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const managerRoot = document.location.pathname.replace(/iframe\.html.*$/, '');
-  return `${managerRoot}?path=/${managerViewMode()}/${id}--page`;
+  return `${managerRoot}?path=${managerViewMode() === "story" ? `/story/${id}--page` : `/docs/${id}--overview`}`;
 };
 
 // The view mode the reader is already in, read off the manager's URL — a link
