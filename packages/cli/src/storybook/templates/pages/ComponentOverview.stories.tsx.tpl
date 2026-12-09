@@ -43,8 +43,8 @@ const CSS = `
 .sxov .anno-svg g.mk { transition:opacity 0.12s; }
 .sxov .anno-svg g.mk.dim { opacity:0.2; }
 .sxov .anno-outline { position:absolute; border:1px solid var(--anno); border-radius:2px; pointer-events:none; }
-.sxov .amark { width:15px; height:15px; border-radius:50%; background:var(--anno); color:#fff; font-family:system-ui,sans-serif; font-size:9.5px; font-weight:700;
-  display:inline-flex; align-items:center; justify-content:center; flex:none; box-shadow:0 0 0 1.5px var(--surface), 0 0 0 2.5px var(--anno); margin:0 2px; }
+.sxov .amark { width:18px; height:18px; border-radius:50%; background:var(--anno); color:#fff; font-family:system-ui,sans-serif; font-size:11.5px; font-weight:700;
+  display:inline-flex; align-items:center; justify-content:center; flex:none; }
 .sxov .render-host { max-width:85%; }
 .sxov .split { display:grid; grid-template-columns:var(--split-left, 40%) minmax(0,1fr); border-top:1px solid var(--grid); position:relative; }
 .sxov .split-handle { position:absolute; top:0; bottom:0; left:var(--split-left, 40%); width:9px; margin-left:-4px; cursor:col-resize; z-index:3; touch-action:none; }
@@ -539,8 +539,8 @@ function engine(root: HTMLElement): void {
       included.add(name);
       if (!markerIndex.has(name)) markerIndex.set(name, markerIndex.size + 1);
       let html = `<li><div class="tnode${changed ? " flash" : ""}" data-el="${name}">
-        <span class="ticon">${elementIcon(a.type)}</span>
         <span class="amark">${markerIndex.get(name)}</span>
+        <span class="ticon">${elementIcon(a.type)}</span>
         <span class="tname">${escapeHtml(name)}</span>
         ${instanceRef(a)}
         ${a.role ? `<span class="trole">${escapeHtml(a.role)}</span>` : ""}
@@ -968,12 +968,17 @@ function engine(root: HTMLElement): void {
         const ax = side === "left" ? row.rel.left : row.rel.right;
         const tailStart = side === "left" ? mx + MARK_R : mx - MARK_R;
         const dim = focusName && focusName !== row.name ? " dim" : "";
+        // Orthogonal tail: one horizontal line when the marker sits level with
+        // the element's centre, else two sides of a rectangle — out, then down
+        // the element's near edge to its centre.
+        const tail = Math.abs(my - row.cy) < 1
+          ? `M ${tailStart} ${my} L ${ax} ${my}`
+          : `M ${tailStart} ${my} L ${ax} ${my} L ${ax} ${row.cy}`;
         defsParts.push(
           `<g class="mk${dim}" data-mk="${row.name}">` +
-          `<path d="M ${tailStart} ${my} L ${ax} ${row.cy}" stroke="var(--anno)" stroke-width="1" fill="none"></path>` +
-          `<circle cx="${mx}" cy="${my}" r="${MARK_R}" fill="var(--surface)" stroke="var(--anno)" stroke-width="1.5"></circle>` +
-          `<circle cx="${mx}" cy="${my}" r="${MARK_R - 3}" fill="var(--anno)"></circle>` +
-          `<text x="${mx}" y="${my}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="8.5" font-weight="700" font-family="system-ui">${row.n}</text>` +
+          `<path d="${tail}" stroke="var(--anno)" stroke-width="1" fill="none"></path>` +
+          `<circle cx="${mx}" cy="${my}" r="${MARK_R}" fill="var(--anno)"></circle>` +
+          `<text x="${mx}" y="${my}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="11" font-weight="700" font-family="system-ui">${row.n}</text>` +
           `</g>`
         );
       }
