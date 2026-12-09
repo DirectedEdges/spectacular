@@ -168,17 +168,17 @@ const CSS = `
 .sxov .su-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:16px 20px 0; }
 .sxov .su-head h2 { font-size:20px; font-weight:700; margin:0; }
 .sxov .su-body { padding:12px 20px 20px; }
-.sxov .su-row { display:grid; grid-template-columns:minmax(180px,260px) 1fr; gap:10px; padding:8px 0; align-items:baseline; border-top:1px solid var(--grid); }
-.sxov .su-body.bytoken .su-row { grid-template-columns:1fr 1fr; }
-.sxov .su-body.byprop .su-chips { flex-direction:column; align-items:flex-start; }
+.sxov .su-colhead { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding-bottom:6px; border-bottom:1px solid var(--grid); }
+.sxov .su-colhead span { font-size:12px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--muted); }
+.sxov .su-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:8px 0; align-items:baseline; border-top:1px solid var(--grid); }
 .sxov .su-row:first-of-type { border-top:none; }
+.sxov .su-colhead + .su-row { border-top:none; }
 .sxov .su-key { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:7px; min-width:0; overflow-wrap:anywhere; }
 .sxov .su-key .sw { width:11px; height:11px; border-radius:2px; border:1px solid var(--border); flex:none; }
 .sxov .su-key .kindtag { font-family:system-ui,sans-serif; font-size:10px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:var(--muted); flex:none; }
-.sxov .su-chips { display:flex; gap:6px; flex-wrap:wrap; min-width:0; }
-.sxov .suchip { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; background:var(--wash); border:1px solid var(--border); border-radius:5px; padding:2px 8px; color:var(--ink-2); display:inline-flex; align-items:center; gap:6px; }
-.sxov .suchip .sw { width:10px; height:10px; border-radius:2px; border:1px solid var(--border); flex:none; }
-.sxov .suchip .ct { font-size:10.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.sxov .su-prop { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; color:var(--ink-2); overflow-wrap:break-word; }
+.sxov .su-prop .ct, .sxov .su-site { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; font-family:system-ui,sans-serif; }
+.sxov .su-stack { display:flex; flex-direction:column; gap:5px; align-items:flex-start; min-width:0; }
 .sxov .none-note { font-size:13.5px; color:var(--muted); font-style:italic; }
 
 /* ---------- page tabs ---------- */
@@ -233,7 +233,7 @@ const MARKUP = `
         <div class="sig"></div>
         <h3 style="margin-top:0" class="sContentHead">Content</h3>
         <div class="sContent"></div>
-        <h3 class="sExtraHead">Visual styling</h3>
+        <h3 class="sExtraHead">Visual</h3>
         <div class="sExtra"></div>
         <h3 class="sLayoutHead">Layout</h3>
         <div class="sLayout"></div>
@@ -1449,26 +1449,28 @@ function StylingUsage() {
   }
   const keys = [...groups.keys()].sort((a, b) => a.localeCompare(b));
 
-  // By token: one chip per property, duplicates consolidated into a count.
-  const propertyChips = (entries: SuEntry[]) => {
+  // Properties on the left, in the styling pane's key style, duplicates
+  // consolidated into a count.
+  const propertyList = (entries: SuEntry[]) => {
     const totals = new Map<string, number>();
     for (const e of entries) {
       const n = Object.values(e.appliedTo).reduce((a: any, b: any) => a + b, 0);
       totals.set(e.appliedAs, (totals.get(e.appliedAs) ?? 0) + n);
     }
     return [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([prop, n]) => (
-      <span className="suchip" key={prop}>{prop}{n > 1 ? <span className="ct">×{n}</span> : null}</span>
+      <span className="su-prop" key={prop}>{prop}{n > 1 ? <span className="ct"> ×{n}</span> : null}</span>
     ));
   };
 
-  // By property: one stacked chip per token application site.
-  const tokenChips = (e: SuEntry) =>
-    Object.entries(e.appliedTo).map(([el, n]) => (
-      <span className="suchip" key={`${e.name} ${el}`}>
-        <SuSwatch name={e.name} type={e.type} />
-        {e.name} · {el}{(n as any) > 1 ? <span className="ct">×{String(n)}</span> : null}
-      </span>
-    ));
+  // Tokens on the right, in the token display: swatch, bold mono name, kind.
+  const tokenLine = (name: string, type: string | null, kind: string | null, suffix?: string) => (
+    <span className="su-key" key={`${name} ${suffix ?? ''}`}>
+      <SuSwatch name={name} type={type} />
+      <span>{name}</span>
+      {kind ? <span className="kindtag">{kind}</span> : null}
+      {suffix ? <span className="su-site">{suffix}</span> : null}
+    </span>
+  );
 
   return (
     <div className="section">
@@ -1482,20 +1484,30 @@ function StylingUsage() {
           ))}
         </div>
       </div>
-      <div className={`su-body ${mode === 'token' ? 'bytoken' : 'byprop'}`}>
+      <div className="su-body">
+        <div className="su-colhead"><span>Property</span><span>Token</span></div>
         {keys.map((k) => {
           const entries = groups.get(k)!;
           const first = entries[0];
           return (
             <div className="su-row" key={k}>
-              <span className="su-key">
-                {mode === 'token' ? <SuSwatch name={k} type={first.type} /> : null}
-                <span>{k}</span>
-                {mode === 'token' ? <span className="kindtag">{first.kind}</span> : null}
-              </span>
-              <span className="su-chips">
-                {mode === 'token' ? propertyChips(entries) : entries.flatMap(tokenChips)}
-              </span>
+              {mode === 'token' ? (
+                <>
+                  <span className="su-stack">{propertyList(entries)}</span>
+                  {tokenLine(k, first.type, first.kind)}
+                </>
+              ) : (
+                <>
+                  <span className="su-prop">{k}</span>
+                  <span className="su-stack">
+                    {entries.flatMap((e) =>
+                      Object.entries(e.appliedTo).map(([el, n]) =>
+                        tokenLine(e.name, e.type, e.kind, `· ${el}${(n as any) > 1 ? ` ×${String(n)}` : ''}`)
+                      )
+                    )}
+                  </span>
+                </>
+              )}
             </div>
           );
         })}
