@@ -40,7 +40,8 @@ const CSS = `
 .sxov .split-handle:hover::after, .sxov .split-handle.dragging::after { background:var(--bar); }
 @media (max-width:760px) { .sxov .split { grid-template-columns:1fr; } .sxov .pane-left { border-right:none !important; border-bottom:1px solid var(--grid); } .sxov .split-handle { display:none; } }
 .sxov .pane { padding:16px 20px 20px; min-width:0; }
-.sxov .pane-left { border-right:1px solid var(--grid); }
+.sxov .pane-left { border-right:1px solid var(--grid); padding-right:4px; }
+.sxov .pane-detail { padding-left:4px; }
 .sxov .pane-detail { position:relative; overflow:hidden; }
 .sxov .pane h2 { font-size:20px; font-weight:700; margin:0 0 12px; }
 .sxov .pane h3 { font-size:12px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--muted); margin:22px 0 10px; }
