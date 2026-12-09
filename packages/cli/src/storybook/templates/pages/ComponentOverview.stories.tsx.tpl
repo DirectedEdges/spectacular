@@ -973,9 +973,11 @@ function DependencyButterfly() {
       left: { x: c.left - base.left, y: c.top - base.top + c.height / 2 },
       right: { x: c.right - base.left, y: c.top - base.top + c.height / 2 },
     };
+    const PART_COLOR = '#98948c';
     const defs = KINDS.map((k) =>
       `<marker id="ov-ah-${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="${KIND_COLOR[k]}"></path></marker>`
-    ).join('');
+    ).join('') +
+      `<marker id="ov-ah-part" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="${PART_COLOR}"></path></marker>`;
     const out: string[] = [];
     for (const side of ['left', 'right'] as const) {
       const wing = canvas.querySelector(`.wing.${side}`);
@@ -992,12 +994,24 @@ function DependencyButterfly() {
         const d = `M ${a.x} ${a.y} C ${a.x + dirX * dx} ${a.y}, ${endX - dirX * dx} ${b.y}, ${endX} ${b.y}`;
         const key = el.dataset.pair || '';
         const pair = PAIRS.get(key);
-        if (!pair) continue;
-        const dom = dominantKind(pairKinds(pair));
+        // A pill with no edge pair is a composition relation — a declared
+        // subcomponent, or the focused subcomponent's parent — drawn as a
+        // neutral connector so nothing floats unattached to the card.
+        let stroke: string, dash: boolean, marker: string;
+        if (pair) {
+          const dom = dominantKind(pairKinds(pair));
+          stroke = KIND_COLOR[dom];
+          dash = dom === 'example';
+          marker = `ov-ah-${dom}`;
+        } else if (el.dataset.synth) {
+          stroke = PART_COLOR;
+          dash = false;
+          marker = 'ov-ah-part';
+        } else continue;
         out.push(
           `<g class="edge" data-pair="${key.replace(/"/g, '&quot;')}">` +
-          `<path class="line" d="${d}" stroke="${KIND_COLOR[dom]}" stroke-width="1.75"` +
-          `${dom === 'example' ? ' stroke-dasharray="5 4"' : ''} marker-end="url(#ov-ah-${dom})"></path></g>`
+          `<path class="line" d="${d}" stroke="${stroke}" stroke-width="1.75"` +
+          `${dash ? ' stroke-dasharray="5 4"' : ''} marker-end="url(#${marker})"></path></g>`
         );
       }
     }
@@ -1032,6 +1046,8 @@ function DependencyButterfly() {
   }
   left.parts.sort((a, b) => a.other.localeCompare(b.other));
   const parentOf: string | null = (BF.nodes[BF.focus] || {}).subcomponentOf || null;
+  // The parent holds the dedicated 'Subcomponent of' spot — never a second row.
+  if (parentOf) for (const id of Object.keys(right) as GroupId[]) right[id] = right[id].filter((r) => r.other !== parentOf);
   const lone = !OUT.length && !IN.length && !left.parts.length && !parentOf;
   const directDeps = OUT.length;
   const directDependents = IN.length;
@@ -1067,6 +1083,7 @@ function DependencyButterfly() {
                 const shared = {
                   className: `pill ${ident}`,
                   'data-pair': key,
+                  ...(r.kinds.length ? {} : { 'data-synth': '1' }),
                   style: { background: ID_FILL[ident], borderColor: ID_LINE[ident], borderStyle: ident === 'foreign' ? 'dotted' : 'solid' } as React.CSSProperties,
                   title: r.kinds.map((k) => {
                     const d = r.pair.kinds[k]!;
@@ -1122,8 +1139,8 @@ function DependencyButterfly() {
                 <div className="group-head">Subcomponent of<span className="ct">1</span></div>
                 <div className="pills">
                   {BF.navs[parentOf]
-                    ? <a className="pill component" href={overviewHref(BF.navs[parentOf])} target="_top" style={{ background: ID_FILL.component, borderColor: ID_LINE.component }}><span className="nm">{parentOf}</span></a>
-                    : <span className="pill component" style={{ background: ID_FILL.component, borderColor: ID_LINE.component }}><span className="nm">{parentOf}</span></span>}
+                    ? <a className="pill component" data-pair={`${parentOf} ${BF.focus}`} data-synth="1" href={overviewHref(BF.navs[parentOf])} target="_top" style={{ background: ID_FILL.component, borderColor: ID_LINE.component }}><span className="nm">{parentOf}</span></a>
+                    : <span className="pill component" data-pair={`${parentOf} ${BF.focus}`} data-synth="1" style={{ background: ID_FILL.component, borderColor: ID_LINE.component }}><span className="nm">{parentOf}</span></span>}
                 </div>
               </div>
             ) : null}
