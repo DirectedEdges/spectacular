@@ -1553,7 +1553,7 @@ function OverviewPage() {
         <div className="sxov sb-unstyled" ref={ref} />
         <div className="sxov sb-unstyled">
           <div className="section">
-            <h2 className="dep-head">Dependency graph</h2>
+            <h2 className="dep-head">Graph</h2>
             <div className="dep-body"><DependencyButterfly /></div>
           </div>
         </div>
