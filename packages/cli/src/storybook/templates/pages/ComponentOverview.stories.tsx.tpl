@@ -34,8 +34,11 @@ const CSS = `
 .sxov .stage { min-height:240px; display:flex; align-items:center; justify-content:center; border-radius:8px 8px 0 0;
   background-image:radial-gradient(var(--stage-dot) 1px,transparent 1px); background-size:16px 16px; position:relative; padding:32px 20px; box-sizing:border-box; }
 .sxov .render-host { max-width:85%; }
-.sxov .split { display:grid; grid-template-columns:2fr 3fr; border-top:1px solid var(--grid); }
-@media (max-width:760px) { .sxov .split { grid-template-columns:1fr; } .sxov .pane-left { border-right:none !important; border-bottom:1px solid var(--grid); } }
+.sxov .split { display:grid; grid-template-columns:var(--split-left, 40%) minmax(0,1fr); border-top:1px solid var(--grid); position:relative; }
+.sxov .split-handle { position:absolute; top:0; bottom:0; left:var(--split-left, 40%); width:9px; margin-left:-4px; cursor:col-resize; z-index:3; touch-action:none; }
+.sxov .split-handle::after { content:""; position:absolute; top:0; bottom:0; left:4px; width:1px; background:transparent; }
+.sxov .split-handle:hover::after, .sxov .split-handle.dragging::after { background:var(--bar); }
+@media (max-width:760px) { .sxov .split { grid-template-columns:1fr; } .sxov .pane-left { border-right:none !important; border-bottom:1px solid var(--grid); } .sxov .split-handle { display:none; } }
 .sxov .pane { padding:16px 20px 20px; min-width:0; }
 .sxov .pane-left { border-right:1px solid var(--grid); }
 .sxov .pane-detail { position:relative; overflow:hidden; }
@@ -84,7 +87,7 @@ const CSS = `
 .sxov .toggle .knob { position:absolute; top:2px; left:2px; width:13px; height:13px; border-radius:50%; background:#fff; transition:left 0.12s; }
 .sxov .toggle[aria-pressed="true"] .knob { left:15px; }
 @media (prefers-reduced-motion:reduce) { .sxov .toggle .track, .sxov .toggle .knob { transition:none; } }
-.sxov input[type=text] { background:var(--page); color:var(--ink); border:1px solid var(--border); border-radius:6px; padding:3px 9px; font:inherit; font-size:13.5px; width:100%; max-width:220px; box-sizing:border-box; }
+.sxov input[type=text] { background:var(--page); color:var(--ink); border:1px solid var(--border); border-radius:6px; padding:3px 9px; font:inherit; font-size:13.5px; width:100%; box-sizing:border-box; }
 .sxov .phead { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
 .sxov .phead h2 { margin:0; }
 .sxov .reset { font:inherit; font-size:13px; color:var(--ink-2); background:none; border:1px dashed var(--border); border-radius:6px; padding:5px 12px; cursor:pointer; flex:none; }
@@ -174,6 +177,7 @@ const MARKUP = `
 <div class="section">
   <div class="stage"><div class="render-host"></div></div>
   <div class="split">
+    <div class="split-handle" role="separator" aria-orientation="vertical" aria-label="Resize anatomy and props panes"></div>
     <div class="pane pane-left">
       <h2>Anatomy</h2>
       <ul class="tree"></ul>
@@ -794,6 +798,26 @@ function engine(root: HTMLElement): void {
     if (rebuildProps) renderProps();
     showPane();
   }
+
+  // Drag the Anatomy/Props divider between 25% and 50% of the row.
+  const splitEl = q(".split"), handleEl = q(".split-handle");
+  handleEl.addEventListener("pointerdown", (e: any) => {
+    e.preventDefault();
+    handleEl.setPointerCapture(e.pointerId);
+    handleEl.classList.add("dragging");
+    const onMove = (ev: any) => {
+      const r = splitEl.getBoundingClientRect();
+      const pct = Math.max(25, Math.min(50, ((ev.clientX - r.left) / r.width) * 100));
+      splitEl.style.setProperty("--split-left", pct + "%");
+    };
+    const onUp = () => {
+      handleEl.classList.remove("dragging");
+      handleEl.removeEventListener("pointermove", onMove);
+      handleEl.removeEventListener("pointerup", onUp);
+    };
+    handleEl.addEventListener("pointermove", onMove);
+    handleEl.addEventListener("pointerup", onUp);
+  });
 
   q(".reset").addEventListener("click", () => {
     for (const [k, def] of Object.entries(DATA.props) as any) state[k] = def.default;
