@@ -163,6 +163,20 @@ const CSS = `
 .sxov .slayer .slv .sw { width:9px; height:9px; border-radius:2px; border:1px solid var(--border); flex:none; }
 .sxov .dep-head { font-size:20px; font-weight:700; margin:0; padding:16px 20px 0; }
 .sxov .dep-body { padding:16px 20px 20px; }
+
+/* ---------- styling usage section ---------- */
+.sxov .su-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:16px 20px 0; }
+.sxov .su-head h2 { font-size:20px; font-weight:700; margin:0; }
+.sxov .su-body { padding:12px 20px 20px; }
+.sxov .su-row { display:grid; grid-template-columns:minmax(180px,260px) 1fr; gap:10px; padding:8px 0; align-items:baseline; border-top:1px solid var(--grid); }
+.sxov .su-row:first-of-type { border-top:none; }
+.sxov .su-key { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:7px; min-width:0; overflow-wrap:anywhere; }
+.sxov .su-key .sw { width:11px; height:11px; border-radius:2px; border:1px solid var(--border); flex:none; }
+.sxov .su-key .kindtag { font-family:system-ui,sans-serif; font-size:10px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:var(--muted); flex:none; }
+.sxov .su-chips { display:flex; gap:6px; flex-wrap:wrap; min-width:0; }
+.sxov .suchip { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; background:var(--wash); border:1px solid var(--border); border-radius:5px; padding:2px 8px; color:var(--ink-2); display:inline-flex; align-items:center; gap:6px; }
+.sxov .suchip .sw { width:10px; height:10px; border-radius:2px; border:1px solid var(--border); flex:none; }
+.sxov .suchip .ct { font-size:10.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
 .sxov .none-note { font-size:13.5px; color:var(--muted); font-style:italic; }
 
 /* ---------- page tabs ---------- */
@@ -1399,6 +1413,85 @@ function SupplementalPanel() {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Styling usage — the Styling report's By-component entry for this component,
+// pivoted by token (default) or by the property each token is applied as.
+// ---------------------------------------------------------------------------
+const SU_KIND_LABEL: any = { variables: 'variable', colorStyles: 'color style', textStyles: 'text style', effectStyles: 'effect style' };
+
+interface SuEntry { name: string; kind: string; type: string | null; appliedAs: string; appliedTo: Record<string, number> }
+
+const SU_ENTRIES: SuEntry[] = [];
+for (const key of ['variables', 'colorStyles', 'textStyles', 'effectStyles']) {
+  for (const e of ((DATA.styling || {})[key] || []) as any[]) {
+    SU_ENTRIES.push({ name: e.name, kind: SU_KIND_LABEL[key], type: e.type ?? null, appliedAs: e.appliedAs, appliedTo: e.appliedTo || {} });
+  }
+}
+
+const suTokenValue = (name: string, type: string | null): any =>
+  type ? ((DATA.tokenCatalog || {})[type] || []).find((t: any) => t.name === name)?.value : undefined;
+
+function SuSwatch({ name, type }: { name: string; type: string | null }) {
+  const v = suTokenValue(name, type);
+  return typeof v === 'string' && /^#/.test(v) ? <span className="sw" style={{ background: v }} /> : null;
+}
+
+function StylingUsage() {
+  const [mode, setMode] = React.useState<'token' | 'property'>('token');
+  if (!SU_ENTRIES.length) return null;
+
+  const groups = new Map<string, SuEntry[]>();
+  for (const e of SU_ENTRIES) {
+    const k = mode === 'token' ? e.name : e.appliedAs;
+    (groups.get(k) ?? groups.set(k, []).get(k)!).push(e);
+  }
+  const keys = [...groups.keys()].sort((a, b) => a.localeCompare(b));
+
+  const siteChips = (e: SuEntry, lead: 'property' | 'token') => {
+    const sites = Object.entries(e.appliedTo);
+    const label = lead === 'property' ? e.appliedAs : e.name;
+    return sites.map(([el, n]) => (
+      <span className="suchip" key={`${label} ${el}`}>
+        {lead === 'token' ? <SuSwatch name={e.name} type={e.type} /> : null}
+        {label} · {el}{(n as any) > 1 ? <span className="ct">×{String(n)}</span> : null}
+      </span>
+    ));
+  };
+
+  return (
+    <div className="section">
+      <div className="su-head">
+        <h2>Styling</h2>
+        <div className="seg" role="tablist">
+          {(['token', 'property'] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
+              {m === 'token' ? 'By token' : 'By property'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="su-body">
+        {keys.map((k) => {
+          const entries = groups.get(k)!;
+          const first = entries[0];
+          return (
+            <div className="su-row" key={k}>
+              <span className="su-key">
+                {mode === 'token' ? <SuSwatch name={k} type={first.type} /> : null}
+                <span>{k}</span>
+                {mode === 'token' ? <span className="kindtag">{first.kind}</span> : null}
+              </span>
+              <span className="su-chips">
+                {entries.flatMap((e) => siteChips(e, mode === 'token' ? 'property' : 'token'))}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 const TAB_NAMES = ['Overview', 'Supplemental', 'Guidelines', 'React', 'Web components', 'Specs'] as const;
 
 function OverviewPage() {
@@ -1436,6 +1529,7 @@ function OverviewPage() {
             <div className="dep-body"><DependencyButterfly /></div>
           </div>
         </div>
+        <div className="sxov sb-unstyled"><StylingUsage /></div>
       </div>
       {tab === 'Supplemental' ? <div className="sxov sb-unstyled"><SupplementalPanel /></div> : null}
     </>

@@ -318,6 +318,25 @@ export function subcomponentsOf(folder: string, parentKey: string): Subcomponent
   return out;
 }
 
+/** The component's styling.yaml token-usage document, as the Styling report reads it. */
+function stylingUsage(folder: string): Dict | null {
+  const file = ['yaml', 'yml'].map((ext) => path.join(folder, `styling.${ext}`)).find((f) => fs.existsSync(f));
+  if (!file) return null;
+  try {
+    const doc = yaml.parse(fs.readFileSync(file, 'utf-8')) as Record<string, Dict>;
+    const body = Object.values(doc ?? {}).find((v) => v && typeof v === 'object') as Dict | undefined;
+    if (!body) return null;
+    return {
+      variables: body.variables ?? [],
+      colorStyles: body.colorStyles ?? [],
+      textStyles: body.textStyles ?? [],
+      effectStyles: body.effectStyles ?? [],
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Nav folders for the components an anatomy's instance elements point at, for parenthetical links. */
 function anatomyNavs(anatomy: Dict, ctx: OverviewContext): Dict {
   const out: Dict = {};
@@ -362,6 +381,7 @@ export function buildSubcomponentOverviewData(sub: SubcomponentSpec, ctx: Overvi
     elementsDefault,
     variants,
     slotExamples: {},
+    styling: null,
     tokens,
     tokenCatalog: ctx.tokenCatalog,
     graph: butterflySlice(sub.key, ctx),
@@ -423,6 +443,7 @@ export function buildOverviewData(
     elementsDefault,
     variants,
     slotExamples: examples,
+    styling: stylingUsage(folder),
     tokens,
     tokenCatalog: ctx.tokenCatalog,
     graph: butterflySlice(key, ctx),
