@@ -169,6 +169,8 @@ const CSS = `
 .sxov .su-head h2 { font-size:20px; font-weight:700; margin:0; }
 .sxov .su-body { padding:12px 20px 20px; }
 .sxov .su-row { display:grid; grid-template-columns:minmax(180px,260px) 1fr; gap:10px; padding:8px 0; align-items:baseline; border-top:1px solid var(--grid); }
+.sxov .su-body.bytoken .su-row { grid-template-columns:1fr 1fr; }
+.sxov .su-body.byprop .su-chips { flex-direction:column; align-items:flex-start; }
 .sxov .su-row:first-of-type { border-top:none; }
 .sxov .su-key { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:7px; min-width:0; overflow-wrap:anywhere; }
 .sxov .su-key .sw { width:11px; height:11px; border-radius:2px; border:1px solid var(--border); flex:none; }
@@ -1447,16 +1449,26 @@ function StylingUsage() {
   }
   const keys = [...groups.keys()].sort((a, b) => a.localeCompare(b));
 
-  const siteChips = (e: SuEntry, lead: 'property' | 'token') => {
-    const sites = Object.entries(e.appliedTo);
-    const label = lead === 'property' ? e.appliedAs : e.name;
-    return sites.map(([el, n]) => (
-      <span className="suchip" key={`${label} ${el}`}>
-        {lead === 'token' ? <SuSwatch name={e.name} type={e.type} /> : null}
-        {label} · {el}{(n as any) > 1 ? <span className="ct">×{String(n)}</span> : null}
-      </span>
+  // By token: one chip per property, duplicates consolidated into a count.
+  const propertyChips = (entries: SuEntry[]) => {
+    const totals = new Map<string, number>();
+    for (const e of entries) {
+      const n = Object.values(e.appliedTo).reduce((a: any, b: any) => a + b, 0);
+      totals.set(e.appliedAs, (totals.get(e.appliedAs) ?? 0) + n);
+    }
+    return [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([prop, n]) => (
+      <span className="suchip" key={prop}>{prop}{n > 1 ? <span className="ct">×{n}</span> : null}</span>
     ));
   };
+
+  // By property: one stacked chip per token application site.
+  const tokenChips = (e: SuEntry) =>
+    Object.entries(e.appliedTo).map(([el, n]) => (
+      <span className="suchip" key={`${e.name} ${el}`}>
+        <SuSwatch name={e.name} type={e.type} />
+        {e.name} · {el}{(n as any) > 1 ? <span className="ct">×{String(n)}</span> : null}
+      </span>
+    ));
 
   return (
     <div className="section">
@@ -1470,7 +1482,7 @@ function StylingUsage() {
           ))}
         </div>
       </div>
-      <div className="su-body">
+      <div className={`su-body ${mode === 'token' ? 'bytoken' : 'byprop'}`}>
         {keys.map((k) => {
           const entries = groups.get(k)!;
           const first = entries[0];
@@ -1482,7 +1494,7 @@ function StylingUsage() {
                 {mode === 'token' ? <span className="kindtag">{first.kind}</span> : null}
               </span>
               <span className="su-chips">
-                {entries.flatMap((e) => siteChips(e, mode === 'token' ? 'property' : 'token'))}
+                {mode === 'token' ? propertyChips(entries) : entries.flatMap(tokenChips)}
               </span>
             </div>
           );
