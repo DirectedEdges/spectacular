@@ -127,6 +127,21 @@ const CSS = `
 .sxov .sval .sw { width:10px; height:10px; border-radius:2px; border:1px solid var(--border); flex:none; }
 .sxov .sval .bind { color:var(--t-string); }
 .sxov .sval .tok, .sxov .slv .tok { color:var(--ink); font-weight:700; }
+.sxov button.tokpick { font:inherit; font-weight:700; color:var(--ink); background:none; border:none; border-radius:4px; padding:0 2px; cursor:pointer; display:inline-flex; align-items:center; gap:4px; }
+.sxov button.tokpick:hover { background:var(--wash); color:var(--bar); }
+.sxov .tokpick .caret { font-size:9px; color:var(--muted); }
+.sxov .tokmenu { position:absolute; left:20px; right:20px; z-index:20; background:var(--surface); border:1px solid var(--border); border-radius:8px;
+  box-shadow:0 6px 24px rgba(11,11,11,0.14); padding:8px; }
+.sxov .tokmenu .tokfind { width:100%; box-sizing:border-box; background:var(--page); color:var(--ink); border:1px solid var(--border); border-radius:6px; padding:5px 9px; font:inherit; font-size:13px; margin-bottom:6px; }
+.sxov .tokmenu .tokopts { max-height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:1px; }
+.sxov .tokmenu .tokopts button { display:flex; align-items:center; gap:8px; width:100%; text-align:left; font:inherit; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px;
+  color:var(--ink-2); background:none; border:none; border-radius:5px; padding:5px 8px; cursor:pointer; }
+.sxov .tokmenu .tokopts button:hover { background:var(--wash); color:var(--ink); }
+.sxov .tokmenu .tokopts button[aria-current="true"] { background:var(--over-wash); color:var(--ink); font-weight:700; }
+.sxov .tokmenu .sw { width:11px; height:11px; border-radius:2px; border:1px solid var(--border); flex:none; }
+.sxov .tokmenu .tn { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sxov .tokmenu .tv { margin-left:auto; color:var(--muted); font-size:11.5px; flex:none; }
+.sxov .tokmenu .tokempty { font-size:12.5px; color:var(--muted); font-style:italic; padding:6px 8px; }
 .sxov .srow.dflt .sval .tok, .sxov .slayer.over .slv .tok { color:var(--muted); font-weight:600; }
 .sxov .srow.layered { cursor:pointer; }
 .sxov .srow.layered:hover { background:var(--wash); }
@@ -242,9 +257,18 @@ function engine(root: HTMLElement): void {
   const TYPO_FALLBACK = { fontSize: 14, fontWeight: 600, lineHeight: 1.35 };
 
   function resolveVal(v: any, props: any): any {
-    if (v && typeof v === "object" && "$token" in v) return { value: tok(v.$token) ?? null, token: v.$token };
+    if (v && typeof v === "object" && "$token" in v)
+      return { value: tok(v.$token) ?? null, token: v.$token, tokenType: v.$type ?? tokenTypeOf(v.$token) };
     if (v && typeof v === "object" && "$binding" in v) return { value: props[v.$binding], binding: v.$binding };
     return { value: v };
+  }
+
+  // The $type a token belongs to, off the baked catalogue, for values whose
+  // spec entry predates the $type being kept.
+  function tokenTypeOf(name: string): string | undefined {
+    for (const [type, list] of Object.entries(DATA.tokenCatalog || {}) as any)
+      if (list.some((t: any) => t.name === name)) return type;
+    return undefined;
   }
 
   function resolve(props: any): any {
@@ -627,11 +651,18 @@ function engine(root: HTMLElement): void {
   const LAYOUT_KEYS = new Set([...Object.keys(PARENT_LAYOUT), ...Object.keys(CHILD_LAYOUT())]);
   const CONTENT_TYPES = new Set(["text", "glyph", "slot", "vector", "image", "instance"]);
 
-  function svalHtml(entry: any): string {
+  function svalHtml(entry: any, pickable = false): string {
     if (entry.binding) return `<span class="bind">← props/${escapeHtml(entry.binding)}</span>`;
     const v = entry.value;
     const sw = typeof v === "string" && /^#/.test(v) ? `<span class="sw" style="background:${v}"></span>` : "";
-    if (entry.token) return `${sw}<span class="tok">${escapeHtml(entry.token)}</span>`;
+    if (entry.token) {
+      const type = entry.tokenType;
+      const options = type && (DATA.tokenCatalog || {})[type];
+      if (pickable && options && options.length) {
+        return `${sw}<button type="button" class="tok tokpick" data-token="${escapeHtml(entry.token)}" data-type="${escapeHtml(type)}" title="Choose a ${escapeHtml(type)} token">${escapeHtml(entry.token)}<span class="caret">▾</span></button>`;
+      }
+      return `${sw}<span class="tok">${escapeHtml(entry.token)}</span>`;
+    }
     if (v === null || v === undefined) return `<span>none</span>`;
     if (typeof v === "object") return `<span>${escapeHtml(JSON.stringify(v))}</span>`;
     return `${sw}<span>${escapeHtml(String(v))}</span>`;
@@ -647,13 +678,13 @@ function engine(root: HTMLElement): void {
       </div>`).join("");
   }
 
-  function rowsHtml(pairs: any[]): string {
+  function rowsHtml(pairs: any[], pickable = false): string {
     return pairs.map(([k, entry]) => {
       const layered = !!entry.layers;
       const open = layered && openStyleRows.has(`${selectedEl}:${k}`);
       return `<div class="srow${layered ? " layered" : ""}${open ? " open" : ""}${entry.isDefault ? " dflt" : ""}" data-key="${k}">
         <div class="skey">${escapeHtml(k)}</div>
-        <div class="sval">${svalHtml(entry)}${entry.isDefault ? `<span class="dsuffix">(default)</span>` : ""}</div>
+        <div class="sval">${svalHtml(entry, pickable && !entry.isDefault)}${entry.isDefault ? `<span class="dsuffix">(default)</span>` : ""}</div>
         ${layered ? `<span class="sx">▶</span><div class="slayers">${layersHtml(k, entry.layers)}</div>` : `<span></span>`}
       </div>`;
     }).join("");
@@ -743,13 +774,91 @@ function engine(root: HTMLElement): void {
       const visible = pairs.filter(([, e]) => showingDefaults || !e.isDefault).length > 0;
       q(headSel).hidden = !visible;
       q(divSel).hidden = !visible;
-      q(divSel).innerHTML = rowsHtml(setFirst(pairs));
+      q(divSel).innerHTML = rowsHtml(setFirst(pairs), true);
     };
     fill(".sExtraHead", ".sExtra", extra);
     fill(".sLayoutHead", ".sLayout", layout);
   }
 
+  // ---------------- token picker (page-local; nothing writes to the spec yet)
+  function closeTokenMenu(): void {
+    const m = q(".tokmenu");
+    if (m) m.remove();
+  }
+
+  function applyTokenPick(styleKey: string, tokenName: string): void {
+    // Rewrite the layer the resolved value came from — the last matching
+    // variant, or the default — in the page's baked data only.
+    const slot = (styles: any) => {
+      const v = styles && styles[styleKey];
+      return v && typeof v === "object" && "$token" in v ? v : null;
+    };
+    let target: any = slot((DATA.elementsDefault[selectedEl as string] || {}));
+    for (const v of DATA.variants) {
+      if (!matches(v.configuration, state)) continue;
+      const hit = slot((v.elements || {})[selectedEl as string]);
+      if (hit) target = hit;
+    }
+    if (!target) return;
+    target.$token = tokenName;
+    update(false);
+  }
+
+  function openTokenMenu(btn: any): void {
+    closeTokenMenu();
+    const pane = q(".stylePane");
+    const row = btn.closest(".srow");
+    const styleKey = row.dataset.key;
+    const type = btn.dataset.type;
+    const current = btn.dataset.token;
+    const options = (DATA.tokenCatalog[type] || []) as any[];
+
+    const menu = document.createElement("div");
+    menu.className = "tokmenu";
+    const paneRect = pane.getBoundingClientRect();
+    const btnRect = btn.getBoundingClientRect();
+    menu.style.top = btnRect.bottom - paneRect.top + pane.scrollTop + 4 + "px";
+    menu.innerHTML = `<input type="text" class="tokfind" placeholder="Search ${escapeHtml(type)} tokens…" aria-label="Search tokens">
+      <div class="tokopts"></div>`;
+    pane.appendChild(menu);
+
+    const list = menu.querySelector(".tokopts") as any;
+    const render = (filter: string) => {
+      const needle = filter.trim().toLowerCase();
+      const shown = options.filter((t) => !needle || t.name.toLowerCase().includes(needle));
+      list.innerHTML = shown.map((t) => {
+        const sw = typeof t.value === "string" && /^#/.test(t.value) ? `<span class="sw" style="background:${t.value}"></span>` : "";
+        const val = t.value !== undefined && typeof t.value !== "object" ? `<span class="tv">${escapeHtml(String(t.value))}</span>` : "";
+        return `<button type="button" data-name="${escapeHtml(t.name)}" aria-current="${t.name === current}">${sw}<span class="tn">${escapeHtml(t.name)}</span>${val}</button>`;
+      }).join("") || `<div class="tokempty">No ${escapeHtml(type)} token matches.</div>`;
+      const cur = list.querySelector('[aria-current="true"]');
+      if (cur) cur.scrollIntoView({ block: "center" });
+    };
+    render("");
+
+    const input = menu.querySelector(".tokfind") as any;
+    input.focus();
+    input.addEventListener("input", () => render(input.value));
+    input.addEventListener("keydown", (e: any) => {
+      if (e.key === "Escape") closeTokenMenu();
+      if (e.key === "Enter") {
+        const first = list.querySelector("button[data-name]");
+        if (first) { applyTokenPick(styleKey, first.dataset.name); closeTokenMenu(); }
+      }
+    });
+    list.addEventListener("click", (e: any) => {
+      const opt = e.target.closest("button[data-name]");
+      if (!opt) return;
+      applyTokenPick(styleKey, opt.dataset.name);
+      closeTokenMenu();
+    });
+  }
+
   q(".stylePane").addEventListener("click", (e: any) => {
+    const pick = e.target.closest(".tokpick");
+    if (pick) { openTokenMenu(pick); return; }
+    if (e.target.closest(".tokmenu")) return;
+    closeTokenMenu();
     const row = e.target.closest(".srow.layered");
     if (!row) return;
     const id = `${selectedEl}:${row.dataset.key}`;

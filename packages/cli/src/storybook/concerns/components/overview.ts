@@ -16,7 +16,10 @@ const isBinding = (v: unknown): v is { $binding: string } =>
   Boolean(v && typeof v === 'object' && '$binding' in (v as Dict));
 
 function normalizeValue(v: unknown): unknown {
-  if (isToken(v)) return { $token: v.$token };
+  if (isToken(v)) {
+    const type = (v as Dict).$type;
+    return typeof type === 'string' ? { $token: v.$token, $type: type } : { $token: v.$token };
+  }
   if (isBinding(v)) return { $binding: String(v.$binding).replace('#/props/', '') };
   return v;
 }
@@ -90,19 +93,39 @@ function normalizeProps(apiProps: Dict = {}): Dict {
 /** Token name → resolved default value, from the foundations analysis parts. */
 export function foundationsTokenValues(ws: Workspace): Map<string, unknown> {
   const values = new Map<string, unknown>();
+  for (const list of Object.values(foundationsCatalog(ws)))
+    for (const t of list as Array<{ name: string; value?: unknown }>)
+      if (t.value !== undefined) values.set(t.name, t.value);
+  return values;
+}
+
+/**
+ * The workspace's tokens grouped by $type — `{ color: [{name, value}], … }` —
+ * for the styling pane's token picker. Every token appears whether or not the
+ * analysis resolved a value for it.
+ */
+export function foundationsCatalog(ws: Workspace): Dict {
+  const catalog: Record<string, Array<{ name: string; value?: unknown }>> = {};
   const dir = path.join(resolveSpecsLayout(ws.specsDir).analysisDir(), 'foundations');
-  if (!fs.existsSync(dir)) return values;
+  if (!fs.existsSync(dir)) return catalog;
   for (const file of fs.readdirSync(dir)) {
     if (!file.endsWith('.yaml') && !file.endsWith('.yml')) continue;
     try {
-      const doc = yaml.parse(fs.readFileSync(path.join(dir, file), 'utf-8')) as { tokens?: Dict[] };
-      for (const t of doc?.tokens ?? [])
-        if (t.defaultValue !== undefined && typeof t.$token === 'string') values.set(t.$token, t.defaultValue);
+      const doc = yaml.parse(fs.readFileSync(path.join(dir, file), 'utf-8')) as { $type?: string; tokens?: Dict[] };
+      for (const t of doc?.tokens ?? []) {
+        if (typeof t.$token !== 'string') continue;
+        const type = typeof t.$type === 'string' ? t.$type : doc.$type;
+        if (!type) continue;
+        (catalog[type] ??= []).push(
+          t.defaultValue !== undefined ? { name: t.$token, value: t.defaultValue } : { name: t.$token }
+        );
+      }
     } catch {
-      // A foundations part that does not parse costs token values, not the page.
+      // A foundations part that does not parse costs that type's tokens, not the page.
     }
   }
-  return values;
+  for (const list of Object.values(catalog)) list.sort((a, b) => a.name.localeCompare(b.name));
+  return catalog;
 }
 
 /** One component's ties, mirroring dependencies.byComponent.yaml's shape. */
@@ -160,6 +183,7 @@ export function dependencyGraph(ws: Workspace): GraphDoc | null {
 
 export interface OverviewContext {
   tokenValues: Map<string, unknown>;
+  tokenCatalog: Dict;
   edges: Map<string, DependencyEntry>;
   graph: GraphDoc | null;
   /** Component key → the nav folder its Overview page sits in, for cross-links. */
@@ -339,6 +363,7 @@ export function buildSubcomponentOverviewData(sub: SubcomponentSpec, ctx: Overvi
     variants,
     slotExamples: {},
     tokens,
+    tokenCatalog: ctx.tokenCatalog,
     graph: butterflySlice(sub.key, ctx),
   };
 }
@@ -399,6 +424,7 @@ export function buildOverviewData(
     variants,
     slotExamples: examples,
     tokens,
+    tokenCatalog: ctx.tokenCatalog,
     graph: butterflySlice(key, ctx),
   };
 }
