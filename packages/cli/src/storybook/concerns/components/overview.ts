@@ -294,6 +294,16 @@ export function subcomponentsOf(folder: string, parentKey: string): Subcomponent
   return out;
 }
 
+/** Nav folders for the components an anatomy's instance elements point at, for parenthetical links. */
+function anatomyNavs(anatomy: Dict, ctx: OverviewContext): Dict {
+  const out: Dict = {};
+  for (const raw of Object.values(anatomy)) {
+    const target = (raw as Dict)?.instanceOf;
+    if (typeof target === 'string' && ctx.navFolders.has(target)) out[target] = ctx.navFolders.get(target);
+  }
+  return out;
+}
+
 /** The baked Overview document for one subcomponent, or null when its block lacks variants. */
 export function buildSubcomponentOverviewData(sub: SubcomponentSpec, ctx: OverviewContext): Dict | null {
   const variantsDoc = sub.variants as { default?: Dict; variants?: Dict[] } | null;
@@ -321,6 +331,7 @@ export function buildSubcomponentOverviewData(sub: SubcomponentSpec, ctx: Overvi
     name: sub.key,
     title: sub.title,
     anatomy: sub.api.anatomy ?? {},
+    anatomyNavs: anatomyNavs((sub.api.anatomy as Dict) ?? {}, ctx),
     props: normalizeProps((sub.api.props as Dict) ?? {}),
     invalid: [],
     layoutDefault: variantsDoc.default.layout ?? [],
@@ -380,6 +391,7 @@ export function buildOverviewData(
     name: key,
     title: typeof api.title === 'string' ? api.title : key,
     anatomy: api.anatomy ?? {},
+    anatomyNavs: anatomyNavs((api.anatomy as Dict) ?? {}, ctx),
     props: normalizeProps(api.props as Dict),
     invalid: api.invalidPropCombinations ?? [],
     layoutDefault: variantsDoc.default.layout ?? [],

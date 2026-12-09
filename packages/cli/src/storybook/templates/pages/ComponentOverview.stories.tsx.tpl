@@ -52,6 +52,9 @@ const CSS = `
 .sxov .ticon { flex:none; width:20px; height:20px; display:inline-flex; align-items:center; justify-content:center; color:var(--ink-2); }
 .sxov .tname { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13.5px; font-weight:600; white-space:nowrap; }
 .sxov .trole { font-size:12px; color:var(--muted); white-space:nowrap; }
+.sxov .tref { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--muted); white-space:nowrap; }
+.sxov .tref a { color:var(--bar); text-decoration:none; }
+.sxov .tref a:hover { text-decoration:underline; }
 .sxov .excluded { display:flex; flex-direction:column; gap:2px; }
 .sxov .excluded .tnode { opacity:0.75; }
 .sxov .prow { display:grid; grid-template-columns:18px 180px 1fr; gap:10px; align-items:center; padding:4px 0; border-top:1px solid var(--grid); }
@@ -443,6 +446,21 @@ function engine(root: HTMLElement): void {
   // ---------------- anatomy tree
   let prevSignature: any = {};
 
+  // Manager-rooted Overview link, same derivation the butterfly pills use.
+  function engineOverviewHref(nav: string): string {
+    const id = (nav + "/Overview").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    return `${document.location.pathname.replace(/iframe\.html.*$/, "")}?path=/story/${id}--page`;
+  }
+
+  // The instanced component's name, parenthetical after the element name,
+  // linked when that component has an Overview page of its own.
+  function instanceRef(a: any): string {
+    if (!a.instanceOf) return "";
+    const nav = (DATA.anatomyNavs || {})[a.instanceOf];
+    const name = escapeHtml(a.instanceOf);
+    return `<span class="tref">(${nav ? `<a href="${engineOverviewHref(nav)}" target="_top">${name}</a>` : name})</span>`;
+  }
+
   function renderTree(props: any, resolved: any): void {
     const included = new Set<string>();
     function nodeHtml(name: string, children: any): string {
@@ -454,6 +472,7 @@ function engine(root: HTMLElement): void {
       let html = `<li><div class="tnode${changed ? " flash" : ""}" data-el="${name}">
         <span class="ticon">${elementIcon(a.type)}</span>
         <span class="tname">${escapeHtml(name)}</span>
+        ${instanceRef(a)}
         ${a.role ? `<span class="trole">${escapeHtml(a.role)}</span>` : ""}
       </div>`;
       if (children && children.length) html += `<ul>${children.map(renderEntry).join("")}</ul>`;
@@ -474,6 +493,7 @@ function engine(root: HTMLElement): void {
       out.push(`<div class="tnode" data-el="${name}">
         <span class="ticon">${elementIcon(a.type)}</span>
         <span class="tname">${escapeHtml(name)}</span>
+        ${instanceRef(a)}
         ${a.role ? `<span class="trole">${escapeHtml(a.role)}</span>` : ""}
       </div>`);
       delete prevSignature[name];
