@@ -369,7 +369,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
             PAGE_HEADING: JSON.stringify(displayName),
             OVERVIEW_DATA: JSON.stringify(data),
             REACT_STORIES_IMPORT: reactImport,
-            TOKEN_CATALOG_IMPORT: "import TOKEN_CATALOG from '../../tokenCatalog.json';",
+            TOKEN_CATALOG_IMPORT: "const TOKEN_CATALOG: any = {}; // parked with the token picker — restore the ../../tokenCatalog.json import to re-enable",
           }),
         });
       }
@@ -393,7 +393,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
             PAGE_HEADING: JSON.stringify(specDisplayName(subNav)),
             OVERVIEW_DATA: JSON.stringify(subData),
             REACT_STORIES_IMPORT: subReactImport,
-            TOKEN_CATALOG_IMPORT: "import TOKEN_CATALOG from '../../../tokenCatalog.json';",
+            TOKEN_CATALOG_IMPORT: "const TOKEN_CATALOG: any = {}; // parked with the token picker — restore the ../../../tokenCatalog.json import to re-enable",
           }),
         });
       }

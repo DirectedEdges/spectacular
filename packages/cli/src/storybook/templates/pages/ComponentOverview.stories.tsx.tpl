@@ -1440,7 +1440,8 @@ for (const key of ['variables', 'colorStyles', 'textStyles', 'effectStyles']) {
 }
 
 const suTokenValue = (name: string, type: string | null): any =>
-  type ? ((TOKEN_CATALOG || {})[type] || []).find((t: any) => t.name === name)?.value : undefined;
+  DATA.tokens[name] ??
+  (type ? ((TOKEN_CATALOG || {})[type] || []).find((t: any) => t.name === name)?.value : undefined);
 
 function SuSwatch({ name, type }: { name: string; type: string | null }) {
   const v = suTokenValue(name, type);
