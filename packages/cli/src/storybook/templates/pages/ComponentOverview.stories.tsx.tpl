@@ -168,9 +168,9 @@ const CSS = `
 .sxov .su-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:16px 20px 0; }
 .sxov .su-head h2 { font-size:20px; font-weight:700; margin:0; }
 .sxov .su-body { padding:12px 20px 20px; }
-.sxov .su-colhead { display:grid; grid-template-columns:3fr 1fr; gap:10px; padding-bottom:6px; border-bottom:1px solid var(--grid); }
+.sxov .su-colhead { display:grid; grid-template-columns:2fr 1fr; gap:10px; padding-bottom:6px; border-bottom:1px solid var(--grid); }
 .sxov .su-colhead span { font-size:12px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--muted); }
-.sxov .su-row { display:grid; grid-template-columns:3fr 1fr; gap:10px; padding:8px 0; align-items:baseline; border-top:1px solid var(--grid); }
+.sxov .su-row { display:grid; grid-template-columns:2fr 1fr; gap:10px; padding:8px 0; align-items:baseline; border-top:1px solid var(--grid); }
 .sxov .su-row:first-of-type { border-top:none; }
 .sxov .su-colhead + .su-row { border-top:none; }
 .sxov .su-key { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:7px; min-width:0; overflow-wrap:anywhere; }
