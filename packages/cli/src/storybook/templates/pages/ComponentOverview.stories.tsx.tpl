@@ -36,7 +36,7 @@ const CSS = `
 .sxov .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.93em; }
 .sxov .section { background:var(--surface); border:1px solid var(--border); border-radius:8px; margin-top:20px; }
 .sxov .stage { display:flex; align-items:center; justify-content:center; border-radius:8px 8px 0 0;
-  background-image:radial-gradient(var(--stage-dot) 1px,transparent 1px); background-size:16px 16px; position:relative; padding:50px 20px; box-sizing:border-box;
+  background-image:radial-gradient(var(--stage-dot) 1px,transparent 1px); background-size:16px 16px; position:relative; padding:100px 20px; box-sizing:border-box;
   max-height:500px; overflow-y:auto; }
 .sxov .stage-inner { position:relative; width:100%; display:flex; justify-content:center; margin:auto 0; }
 .sxov .section { position:relative; }
