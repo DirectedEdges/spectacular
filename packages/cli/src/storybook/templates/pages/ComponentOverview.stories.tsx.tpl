@@ -39,6 +39,14 @@ const CSS = `
   background-image:radial-gradient(var(--stage-dot) 1px,transparent 1px); background-size:16px 16px; position:relative; padding:50px 20px; box-sizing:border-box;
   max-height:500px; overflow-y:auto; }
 .sxov .stage-inner { position:relative; width:100%; display:flex; justify-content:center; margin:auto 0; }
+.sxov .space-toggle { position:absolute; top:10px; left:10px; z-index:5; font:inherit; font-size:12px; font-weight:600; color:var(--ink-2);
+  background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; }
+.sxov .space-toggle:hover { color:var(--ink); }
+.sxov .space-toggle[aria-pressed="true"] { background:#8f7cdd; border-color:#8f7cdd; color:#fff; }
+.sxov .space-layer { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+/* Chrome-inspector hatching for padding and flex-gap regions. */
+.sxov .space-block { position:absolute; pointer-events:none;
+  background-image:repeating-linear-gradient(135deg, rgba(143,124,221,0.55) 0 2px, rgba(143,124,221,0.16) 2px 7px); }
 .sxov .anno-svg, .sxov .anno-layer { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
 .sxov .anno-svg g.mk { transition:opacity 0.12s; }
 .sxov .anno-svg g.mk.dim { opacity:0.2; }
@@ -223,9 +231,11 @@ const CSS = `
 const MARKUP = `
 <div class="section">
   <div class="stage">
+    <button class="space-toggle" type="button" aria-pressed="false">Spacing</button>
     <div class="stage-inner">
       <svg class="anno-svg" aria-hidden="true"></svg>
       <div class="render-host"></div>
+      <div class="space-layer"></div>
       <div class="anno-layer"></div>
     </div>
   </div>
@@ -998,6 +1008,7 @@ function engine(root: HTMLElement): void {
       );
     }
     svg.innerHTML = defsParts.join("");
+    drawSpacing();
     const outlineTarget: any = focusName ? findStageEl(focusName) : null;
 
     // 1px orange outline sitting 1px outside the focused element's box.
@@ -1008,6 +1019,64 @@ function engine(root: HTMLElement): void {
       layer.innerHTML = "";
     }
   }
+
+  // ---------------- spacing overlay
+  // Chrome-inspector-style hatching over each displayed anatomy element's
+  // padding, and over the gaps between its children. Measured off the live
+  // layout, so it reflects whatever the current configuration renders. The
+  // toggle persists for the session across component pages.
+  let spacingOn = false;
+  try { spacingOn = sessionStorage.getItem("sxov-spacing") === "1"; } catch { /* storage unavailable */ }
+
+  function drawSpacing(): void {
+    const layer = q(".space-layer"), inner = q(".stage-inner");
+    layer.innerHTML = "";
+    if (!spacingOn) return;
+    const base = inner.getBoundingClientRect();
+    const blocks: string[] = [];
+    const px = (v: string) => parseFloat(v) || 0;
+    const add = (x: number, y: number, w: number, h: number) => {
+      if (w > 0.5 && h > 0.5)
+        blocks.push(`<div class="space-block" style="left:${x - base.left}px;top:${y - base.top}px;width:${w}px;height:${h}px"></div>`);
+    };
+    for (const name of markerIndex.keys()) {
+      const el = findStageEl(name);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width && !r.height) continue;
+      const cs = getComputedStyle(el);
+      const bt = px(cs.borderTopWidth), bb = px(cs.borderBottomWidth), bl = px(cs.borderLeftWidth), br = px(cs.borderRightWidth);
+      const pt = px(cs.paddingTop), pb = px(cs.paddingBottom), pl = px(cs.paddingLeft), pr = px(cs.paddingRight);
+      const ix = r.left + bl, iy = r.top + bt, iw = r.width - bl - br, ih = r.height - bt - bb;
+      add(ix, iy, iw, pt);
+      add(ix, iy + ih - pb, iw, pb);
+      add(ix, iy + pt, pl, ih - pt - pb);
+      add(ix + iw - pr, iy + pt, pr, ih - pt - pb);
+      // Gaps: the space between consecutive child boxes along the layout axis,
+      // spanning the content box on the cross axis.
+      const kids = Array.from(el.children as any)
+        .map((k: any) => k.getBoundingClientRect())
+        .filter((kr: any) => kr.width > 0 || kr.height > 0);
+      if (kids.length < 2) continue;
+      const column = cs.display.includes("flex") && cs.flexDirection.startsWith("column");
+      kids.sort((a: any, b: any) => (column ? a.top - b.top : a.left - b.left));
+      for (let i = 0; i < kids.length - 1; i++) {
+        const a: any = kids[i], b: any = kids[i + 1];
+        if (column) add(ix + pl, a.bottom, iw - pl - pr, b.top - a.bottom);
+        else add(a.right, iy + pt, b.left - a.right, ih - pt - pb);
+      }
+    }
+    layer.innerHTML = blocks.join("");
+  }
+
+  const spaceToggle = q(".space-toggle");
+  spaceToggle.setAttribute("aria-pressed", String(spacingOn));
+  spaceToggle.addEventListener("click", () => {
+    spacingOn = !spacingOn;
+    try { sessionStorage.setItem("sxov-spacing", spacingOn ? "1" : "0"); } catch { /* storage unavailable */ }
+    spaceToggle.setAttribute("aria-pressed", String(spacingOn));
+    drawSpacing();
+  });
 
   // The React artwork commits asynchronously — measure on the next frames and
   // once more after images and fonts settle.
