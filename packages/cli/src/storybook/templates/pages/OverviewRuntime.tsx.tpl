@@ -675,6 +675,28 @@ function engine(root: HTMLElement): void {
     host.appendChild(legend);
   }
 
+  // Place a fixed popover against its anchor: below when there is room,
+  // otherwise bottom-anchored to the anchor's top edge, never pinned to an
+  // arbitrary viewport position. The option list gets whatever height the
+  // chosen side actually offers.
+  function placePopover(menu: any, anchor: any): void {
+    const r = anchor.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 308)) + "px";
+    const spaceBelow = window.innerHeight - r.bottom - 12;
+    const spaceAbove = r.top - 12;
+    const below = spaceBelow >= 240 || spaceBelow >= spaceAbove;
+    if (below) {
+      menu.style.top = r.bottom + 4 + "px";
+      menu.style.bottom = "auto";
+    } else {
+      menu.style.top = "auto";
+      menu.style.bottom = window.innerHeight - r.top + 4 + "px";
+    }
+    const budget = Math.max(120, Math.min(260, (below ? spaceBelow : spaceAbove) - 56));
+    const list = menu.querySelector(".tokopts");
+    if (list) list.style.maxHeight = budget + "px";
+  }
+
   // ---------------- glyph autocomplete
   // The token picker's popover shape, bound to a text input: a fixed menu of
   // glyph keys filtered as you type, arrow keys moving the active row.
@@ -709,9 +731,7 @@ function engine(root: HTMLElement): void {
         menu = document.createElement("div");
         menu.className = "tokmenu";
         menu.innerHTML = `<div class="tokopts"></div>`;
-        const r = inp.getBoundingClientRect();
-        menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 308)) + "px";
-        menu.style.top = Math.min(r.bottom + 4, window.innerHeight - 340) + "px";
+        placePopover(menu, inp);
         root.appendChild(menu);
         menu.addEventListener("mousedown", (e: any) => {
           e.preventDefault();
@@ -929,11 +949,9 @@ function engine(root: HTMLElement): void {
     // clicked token and clamped to the viewport.
     const menu = document.createElement("div");
     menu.className = "tokmenu";
-    const btnRect = btn.getBoundingClientRect();
-    menu.style.left = Math.max(8, Math.min(btnRect.left, window.innerWidth - 308)) + "px";
-    menu.style.top = Math.min(btnRect.bottom + 4, window.innerHeight - 340) + "px";
     menu.innerHTML = `<input type="text" class="tokfind" placeholder="Search ${escapeHtml(type)} tokens…" aria-label="Search tokens">
       <div class="tokopts"></div>`;
+    placePopover(menu, btn);
     root.appendChild(menu);
     pane.addEventListener("scroll", closeTokenMenu, { once: true });
 
