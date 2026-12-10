@@ -166,10 +166,10 @@ const CSS = `
 .sxov .sx { justify-self:end; align-self:center; color:var(--muted); font-size:11px; transition:transform 0.12s; }
 .sxov .srow.open .sx { transform:rotate(90deg); }
 @media (prefers-reduced-motion:reduce) { .sxov .sx { transition:none; } }
-.sxov .slayers { grid-column:1 / -1; display:none; flex-direction:column; gap:14px; margin:4px 0 2px; padding:10px 0; border-radius:6px; background:var(--over-wash); }
+.sxov .slayers { grid-column:1 / -1; display:none; flex-direction:column; gap:8px; margin:4px 0 2px; padding:10px 0; border-radius:6px; background:var(--over-wash); }
 .sxov .srow.open .slayers { display:flex; }
 .sxov .slayer { display:grid; grid-template-columns:190px 1fr auto; gap:2px 8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; }
-.sxov .slayer .slabel { grid-column:1 / -1; font-size:11.5px; color:var(--muted); }
+.sxov .slayer .slabel { grid-column:1; font-size:11.5px; color:var(--muted); overflow-wrap:break-word; min-width:0; padding-left:4px; }
 .sxov .slayer .slv { grid-column:2; display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; overflow-wrap:anywhere; }
 .sxov .slayer.over .slv { color:var(--muted); text-decoration:line-through; }
 .sxov .slayer .slv .sw { width:9px; height:9px; border-radius:2px; border:1px solid var(--border); flex:none; }
