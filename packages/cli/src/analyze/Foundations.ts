@@ -340,11 +340,19 @@ function toHex(color: { r: number; g: number; b: number; a?: number }): string {
   return color.a !== undefined && color.a < 1 ? `${base}${channel(color.a)}` : base;
 }
 
-/** Two sources can carry one name (a published style also in the cache) — last write loses. */
+/**
+ * Two sources can carry one name — a published style also in the cache, or a
+ * library holding duplicate variables under one path. First write wins, except
+ * that a later twin carrying a resolved value replaces one without: a
+ * duplicate whose alias dangles must not cost the name its value.
+ */
 function dedupe(entries: TokenEntry[]): TokenEntry[] {
   const seen = new Map<string, TokenEntry>();
   for (const entry of entries) {
-    if (!seen.has(entry.$token)) seen.set(entry.$token, entry);
+    const prev = seen.get(entry.$token);
+    if (!prev || (prev.defaultValue === undefined && entry.defaultValue !== undefined)) {
+      seen.set(entry.$token, entry);
+    }
   }
   return [...seen.values()];
 }
