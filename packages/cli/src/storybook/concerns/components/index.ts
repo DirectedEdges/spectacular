@@ -370,7 +370,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
             PAGE_HEADING: JSON.stringify(displayName),
             OVERVIEW_DATA: JSON.stringify(data),
             REACT_STORIES_IMPORT: reactImport,
-            TOKEN_CATALOG_IMPORT: "const TOKEN_CATALOG: any = {}; // parked with the token picker — restore the ../../tokenCatalog.json import to re-enable",
+            RUNTIME_IMPORT: "import { makeOverviewPage } from '../../overviewRuntime';",
           }),
         });
       }
@@ -394,7 +394,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
             PAGE_HEADING: JSON.stringify(specDisplayName(subNav)),
             OVERVIEW_DATA: JSON.stringify(subData),
             REACT_STORIES_IMPORT: subReactImport,
-            TOKEN_CATALOG_IMPORT: "const TOKEN_CATALOG: any = {}; // parked with the token picker — restore the ../../../tokenCatalog.json import to re-enable",
+            RUNTIME_IMPORT: "import { makeOverviewPage } from '../../../overviewRuntime';",
           }),
         });
       }
@@ -459,6 +459,9 @@ export const components: Concern = {
       // Overview page — baking it per page multiplied ~130KB across the
       // catalogue and made every publish rewrite megabytes.
       { path: 'tokenCatalog.json', content: JSON.stringify(foundationsCatalog(ws)) + '\n' },
+      // The Overview runtime, likewise: ~100KB of page code published once,
+      // so a template change rewrites one module instead of every page.
+      { path: 'overviewRuntime.tsx', content: readTemplate('pages/OverviewRuntime.tsx.tpl') },
       // Always written, empty list included: a consumer importing it at build
       // time must resolve before the workspace has a composition.
       { path: 'compositions.json', content: JSON.stringify(deriveCompositions(ws), null, 2) + '\n' },
