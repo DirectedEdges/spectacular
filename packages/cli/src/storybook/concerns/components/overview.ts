@@ -449,6 +449,13 @@ export function buildOverviewData(
   collectTokens(elementsDefault, used);
   collectTokens(variants, used);
   collectTokens(examples, used);
+  // The Styling section's swatches read this same map, so every token the
+  // styling document names gets its value too — styles included, now that the
+  // foundations analysis resolves them.
+  const styling = stylingUsage(folder);
+  for (const list of Object.values(styling ?? {}))
+    for (const e of (list as Dict[]) ?? [])
+      if (typeof e?.name === 'string') used.add(e.name);
   const tokens: Dict = {};
   for (const t of used) if (ctx.tokenValues.has(t)) tokens[t] = ctx.tokenValues.get(t);
 
@@ -463,7 +470,7 @@ export function buildOverviewData(
     elementsDefault,
     variants,
     slotExamples: examples,
-    styling: stylingUsage(folder),
+    styling,
     layoutInstances: ctx.layoutInstances,
     tokens,
     graph: butterflySlice(key, ctx),

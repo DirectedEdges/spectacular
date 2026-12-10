@@ -145,11 +145,20 @@ export class FoundationsAnalyzer implements Transformer {
     // once here rather than per style.
     const styleDefs = readStyleDefinitions(this._dataDir);
     for (const style of this.namedStyles(foundations)) {
-      const $type = style.type === 'FILL'
-        ? fillStyleType(style.id ? styleDefs.fill.get(style.id) : undefined)
-        : STYLE_TYPES[style.type];
+      const paints = style.id ? styleDefs.fill.get(style.id) : undefined;
+      const $type = style.type === 'FILL' ? fillStyleType(paints) : STYLE_TYPES[style.type];
       if (!$type) continue;
       const entry: TokenEntry = { $token: style.name, $type, source: 'style' };
+      // A solid color style resolves to its sampled paint's hex, the same
+      // answer a variable's defaultValue gives — gradients and stacks keep
+      // no single value to state.
+      if ($type === 'color') {
+        const solid = (paints ?? []).filter((p) => p?.visible !== false)[0];
+        if (solid?.type === 'SOLID' && solid.color) {
+          const a = (solid.color.a ?? 1) * (solid.opacity ?? 1);
+          entry.defaultValue = toHex({ ...solid.color, a });
+        }
+      }
       if (style.description) entry.description = style.description;
       add(entry);
     }
