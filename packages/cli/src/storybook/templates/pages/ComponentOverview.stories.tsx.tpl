@@ -15,7 +15,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 
 const DATA: any = {{OVERVIEW_DATA}};
 
-const OverviewPage = makeOverviewPage({{PAGE_HEADING}}, DATA, reactStories);
+const OverviewPage = makeOverviewPage({{PAGE_HEADING}}, DATA, reactStories, GLYPHS);
 
 const meta = {
   title: '{{NAV_TITLE}}',

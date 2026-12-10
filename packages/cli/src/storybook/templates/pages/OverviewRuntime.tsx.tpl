@@ -13,7 +13,7 @@ import { createRoot } from 'react-dom/client';
 // Parked with the token picker — restore the ./tokenCatalog.json import to re-enable.
 const TOKEN_CATALOG: any = {};
 
-export function makeOverviewPage(pageHeading: string, DATA: any, reactStories: any) {
+export function makeOverviewPage(pageHeading: string, DATA: any, reactStories: any, GLYPHS: any[] = []) {
 const COMPOSED: any = reactStories ? composeStories(reactStories as any) : null;
 const DefaultStory: any = COMPOSED ? (COMPOSED.Default ?? Object.values(COMPOSED)[0]) : null;
 const CSS = `
@@ -654,6 +654,9 @@ function engine(root: HTMLElement): void {
           state[name] = def.type === "number" ? Number(inp.value) || 0 : inp.value;
           update(false);
         });
+        // A prop feeding a glyph element's content autocompletes against the
+        // workspace glyph roster: type to filter, arrows to move, Enter picks.
+        if ((DATA.glyphProps || []).includes(name) && GLYPHS.length) attachGlyphAutocomplete(inp, name);
         ctl.appendChild(inp);
       } else {
         const span = document.createElement("span");
@@ -670,6 +673,65 @@ function engine(root: HTMLElement): void {
     legend.innerHTML = used.map((t) =>
       `<span class="li"><span class="picon ${t}">${PROP_ICONS[PROP_TYPE_ICON[t]] || PROP_ICONS.text}</span>${PROP_TYPE_LABEL[t] || t}</span>`).join("");
     host.appendChild(legend);
+  }
+
+  // ---------------- glyph autocomplete
+  // The token picker's popover shape, bound to a text input: a fixed menu of
+  // glyph keys filtered as you type, arrow keys moving the active row.
+  function attachGlyphAutocomplete(inp: any, propName: string): void {
+    let menu: any = null;
+    let active = 0;
+    let shown: any[] = [];
+
+    const close = () => { if (menu) { menu.remove(); menu = null; } };
+    const pick = (key: string) => {
+      inp.value = key;
+      state[propName] = key;
+      update(false);
+      close();
+    };
+    const paint = () => {
+      const list = menu.querySelector(".tokopts");
+      list.innerHTML = shown.map((g, i) =>
+        `<button type="button" data-key="${escapeHtml(g.key)}" aria-current="${i === active}">` +
+        `<span class="tn">${escapeHtml(g.key)}</span>` +
+        (g.name && g.name.toLowerCase() !== g.key.toLowerCase() ? `<span class="tv">${escapeHtml(g.name)}</span>` : "") +
+        `</button>`).join("") || `<div class="tokempty">No glyph matches.</div>`;
+      const cur = list.querySelector('[aria-current="true"]');
+      if (cur) cur.scrollIntoView({ block: "nearest" });
+    };
+    const open = () => {
+      const needle = String(inp.value || "").trim().toLowerCase();
+      shown = GLYPHS.filter((g: any) =>
+        !needle || g.key.toLowerCase().includes(needle) || String(g.name).toLowerCase().includes(needle));
+      active = 0;
+      if (!menu) {
+        menu = document.createElement("div");
+        menu.className = "tokmenu";
+        menu.innerHTML = `<div class="tokopts"></div>`;
+        const r = inp.getBoundingClientRect();
+        menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 308)) + "px";
+        menu.style.top = Math.min(r.bottom + 4, window.innerHeight - 340) + "px";
+        root.appendChild(menu);
+        menu.addEventListener("mousedown", (e: any) => {
+          e.preventDefault();
+          const opt = e.target.closest("button[data-key]");
+          if (opt) pick(opt.dataset.key);
+        });
+      }
+      paint();
+    };
+
+    inp.addEventListener("focus", open);
+    inp.addEventListener("input", open);
+    inp.addEventListener("blur", () => setTimeout(close, 120));
+    inp.addEventListener("keydown", (e: any) => {
+      if (!menu) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); active = Math.min(active + 1, shown.length - 1); paint(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); active = Math.max(active - 1, 0); paint(); }
+      else if (e.key === "Enter") { e.preventDefault(); if (shown[active]) pick(shown[active].key); }
+      else if (e.key === "Escape") close();
+    });
   }
 
   // ---------------- styling pane

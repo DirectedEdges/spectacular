@@ -19,7 +19,7 @@ import { toPascalCase } from '../../../transforms/naming.js';
 import { readTemplate, renderTemplate } from '../../templates.js';
 import { reportNameFor } from '../../../testing/visual/types.js';
 import { PLATFORM_LEAVES, specDisplayName, specNavFolder } from './navTitle.js';
-import { buildOverviewData, buildSubcomponentOverviewData, dependencyEdges, dependencyGraph, foundationsCatalog, foundationsTokenValues, layoutInstanceClasses, subcomponentsOf } from './overview.js';
+import { buildOverviewData, buildSubcomponentOverviewData, dependencyEdges, dependencyGraph, foundationsCatalog, foundationsTokenValues, glyphRoster, layoutInstanceClasses, subcomponentsOf } from './overview.js';
 
 /**
  * A spec document published as its own view. `examples` is deliberately not one.
@@ -370,7 +370,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
             PAGE_HEADING: JSON.stringify(displayName),
             OVERVIEW_DATA: JSON.stringify(data),
             REACT_STORIES_IMPORT: reactImport,
-            RUNTIME_IMPORT: "import { makeOverviewPage } from '../../overviewRuntime';",
+            RUNTIME_IMPORT: "import { makeOverviewPage } from '../../overviewRuntime';\nimport GLYPHS from '../../glyphs.json';",
           }),
         });
       }
@@ -394,7 +394,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
             PAGE_HEADING: JSON.stringify(specDisplayName(subNav)),
             OVERVIEW_DATA: JSON.stringify(subData),
             REACT_STORIES_IMPORT: subReactImport,
-            RUNTIME_IMPORT: "import { makeOverviewPage } from '../../../overviewRuntime';",
+            RUNTIME_IMPORT: "import { makeOverviewPage } from '../../../overviewRuntime';\nimport GLYPHS from '../../../glyphs.json';",
           }),
         });
       }
@@ -462,6 +462,8 @@ export const components: Concern = {
       // The Overview runtime, likewise: ~100KB of page code published once,
       // so a template change rewrites one module instead of every page.
       { path: 'overviewRuntime.tsx', content: readTemplate('pages/OverviewRuntime.tsx.tpl') },
+      // The workspace glyph roster, for the props panel's icon autocomplete.
+      { path: 'glyphs.json', content: JSON.stringify(glyphRoster(ws)) + '\n' },
       // Always written, empty list included: a consumer importing it at build
       // time must resolve before the workspace has a composition.
       { path: 'compositions.json', content: JSON.stringify(deriveCompositions(ws), null, 2) + '\n' },

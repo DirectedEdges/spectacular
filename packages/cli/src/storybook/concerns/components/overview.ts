@@ -338,6 +338,35 @@ export function layoutInstanceClasses(ws: Workspace): string[] {
   }
 }
 
+/** The workspace's glyph roster from the foundations analysis, for the props panel's icon autocomplete. */
+export function glyphRoster(ws: Workspace): Array<{ key: string; name: string }> {
+  const file = path.join(resolveSpecsLayout(ws.specsDir).analysisDir(), 'foundations', 'icons.yaml');
+  if (!fs.existsSync(file)) return [];
+  try {
+    const doc = yaml.parse(fs.readFileSync(file, 'utf-8')) as { icons?: Array<{ name?: string; key?: string }> };
+    return (doc?.icons ?? [])
+      .filter((i) => typeof i?.key === 'string')
+      .map((i) => ({ key: i.key as string, name: typeof i.name === 'string' ? i.name : (i.key as string) }));
+  } catch {
+    return [];
+  }
+}
+
+/** Props that feed a glyph element's content — the ones whose value is a glyph key. */
+function glyphProps(anatomy: Dict, elementsDefault: Dict, variants: Dict[]): string[] {
+  const out = new Set<string>();
+  const scan = (elements: Dict) => {
+    for (const [el, styles] of Object.entries(elements ?? {})) {
+      if (((anatomy[el] as Dict) ?? {}).type !== 'glyph') continue;
+      const content = (styles as Dict)?.content as Dict | undefined;
+      if (content && typeof content.$binding === 'string') out.add(content.$binding);
+    }
+  };
+  scan(elementsDefault);
+  for (const v of variants) scan((v.elements as Dict) ?? {});
+  return [...out].sort((a, b) => a.localeCompare(b));
+}
+
 /** The component's styling.yaml token-usage document, as the Styling report reads it. */
 function stylingUsage(folder: string): Dict | null {
   const file = ['yaml', 'yml'].map((ext) => path.join(folder, `styling.${ext}`)).find((f) => fs.existsSync(f));
@@ -395,6 +424,7 @@ export function buildSubcomponentOverviewData(sub: SubcomponentSpec, ctx: Overvi
     title: sub.title,
     anatomy: sub.api.anatomy ?? {},
     anatomyNavs: anatomyNavs((sub.api.anatomy as Dict) ?? {}, ctx),
+    glyphProps: glyphProps((sub.api.anatomy as Dict) ?? {}, elementsDefault, variants),
     props: normalizeProps((sub.api.props as Dict) ?? {}),
     invalid: [],
     layoutDefault: variantsDoc.default.layout ?? [],
@@ -464,6 +494,7 @@ export function buildOverviewData(
     title: typeof api.title === 'string' ? api.title : key,
     anatomy: api.anatomy ?? {},
     anatomyNavs: anatomyNavs((api.anatomy as Dict) ?? {}, ctx),
+    glyphProps: glyphProps((api.anatomy as Dict) ?? {}, elementsDefault, variants),
     props: normalizeProps(api.props as Dict),
     invalid: api.invalidPropCombinations ?? [],
     layoutDefault: variantsDoc.default.layout ?? [],
