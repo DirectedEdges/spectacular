@@ -1633,162 +1633,6 @@ function DependencyButterfly() {
   );
 }
 
-// Hard-coded for the POC — the clean-room button's supplemental.yaml, exactly
-// as the exploration artifact formatted it. The scripted version reads the
-// component's own supplemental document.
-function SupplementalPanel() {
-  const fld = (k: string, v: React.ReactNode) => (
-    <div className="fld"><span className="fk">{k}</span><span className="fv">{v}</span></div>
-  );
-  const chips = (names: string[]) => (
-    <span className="fchips">{names.map((n) => <span className="fchip" key={n}>{n}</span>)}</span>
-  );
-  const card = (intent: string, fields: React.ReactNode) => (
-    <div className="scard"><p className="intent">{intent}</p><div className="fields">{fields}</div></div>
-  );
-  return (
-    <div className="section">
-      <p className="meta-line">Behavior the spec cannot carry yet, each pinned to the schema gap that excludes it · status <b>proposed</b> · updated 2026-11-10</p>
-      <h2 className="cat-head">Motion</h2>
-      <div className="scards">
-        {card('The hover background fades from fully transparent to fully opaque over 160ms on hover or press, and fades back out over the same duration when both end.', <>
-          {fld('Schema gap', <><span className="mono">styles.schema.json#/definitions/Styles</span> — the property set carries no transition, duration, easing or delay key, so no variant delta can state how a style change is traversed, only its endpoints.</>)}
-          {fld('Platforms', chips(['react']))}
-          {fld('Checked by', 'assisted')}
-          {fld('Checks', chips(['react/src/components/Button/motion.css', 'react/src/components/Button/styles.css']))}
-        </>)}
-        {card('The root scales to 96% of its rendered size about its own center while pressed, and returns to 100% over 100ms on release.', <>
-          {fld('Schema gap', <><span className="mono">styles.schema.json#/definitions/Styles</span> — no scale, transform or transform-origin property exists; width/height would resize the layout box rather than scale the painted result, and would reflow surrounding content.</>)}
-          {fld('Platforms', chips(['react']))}
-          {fld('Checked by', 'assisted')}
-          {fld('Checks', chips(['react/src/components/Button/motion.css', 'react/src/components/Button/styles.css']))}
-        </>)}
-        {card('Under prefers-reduced-motion: reduce, no transition exceeds 1ms and the press scale does not apply.', <>
-          {fld('Schema gap', <><span className="mono">styles.schema.json#/definitions/Styles</span> — no motion properties exist to condition, and the schema has no user-preference condition concept.</>)}
-          {fld('Platforms', chips(['react']))}
-          {fld('Checked by', 'manual')}
-          {fld('Checks', chips(['react/src/components/Button/motion.css']))}
-        </>)}
-        {card('Both durations and easings resolve from library motion tokens rather than literals.', <>
-          {fld('Schema gap', <><span className="mono">analysis/foundations.yaml</span> — the library publishes color, dimension, string and typography tokens only; no duration or easing token exists to reference.</>)}
-          {fld('Checked by', 'manual')}
-        </>)}
-      </div>
-      <h2 className="cat-head" style={{ borderTop: '1px solid var(--grid)' }}>Slot composition</h2>
-      <div className="scards">
-        {card('A button renders at least one text child; a fill of only glyph children is rejected.', <>
-          {fld('Schema gap', <><span className="mono">component.schema.json#/definitions/SlotProp</span> — minChildren counts children and anyOf lists permitted kinds, but no field requires that a child of a given kind be present.</>)}
-          {fld('Checked by', 'manual')}
-        </>)}
-        {card('A button renders at most one glyph before the text child and at most one after it.', <>
-          {fld('Schema gap', <><span className="mono">component.schema.json#/definitions/SlotProp</span> — maxChildren bounds the total count and cannot bound a count per kind or per position.</>)}
-          {fld('Checked by', 'manual')}
-        </>)}
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Styling usage — the Styling report's By-component entry for this component,
-// pivoted by token (default) or by the property each token is applied as.
-// ---------------------------------------------------------------------------
-const SU_KIND_LABEL: any = { variables: 'variable', colorStyles: 'color style', textStyles: 'text style', effectStyles: 'effect style' };
-
-interface SuEntry { name: string; kind: string; type: string | null; appliedAs: string; appliedTo: Record<string, number> }
-
-const SU_ENTRIES: SuEntry[] = [];
-for (const key of ['variables', 'colorStyles', 'textStyles', 'effectStyles']) {
-  for (const e of ((DATA.styling || {})[key] || []) as any[]) {
-    SU_ENTRIES.push({ name: e.name, kind: SU_KIND_LABEL[key], type: e.type ?? null, appliedAs: e.appliedAs, appliedTo: e.appliedTo || {} });
-  }
-}
-
-const suTokenValue = (name: string, type: string | null): any =>
-  DATA.tokens[name] ??
-  (type ? ((TOKEN_CATALOG || {})[type] || []).find((t: any) => t.name === name)?.value : undefined);
-
-function SuSwatch({ name, type }: { name: string; type: string | null }) {
-  const v = suTokenValue(name, type);
-  return typeof v === 'string' && /^#/.test(v) ? <span className="sw" style={{ background: v }} /> : null;
-}
-
-function StylingUsage() {
-  const [mode, setMode] = React.useState<'token' | 'property'>('property');
-  if (!SU_ENTRIES.length) return null;
-
-  const groups = new Map<string, SuEntry[]>();
-  for (const e of SU_ENTRIES) {
-    const k = mode === 'token' ? e.name : e.appliedAs;
-    (groups.get(k) ?? groups.set(k, []).get(k)!).push(e);
-  }
-  const keys = [...groups.keys()].sort((a, b) => a.localeCompare(b));
-
-  // Properties on the left, in the styling pane's key style, duplicates
-  // consolidated into a count.
-  const propertyList = (entries: SuEntry[]) => {
-    const totals = new Map<string, number>();
-    for (const e of entries) {
-      const n = Object.values(e.appliedTo).reduce((a: any, b: any) => a + b, 0);
-      totals.set(e.appliedAs, (totals.get(e.appliedAs) ?? 0) + n);
-    }
-    return [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([prop, n]) => (
-      <span className="su-prop" key={prop}>{prop}{n > 1 ? <span className="ct"> ×{n}</span> : null}</span>
-    ));
-  };
-
-  // Tokens in the token display: swatch and bold mono name.
-  const tokenLine = (name: string, type: string | null, _kind: string | null, suffix?: string) => (
-    <span className="su-key" key={`${name} ${suffix ?? ''}`}>
-      <SuSwatch name={name} type={type} />
-      <span>{name}</span>
-      {suffix ? <span className="su-site">{suffix}</span> : null}
-    </span>
-  );
-
-  return (
-    <div className="section">
-      <div className="su-head">
-        <h2>Styling</h2>
-        <div className="seg" role="tablist">
-          {(['property', 'token'] as const).map((m) => (
-            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
-              {m === 'token' ? 'By token' : 'By property'}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="su-body">
-        <div className="su-colhead"><span>Property</span><span>Token</span></div>
-        {keys.map((k) => {
-          const entries = groups.get(k)!;
-          const first = entries[0];
-          return (
-            <div className="su-row" key={k}>
-              {mode === 'token' ? (
-                <>
-                  <span className="su-stack">{propertyList(entries)}</span>
-                  {tokenLine(k, first.type, first.kind)}
-                </>
-              ) : (
-                <>
-                  <span className="su-prop">{k}</span>
-                  <span className="su-stack">
-                    {entries.flatMap((e) =>
-                      Object.entries(e.appliedTo).map(([el, n]) =>
-                        tokenLine(e.name, e.type, e.kind, `· ${el}${(n as any) > 1 ? ` ×${String(n)}` : ''}`)
-                      )
-                    )}
-                  </span>
-                </>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 const TAB_NAMES = ['Overview', 'Supplemental', 'Guidelines', 'React', 'Web components', 'Specs'] as const;
 
@@ -1801,9 +1645,9 @@ function OverviewPage() {
     ref.current.innerHTML = MARKUP;
     engine(ref.current);
   }, []);
-  // Only Overview and Supplemental hold content in this POC; the rest are
-  // inert placeholders matching the intended page shape.
-  const wired = new Set(['Overview', 'Supplemental']);
+  // Only Overview holds content in this POC; the rest are inert placeholders
+  // matching the intended page shape.
+  const wired = new Set(['Overview']);
   return (
     <>
       <style>{CSS}</style>
@@ -1829,7 +1673,6 @@ function OverviewPage() {
         </div>
         <div className="sxov sb-unstyled"><StylingUsage /></div>
       </div>
-      {tab === 'Supplemental' ? <div className="sxov sb-unstyled"><SupplementalPanel /></div> : null}
     </>
   );
 }
