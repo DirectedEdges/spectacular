@@ -61,21 +61,61 @@ Shared visual vocabulary exists only as repeated literals, in places guarded by 
 
 ## Proposed library shape
 
-A `lib/` emitted once alongside `overviewRuntime.tsx`, each component as script + css + contract:
+A `lib/` emitted once alongside `overviewRuntime.tsx`. **One file per component** — `Dot`, `Chip`, `Swatch`, and each pill case are separate files, never a category file. A component that needs them carries script + css + contract as sibling files (`Butterfly.tsx`, `butterfly.css.ts`, `butterfly.contract.ts`); a component small enough to hold its own rules inline is one file.
 
-| Module | Contents | Consumers today |
+### Foundations
+
+**`styles/text.css.ts` — concrete named text styles.** The vocabulary already exists as repeated literals; naming it consolidates. The eyebrow needs one reconciliation pass — its five spellings drifted in size.
+
+| Style | Spec today | Current spellings |
 |---|---|---|
-| `lib/tokens` | Font stacks, accent, hairline/wash variables, `KIND_COLOR`, `ID_FILL`/`ID_LINE`, type-color hues | All four pages |
-| `lib/butterfly` | Types + grouping (`contract.ts`), curve drawing, wings/card/legend (`Butterfly.tsx`), `.deps-report` rules (`css.ts`). Props: normalized graph, focus, pill behavior (re-centre callback vs href resolver), feature flags for synth edges / hit paths / lone state | Overview, Analysis Dependencies |
-| `lib/report-table` | Subgrid table CSS, `headCell`/sort/expand/show-more hooks | Analysis Props, Analysis Styling |
-| `lib/chips` | `Dot`, `Chip`, `Swatch`, pill metrics | All four pages |
-| `lib/nav` | `overviewHref`, `managerViewMode` | Overview (twice today), Dependencies (future) |
+| `identifier` | 13.5px mono 600 | `.tname`, `.pname`, `.ename`, pill/chip `.nm` (11.5px in pills — size varies by container, face does not) |
+| `cardTitle` | 19px mono 600, tight tracking | `.card h2` (×2) |
+| `sectionHeading` | 20px / 700 | `.pane h2`, `.su-head h2`, `.cat-head`, `.dep-head` |
+| `eyebrow` | uppercase 10–12px, 0.05–0.09em tracking, 600–700 | `.role`, `.dlabel`, `.fld .fk`, `.su-colhead span`, pane `h3`, `.su-key .kindtag` |
+| `count` | tabular-nums, reduced opacity | `.n`, `.ct`, `.deg`, `.hop`, `.metric .v` |
+| `note` | 12–13px italic or 0.6–0.75 opacity | `.sub`, `.tab-note`, `.none-note`, `.lone-note`, `.no-hits` |
+| Body/mono stacks | Nunito Sans body; `ui-monospace, SFMono-Regular, Menlo` mono | repeated in all four pages |
+
+**`styles/color.css.ts` — concept-named color variables.** Two layers. Variables are named per concept, never per hue: the same hex serves different concepts today (`#2a78d6` is both prop-type `string` and token-type `color`), and hue-named variables would weld that coincidence into a dependency.
+
+| Group | Variables | Today |
+|---|---|---|
+| Chrome | `--line`, `--line-strong`, `--wash`, `--accent` (#256abf), surface/ink set | color-mix trio duplicated in Dependencies + Overview `DEPS_CSS`; Props/Styling spell them as raw `rgba` literals; Overview has its own `--page`/`--surface`/`--ink` |
+| Prop type | `--prop-enum`, `--prop-string`, `--prop-boolean`, `--prop-slot`, `--prop-number`, `--prop-image`, `--prop-object` | Overview `--t-*` + Props `TYPE_COLORS` |
+| Token category / DTCG facet | `--token-color`, `--token-typography`, `--token-space`, `--token-size`, `--token-shape`, `--token-effects`, … | Styling `TYPE_COLORS` |
+| Edge kind | `--edge-instance`, `--edge-slot`, `--edge-example`, `--edge-part` | `KIND_COLOR` (×2) + `PART_COLOR` |
+| Node identity | `--node-*-fill` / `--node-*-line` for component / subcomponent / composition / foreign | `ID_FILL` / `ID_LINE` (×2) |
+| Severity | `--critical`, `--serious` | Props `CRITICAL` / `SERIOUS` |
+
+### Components, one file each
+
+| File | Component | Contract | Consumers today |
+|---|---|---|---|
+| `Section.tsx` | The section shell: bordered, radiused card with header band (heading + optional controls slot) and body padding | heading, controls?, children | Overview stage/split, Graph, Styling Usage. **Analysis pages don't use the shell today — adopting it there is a visible change to those pages, not a free refactor** |
+| `DataTable.tsx` (+css +contract) | Subgrid table: sortable `headCell` with fixed-width arrow slot, expandable detail subrows, show-more limit | column defs, rows, sort state, renderDetail?, limit | Analysis Props, Analysis Styling |
+| `Butterfly.tsx` (+css +contract) | Egocentric graph: wings, grouped pills, center card, bezier curves, legend | normalized graph + focus; **navigation strategy** — href resolver (Overview: drives to the other component's page) vs. focus callback (Dependencies: re-centres inline); flags for synthetic part edges, lone state, hover hit paths | Overview, Analysis Dependencies |
+| `Dot.tsx` | Color dot keyed to a concept variable | concept + key | All four pages |
+| `Swatch.tsx` | Node-identity swatch (fill + line, dotted when foreign) | node kind | Dependencies, Overview |
+| `ButterflyPill.tsx` | Navigable graph pill: name, kind dots, ×count, +hop, tooltip | row data, nav strategy | Butterfly (both consumers) |
+| `DataChip.tsx` | Static data chip: optional dot, label, optional (count) | label, concept?, count? | Props, Styling detail rows |
+| `FilterChip.tsx` | Pressed-state filter pill with count | label, pressed, count, disabled | Styling type pills, Props slot filters, Dependencies tabs |
+| `SignaturePill.tsx` | Removable prop=value pill with type icon and ✕ | prop, value, onRemove | Overview styling pane |
+| `PickRow.tsx` | Catalogue row: swatch, mono name, degree counts | name, kind, metrics, current, onPick | Dependencies catalogue + finder results |
+| `Tag.tsx` | Small bordered label on the center card | children | Butterfly card |
+| `nav.ts` | `overviewHref`, `managerViewMode` | — | Overview (written twice today), Dependencies (future deep-linking) |
+
+### Page types consume the library
+
+Pages keep what is theirs: Overview keeps `engine()` and its panes; Dependencies keeps the catalogue/tab/finder views and the full-graph document handling; Props and Styling keep their row models and detail renderers. Everything in the tables above moves out.
 
 Emission is already compatible: the runtime is published verbatim once (`concerns/components/index.ts:464`) and imported by page modules, so the library is additional entries in the same emit list and ordinary relative imports. The analysis pages are emitted into a different folder than component pages, so the import path from each page to `lib/` must be settled once (a path variable in the template, or a fixed emit location).
 
 ## Order of extraction
 
-1. `lib/tokens` + `lib/chips` + `lib/nav` — mechanical, no behavioral decisions, immediately de-duplicates the two in-file `overviewHref` copies.
-2. `lib/butterfly` — the big win (~400 duplicated lines incl. the curve math), but requires the normalized graph-input contract first.
-3. `lib/report-table` — mechanical between Props and Styling.
-4. `engine()` decomposition — separate effort, page-internal, not blocked by any of the above.
+1. `styles/text.css.ts` + `styles/color.css.ts` + `nav.ts` — mechanical except the eyebrow reconciliation; immediately de-duplicates the two in-file `overviewHref` copies.
+2. `Dot`, `Swatch`, `DataChip`, `FilterChip`, `Tag`, `PickRow`, `SignaturePill` — small, independent, each lands alone.
+3. `Butterfly` + `ButterflyPill` — the big win (~400 duplicated lines incl. the curve math); requires the normalized graph-input contract first.
+4. `DataTable` — mechanical between Props and Styling.
+5. `Section` adoption on the analysis pages — deliberate visual change, reviewed as such.
+6. `engine()` decomposition — separate effort, page-internal, not blocked by any of the above.
