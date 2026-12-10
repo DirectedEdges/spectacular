@@ -191,9 +191,9 @@ const CSS = `
 .sxov .su-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:16px 20px 0; }
 .sxov .su-head h2 { font-size:20px; font-weight:700; margin:0; }
 .sxov .su-body { padding:20px 20px 20px; }
-.sxov .su-colhead { display:grid; grid-template-columns:2fr 1fr; gap:10px; padding-bottom:6px; border-bottom:1px solid var(--grid); }
+.sxov .su-colhead { display:grid; grid-template-columns:1fr 3fr; gap:10px; padding-bottom:6px; border-bottom:1px solid var(--grid); }
 .sxov .su-colhead span { font-size:12px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--muted); }
-.sxov .su-row { display:grid; grid-template-columns:2fr 1fr; gap:10px; padding:8px 0; align-items:baseline; border-top:1px solid var(--grid); }
+.sxov .su-row { display:grid; grid-template-columns:1fr 3fr; gap:10px; padding:8px 0; align-items:baseline; border-top:1px solid var(--grid); }
 .sxov .su-row:first-of-type { border-top:none; }
 .sxov .su-colhead + .su-row { border-top:none; }
 .sxov .su-key { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:7px; min-width:0; overflow-wrap:anywhere; }
@@ -1723,7 +1723,7 @@ function SuSwatch({ name, type }: { name: string; type: string | null }) {
 }
 
 function StylingUsage() {
-  const [mode, setMode] = React.useState<'token' | 'property'>('token');
+  const [mode, setMode] = React.useState<'token' | 'property'>('property');
   if (!SU_ENTRIES.length) return null;
 
   const groups = new Map<string, SuEntry[]>();
@@ -1760,7 +1760,7 @@ function StylingUsage() {
       <div className="su-head">
         <h2>Styling</h2>
         <div className="seg" role="tablist">
-          {(['token', 'property'] as const).map((m) => (
+          {(['property', 'token'] as const).map((m) => (
             <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
               {m === 'token' ? 'By token' : 'By property'}
             </button>
@@ -1768,7 +1768,7 @@ function StylingUsage() {
         </div>
       </div>
       <div className="su-body">
-        <div className="su-colhead"><span>Token</span><span>Property</span></div>
+        <div className="su-colhead"><span>Property</span><span>Token</span></div>
         {keys.map((k) => {
           const entries = groups.get(k)!;
           const first = entries[0];
@@ -1776,11 +1776,12 @@ function StylingUsage() {
             <div className="su-row" key={k}>
               {mode === 'token' ? (
                 <>
-                  {tokenLine(k, first.type, first.kind)}
                   <span className="su-stack">{propertyList(entries)}</span>
+                  {tokenLine(k, first.type, first.kind)}
                 </>
               ) : (
                 <>
+                  <span className="su-prop">{k}</span>
                   <span className="su-stack">
                     {entries.flatMap((e) =>
                       Object.entries(e.appliedTo).map(([el, n]) =>
@@ -1788,7 +1789,6 @@ function StylingUsage() {
                       )
                     )}
                   </span>
-                  <span className="su-prop">{k}</span>
                 </>
               )}
             </div>
