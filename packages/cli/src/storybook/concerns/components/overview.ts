@@ -184,6 +184,7 @@ export function dependencyGraph(ws: Workspace): GraphDoc | null {
 export interface OverviewContext {
   tokenValues: Map<string, unknown>;
   tokenCatalog: Dict;
+  layoutInstances: string[];
   edges: Map<string, DependencyEntry>;
   graph: GraphDoc | null;
   /** Component key → the nav folder its Overview page sits in, for cross-links. */
@@ -318,6 +319,25 @@ export function subcomponentsOf(folder: string, parentKey: string): Subcomponent
   return out;
 }
 
+/**
+ * The emitted CSS class names of the workspace's layout-transparent components:
+ * the targets the promotion map sends `container` primitives to. Inside a
+ * filled slot, the spacing overlay recurses through these and stops at every
+ * other instance root.
+ */
+export function layoutInstanceClasses(ws: Workspace): string[] {
+  const file = path.join(ws.root, 'config', 'conventions', 'figma.primitives.yaml');
+  if (!fs.existsSync(file)) return [];
+  try {
+    const doc = yaml.parse(fs.readFileSync(file, 'utf-8')) as Record<string, Dict>;
+    return Object.entries(doc ?? {})
+      .filter(([, entry]) => (entry as Dict)?.elementType === 'container')
+      .map(([name]) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase());
+  } catch {
+    return [];
+  }
+}
+
 /** The component's styling.yaml token-usage document, as the Styling report reads it. */
 function stylingUsage(folder: string): Dict | null {
   const file = ['yaml', 'yml'].map((ext) => path.join(folder, `styling.${ext}`)).find((f) => fs.existsSync(f));
@@ -382,6 +402,7 @@ export function buildSubcomponentOverviewData(sub: SubcomponentSpec, ctx: Overvi
     variants,
     slotExamples: {},
     styling: null,
+    layoutInstances: ctx.layoutInstances,
     tokens,
     graph: butterflySlice(sub.key, ctx),
   };
@@ -443,6 +464,7 @@ export function buildOverviewData(
     variants,
     slotExamples: examples,
     styling: stylingUsage(folder),
+    layoutInstances: ctx.layoutInstances,
     tokens,
     graph: butterflySlice(key, ctx),
   };

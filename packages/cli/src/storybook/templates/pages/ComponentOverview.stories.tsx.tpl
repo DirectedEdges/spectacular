@@ -1039,11 +1039,9 @@ function engine(root: HTMLElement): void {
       if (w > 0.5 && h > 0.5)
         blocks.push(`<div class="space-block" style="left:${x - base.left}px;top:${y - base.top}px;width:${w}px;height:${h}px"></div>`);
     };
-    for (const name of markerIndex.keys()) {
-      const el = findStageEl(name);
-      if (!el) continue;
+    const drawBoxSpacing = (el: any) => {
       const r = el.getBoundingClientRect();
-      if (!r.width && !r.height) continue;
+      if (!r.width && !r.height) return;
       const cs = getComputedStyle(el);
       const bt = px(cs.borderTopWidth), bb = px(cs.borderBottomWidth), bl = px(cs.borderLeftWidth), br = px(cs.borderRightWidth);
       const pt = px(cs.paddingTop), pb = px(cs.paddingBottom), pl = px(cs.paddingLeft), pr = px(cs.paddingRight);
@@ -1057,7 +1055,7 @@ function engine(root: HTMLElement): void {
       const kids = Array.from(el.children as any)
         .map((k: any) => k.getBoundingClientRect())
         .filter((kr: any) => kr.width > 0 || kr.height > 0);
-      if (kids.length < 2) continue;
+      if (kids.length < 2) return;
       const column = cs.display.includes("flex") && cs.flexDirection.startsWith("column");
       kids.sort((a: any, b: any) => (column ? a.top - b.top : a.left - b.left));
       for (let i = 0; i < kids.length - 1; i++) {
@@ -1065,6 +1063,34 @@ function engine(root: HTMLElement): void {
         if (column) add(ix + pl, a.bottom, iw - pl - pr, b.top - a.bottom);
         else add(a.right, iy + pt, b.left - a.right, ih - pt - pb);
       }
+    };
+
+    for (const name of markerIndex.keys()) {
+      const el = findStageEl(name);
+      if (el) drawBoxSpacing(el);
+    }
+
+    // Down the tree of filled slots: recurse through layout-transparent
+    // instances (the promotion map's container targets), drawing their
+    // spacing, and stop at every other instance root — a nested component's
+    // internals belong to its own page.
+    const LAYOUT_CLASSES = new Set((DATA.layoutInstances || []) as string[]);
+    const visitFill = (node: any) => {
+      for (const child of Array.from(node.children ?? []) as any[]) {
+        if (child.getAttribute?.("data-element") === "root") {
+          const transparent = Array.from(child.classList as any).some((c: any) => LAYOUT_CLASSES.has(c));
+          if (!transparent) continue;
+          drawBoxSpacing(child);
+        } else if (child.getBoundingClientRect) {
+          drawBoxSpacing(child);
+        }
+        visitFill(child);
+      }
+    };
+    for (const [name] of markerIndex) {
+      if ((DATA.anatomy[name] || {}).type !== "slot") continue;
+      const slotNode = findStageEl(name);
+      if (slotNode) visitFill(slotNode);
     }
     layer.innerHTML = blocks.join("");
   }

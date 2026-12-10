@@ -19,7 +19,7 @@ import { toPascalCase } from '../../../transforms/naming.js';
 import { readTemplate, renderTemplate } from '../../templates.js';
 import { reportNameFor } from '../../../testing/visual/types.js';
 import { PLATFORM_LEAVES, specDisplayName, specNavFolder } from './navTitle.js';
-import { buildOverviewData, buildSubcomponentOverviewData, dependencyEdges, dependencyGraph, foundationsCatalog, foundationsTokenValues, subcomponentsOf } from './overview.js';
+import { buildOverviewData, buildSubcomponentOverviewData, dependencyEdges, dependencyGraph, foundationsCatalog, foundationsTokenValues, layoutInstanceClasses, subcomponentsOf } from './overview.js';
 
 /**
  * A spec document published as its own view. `examples` is deliberately not one.
@@ -330,6 +330,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
   const overviewCtx = {
     tokenValues: foundationsTokenValues(ws),
     tokenCatalog: foundationsCatalog(ws),
+    layoutInstances: layoutInstanceClasses(ws),
     edges: dependencyEdges(ws),
     graph: dependencyGraph(ws),
     navFolders: new Map([
