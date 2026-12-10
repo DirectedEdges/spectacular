@@ -39,14 +39,17 @@ const CSS = `
   background-image:radial-gradient(var(--stage-dot) 1px,transparent 1px); background-size:16px 16px; position:relative; padding:50px 20px; box-sizing:border-box;
   max-height:500px; overflow-y:auto; }
 .sxov .stage-inner { position:relative; width:100%; display:flex; justify-content:center; margin:auto 0; }
-.sxov .space-toggle { position:absolute; top:10px; left:10px; z-index:5; font:inherit; font-size:12px; font-weight:600; color:var(--ink-2);
+.sxov .section { position:relative; }
+.sxov .space-toggle { position:absolute; top:10px; right:10px; z-index:6; font:inherit; font-size:12px; font-weight:600; color:var(--ink-2);
   background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; }
 .sxov .space-toggle:hover { color:var(--ink); }
-.sxov .space-toggle[aria-pressed="true"] { background:#8f7cdd; border-color:#8f7cdd; color:#fff; }
+.sxov .space-toggle[aria-pressed="true"] { background:var(--bar); border-color:var(--bar); color:#fff; }
 .sxov .space-layer { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
-/* Chrome-inspector hatching for padding and flex-gap regions. */
-.sxov .space-block { position:absolute; pointer-events:none;
+/* Chrome-inspector hatching for padding and flex-gap regions. Blocks take the
+   pointer so a region can name and open its owning anatomy element. */
+.sxov .space-block { position:absolute; pointer-events:auto; cursor:pointer;
   background-image:repeating-linear-gradient(135deg, rgba(143,124,221,0.55) 0 2px, rgba(143,124,221,0.16) 2px 7px); }
+.sxov .tnode.hoverhl { background:var(--wash); }
 .sxov .anno-svg, .sxov .anno-layer { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
 .sxov .anno-svg g.mk { transition:opacity 0.12s; }
 .sxov .anno-svg g.mk.dim { opacity:0.2; }
@@ -230,8 +233,8 @@ const CSS = `
 
 const MARKUP = `
 <div class="section">
+  <button class="space-toggle" type="button" aria-pressed="false">Spacing</button>
   <div class="stage">
-    <button class="space-toggle" type="button" aria-pressed="false">Spacing</button>
     <div class="stage-inner">
       <svg class="anno-svg" aria-hidden="true"></svg>
       <div class="render-host"></div>
@@ -1035,9 +1038,10 @@ function engine(root: HTMLElement): void {
     const base = inner.getBoundingClientRect();
     const blocks: string[] = [];
     const px = (v: string) => parseFloat(v) || 0;
+    let owner = "";
     const add = (x: number, y: number, w: number, h: number) => {
       if (w > 0.5 && h > 0.5)
-        blocks.push(`<div class="space-block" style="left:${x - base.left}px;top:${y - base.top}px;width:${w}px;height:${h}px"></div>`);
+        blocks.push(`<div class="space-block" data-owner="${owner}" style="left:${x - base.left}px;top:${y - base.top}px;width:${w}px;height:${h}px"></div>`);
     };
     const drawBoxSpacing = (el: any) => {
       const r = el.getBoundingClientRect();
@@ -1067,7 +1071,9 @@ function engine(root: HTMLElement): void {
 
     for (const name of markerIndex.keys()) {
       const el = findStageEl(name);
-      if (el) drawBoxSpacing(el);
+      if (!el) continue;
+      owner = name;
+      drawBoxSpacing(el);
     }
 
     // Down the tree of filled slots: recurse through layout-transparent
@@ -1090,7 +1096,10 @@ function engine(root: HTMLElement): void {
     for (const [name] of markerIndex) {
       if ((DATA.anatomy[name] || {}).type !== "slot") continue;
       const slotNode = findStageEl(name);
-      if (slotNode) visitFill(slotNode);
+      if (!slotNode) continue;
+      // Fill-depth regions belong, for navigation, to the slot that holds them.
+      owner = name;
+      visitFill(slotNode);
     }
     layer.innerHTML = blocks.join("");
   }
@@ -1116,15 +1125,57 @@ function engine(root: HTMLElement): void {
     window.addEventListener("resize", drawAnnotations);
   }
 
+  // Focus-only refresh: marker dimming, the stage outline, and the anatomy
+  // row highlight — without rebuilding the overlays, which would churn the
+  // block under the cursor and storm hover events.
+  function updateAnnoFocus(): void {
+    const focusName = hoverEl ?? selectedEl;
+    for (const g of root.querySelectorAll(".anno-svg g.mk"))
+      g.classList.toggle("dim", Boolean(focusName) && g.getAttribute("data-mk") !== focusName);
+    for (const n of root.querySelectorAll(".tree .tnode[data-el]"))
+      n.classList.toggle("hoverhl", (n as any).dataset.el === hoverEl);
+    const layer = q(".anno-layer"), inner = q(".stage-inner");
+    const target: any = focusName ? findStageEl(focusName) : null;
+    if (target) {
+      const base = inner.getBoundingClientRect();
+      const r = target.getBoundingClientRect();
+      layer.innerHTML = `<div class="anno-outline" style="left:${r.left - base.left - 2}px;top:${r.top - base.top - 2}px;width:${r.width + 2}px;height:${r.height + 2}px;"></div>`;
+    } else {
+      layer.innerHTML = "";
+    }
+  }
+
   function onTreeHover(e: any): void {
     const node = e.target.closest(".tnode[data-el]");
     const name = node && e.type === "mouseover" ? node.dataset.el : null;
     if (name === hoverEl) return;
     hoverEl = name;
-    drawAnnotations();
+    updateAnnoFocus();
   }
   q(".tree").addEventListener("mouseover", onTreeHover);
   q(".tree").addEventListener("mouseout", onTreeHover);
+
+  // Spacing blocks name their owning anatomy element on hover and open its
+  // styling panel on click.
+  const spaceLayerEl = q(".space-layer");
+  spaceLayerEl.addEventListener("mouseover", (e: any) => {
+    const o = e.target.closest(".space-block")?.dataset.owner ?? null;
+    if (o === hoverEl) return;
+    hoverEl = o;
+    updateAnnoFocus();
+  });
+  spaceLayerEl.addEventListener("mouseout", (e: any) => {
+    if (e.relatedTarget && spaceLayerEl.contains(e.relatedTarget)) return;
+    if (hoverEl === null) return;
+    hoverEl = null;
+    updateAnnoFocus();
+  });
+  spaceLayerEl.addEventListener("click", (e: any) => {
+    const o = e.target.closest(".space-block")?.dataset.owner;
+    if (!o) return;
+    selectedEl = o;
+    showPane();
+  });
 
   function showPane(): void {
     q(".stylePane").classList.toggle("open", selectedEl !== null);
