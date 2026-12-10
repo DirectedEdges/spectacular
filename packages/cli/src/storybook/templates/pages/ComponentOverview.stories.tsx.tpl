@@ -69,9 +69,9 @@ const CSS = `
 .sxov .pane h2 { font-size:20px; font-weight:700; margin:0 0 12px; }
 .sxov .pane h3 { font-size:12px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--muted); margin:22px 0 10px; }
 .sxov .tree { list-style:none; margin:0; padding:0 0 0 26px; }
-.sxov .tree ul { list-style:none; margin:0 0 0 9px; padding:0 0 0 22px; border-left:1px solid var(--grid); }
+.sxov .tree ul { list-style:none; margin:0 0 0 9px; padding:0 0 0 16px; border-left:1px solid var(--grid); }
 .sxov .pane-left { overflow:hidden; }
-.sxov .tnode { display:flex; align-items:center; gap:8px; padding:6px 6px; border-radius:6px; min-width:0; max-width:100%; overflow:hidden; cursor:pointer; position:relative; }
+.sxov .tnode { display:flex; align-items:center; gap:5px; padding:6px 6px; border-radius:6px; min-width:0; max-width:100%; overflow:hidden; cursor:pointer; position:relative; }
 .sxov .tree .tnode { overflow:visible; }
 .sxov .tnode .tref { overflow:hidden; text-overflow:ellipsis; }
 .sxov .tnode:hover { background:var(--wash); }
@@ -555,8 +555,8 @@ function engine(root: HTMLElement): void {
       if (!markerIndex.has(name)) markerIndex.set(name, markerIndex.size + 1);
       // The marker sits in the tree's left gutter at a fixed x for every row:
       // pull it back past this row's indentation (each level is 9px margin +
-      // 22px padding) and the gutter itself.
-      const markLeft = -(24 + depth * 31);
+      // 16px padding) and the gutter itself.
+      const markLeft = -(24 + depth * 25);
       let html = `<li><div class="tnode${changed ? " flash" : ""}" data-el="${name}">
         <span class="amark" style="left:${markLeft}px">${markerIndex.get(name)}</span>
         <span class="ticon">${elementIcon(a.type)}</span>
