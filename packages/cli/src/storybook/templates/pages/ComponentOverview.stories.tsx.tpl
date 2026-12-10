@@ -980,7 +980,9 @@ function engine(root: HTMLElement): void {
       // element's centre on the tail axis so every tail is a straight
       // perpendicular. Distance is the tail's span; the nearest eligible
       // candidate wins and a collision pushes to another side or the outer ring.
-      const ringOut = (ring: number) => (ring === 1 ? GAP + R : 2 * GAP + 1.5 * SIZE);
+      // Tail gaps from the component edge: one marker height for the inner
+      // ring, three for the outer.
+      const ringOut = (ring: number) => (ring === 1 ? SIZE + R : 3 * SIZE + R);
       const candidates: Array<{ x: number; y: number; side: string; d: number }> = [];
       for (const ring of [1, 2]) {
         candidates.push(
