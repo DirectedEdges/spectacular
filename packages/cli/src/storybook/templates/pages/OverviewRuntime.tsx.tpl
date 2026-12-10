@@ -1634,6 +1634,107 @@ function DependencyButterfly() {
 }
 
 
+// ---------------------------------------------------------------------------
+// Styling usage — the Styling report's By-component entry for this component,
+// pivoted by token (default) or by the property each token is applied as.
+const SU_KIND_LABEL: any = { variables: 'variable', colorStyles: 'color style', textStyles: 'text style', effectStyles: 'effect style' };
+
+interface SuEntry { name: string; kind: string; type: string | null; appliedAs: string; appliedTo: Record<string, number> }
+
+const SU_ENTRIES: SuEntry[] = [];
+for (const key of ['variables', 'colorStyles', 'textStyles', 'effectStyles']) {
+  for (const e of ((DATA.styling || {})[key] || []) as any[]) {
+    SU_ENTRIES.push({ name: e.name, kind: SU_KIND_LABEL[key], type: e.type ?? null, appliedAs: e.appliedAs, appliedTo: e.appliedTo || {} });
+  }
+}
+
+const suTokenValue = (name: string, type: string | null): any =>
+  DATA.tokens[name] ??
+  (type ? ((TOKEN_CATALOG || {})[type] || []).find((t: any) => t.name === name)?.value : undefined);
+
+function SuSwatch({ name, type }: { name: string; type: string | null }) {
+  const v = suTokenValue(name, type);
+  return typeof v === 'string' && /^#/.test(v) ? <span className="sw" style={{ background: v }} /> : null;
+}
+
+function StylingUsage() {
+  const [mode, setMode] = React.useState<'token' | 'property'>('property');
+  if (!SU_ENTRIES.length) return null;
+
+  const groups = new Map<string, SuEntry[]>();
+  for (const e of SU_ENTRIES) {
+    const k = mode === 'token' ? e.name : e.appliedAs;
+    (groups.get(k) ?? groups.set(k, []).get(k)!).push(e);
+  }
+  const keys = [...groups.keys()].sort((a, b) => a.localeCompare(b));
+
+  // Properties on the left, in the styling pane's key style, duplicates
+  // consolidated into a count.
+  const propertyList = (entries: SuEntry[]) => {
+    const totals = new Map<string, number>();
+    for (const e of entries) {
+      const n = Object.values(e.appliedTo).reduce((a: any, b: any) => a + b, 0);
+      totals.set(e.appliedAs, (totals.get(e.appliedAs) ?? 0) + n);
+    }
+    return [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([prop, n]) => (
+      <span className="su-prop" key={prop}>{prop}{n > 1 ? <span className="ct"> ×{n}</span> : null}</span>
+    ));
+  };
+
+  // Tokens in the token display: swatch and bold mono name.
+  const tokenLine = (name: string, type: string | null, _kind: string | null, suffix?: string) => (
+    <span className="su-key" key={`${name} ${suffix ?? ''}`}>
+      <SuSwatch name={name} type={type} />
+      <span>{name}</span>
+      {suffix ? <span className="su-site">{suffix}</span> : null}
+    </span>
+  );
+
+  return (
+    <div className="section">
+      <div className="su-head">
+        <h2>Styling</h2>
+        <div className="seg" role="tablist">
+          {(['property', 'token'] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
+              {m === 'token' ? 'By token' : 'By property'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="su-body">
+        <div className="su-colhead"><span>Property</span><span>Token</span></div>
+        {keys.map((k) => {
+          const entries = groups.get(k)!;
+          const first = entries[0];
+          return (
+            <div className="su-row" key={k}>
+              {mode === 'token' ? (
+                <>
+                  <span className="su-stack">{propertyList(entries)}</span>
+                  {tokenLine(k, first.type, first.kind)}
+                </>
+              ) : (
+                <>
+                  <span className="su-prop">{k}</span>
+                  <span className="su-stack">
+                    {entries.flatMap((e) =>
+                      Object.entries(e.appliedTo).map(([el, n]) =>
+                        tokenLine(e.name, e.type, e.kind, `· ${el}${(n as any) > 1 ? ` ×${String(n)}` : ''}`)
+                      )
+                    )}
+                  </span>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+
 const TAB_NAMES = ['Overview', 'Supplemental', 'Guidelines', 'React', 'Web components', 'Specs'] as const;
 
 function OverviewPage() {
