@@ -38,6 +38,25 @@ const SPEC_VIEWS = [
   { leaf: 'Guidelines', concern: 'guidelines', always: false },
 ] as const;
 
+/** The shared page-component library, emitted verbatim from templates/lib/. */
+const LIB_FILES = [
+  'styles/colors.ts',
+  'styles/text.ts',
+  'nav.ts',
+  'Dot.tsx',
+  'Swatch.tsx',
+  'DataChip.tsx',
+  'FilterChip.tsx',
+  'Tag.tsx',
+  'PickRow.tsx',
+  'butterfly.contract.ts',
+  'butterfly.css.ts',
+  'ButterflyPill.tsx',
+  'Butterfly.tsx',
+  'dataTable.css.ts',
+  'DataTable.tsx',
+] as const;
+
 /** The folder the per-component diff pages sit in, below the views themselves. */
 const TESTING_FOLDER = 'Testing';
 
@@ -462,6 +481,11 @@ export const components: Concern = {
       // The Overview runtime, likewise: ~100KB of page code published once,
       // so a template change rewrites one module instead of every page.
       { path: 'overviewRuntime.tsx', content: readTemplate('pages/OverviewRuntime.tsx.tpl') },
+      // The shared page-component library (one file per component, script +
+      // css + contract). Published here because this concern always detects,
+      // so `lib/` exists for every consumer; analysis pages import it as
+      // `../components/lib/…`.
+      ...LIB_FILES.map((f) => ({ path: `lib/${f}`, content: readTemplate(`lib/${f}.tpl`) })),
       // The workspace glyph roster, for the props panel's icon autocomplete.
       { path: 'glyphs.json', content: JSON.stringify(glyphRoster(ws)) + '\n' },
       // Always written, empty list included: a consumer importing it at build
