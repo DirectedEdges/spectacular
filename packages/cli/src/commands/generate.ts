@@ -572,17 +572,19 @@ async function writeGeneratedOutput(
 }
 
 /**
- * Per-component analysis documents (`styling`, `themes`) for a bridge capture.
+ * The per-component analysis documents (`styling`, `themes`) for everything a run wrote.
  *
- * A workspace's spec folders get these from the analyze pass over `specs/`, and a bridge
- * capture usually lands outside that tree — round-trip probes name their own `-o` — where
- * no analyze pass ever visits. Per-component documents only: the aggregate reports stay
- * the analyze pass's, which reads the whole catalogue.
+ * A workspace's spec folders get these from the analyze pass over `specs/`, and a run
+ * writing anywhere else — a round-trip probe naming its own `-o`, a bridge capture — is
+ * somewhere no analyze pass visits. Run for both generate paths, so any two spec folders
+ * hold the same five documents and are comparable; one path writing them and the other
+ * not made every round-trip diff report two phantom losses.
  *
- * Only folders holding an `api` document get one; a collapsed single-file layout has no
- * component folder to write into.
+ * Per-component documents only: the aggregate reports stay the analyze pass's, which
+ * reads the whole catalogue. Only folders holding an `api` document get one; a collapsed
+ * single-file layout has no component folder to write into.
  */
-async function analyzeBridgeCapture(
+async function writeAnalysisDocuments(
   filesWritten: string[],
   processedComponents: Array<{ name: string; spec: Record<string, unknown>; kind?: SpecKind }>,
   config: CLIConfig,
@@ -632,7 +634,7 @@ async function analyzeBridgeCapture(
     await new StylingAnalyzer().run(apiYaml, context);
     await new ThemesAnalyzer().run(apiYaml, context);
   }
-  console.log(`✓ Wrote styling and themes documents for ${apiFiles.length} captured spec(s)`);
+  console.log(`✓ Wrote styling and themes documents for ${apiFiles.length} spec(s)`);
 }
 
 export interface GenerateResult {
@@ -763,7 +765,7 @@ async function generateBody(source: string | undefined, options: GenerateOptions
         const name = result.name ?? String(result.nodeId);
         const processedComponents = [{ name, spec, kind: kindOf(name, spec, new Set<string>()) }];
         const filesWritten = await writeGeneratedOutput(processedComponents, [], false, options, config);
-        await analyzeBridgeCapture(filesWritten, processedComponents, config,
+        await writeAnalysisDocuments(filesWritten, processedComponents, config,
           path.resolve(config.settings.data?.directory ?? './data'));
         return;
       }
@@ -1251,10 +1253,11 @@ async function generateBody(source: string | undefined, options: GenerateOptions
         stop(ERROR_CODES.GENERAL_ERROR);
       }
 
-      await writeGeneratedOutput(
+      const restFilesWritten = await writeGeneratedOutput(
         processedComponents, errors, isManifest, options, config, payloadPath,
         typeof libraryJson.lastModified === 'string' ? libraryJson.lastModified : undefined
       );
+      await writeAnalysisDocuments(restFilesWritten, processedComponents, config, sourceDir);
 
     } catch (error) {
       // A step that already stopped deliberately keeps its own code and its
