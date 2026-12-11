@@ -1,202 +1,259 @@
-# ADR: Consolidated roots record the collapsed child's styles
+# ADR: Wrapper Collapse Eligibility and the Wrapper's Displaced Layout
 
 **Branch**: `129-consolidated-root-child-styles`
 **Created**: 2026-11-25
+**Revised**: 2026-12-11
 **Status**: DRAFT
 **Summary**: *(written at implementation — see `/specs.adr.implement`)*
 **Deciders**: Nathan Curtis (author)
-**Supersedes**: *(none — extends ADR-058, ADR-083 and ADR-104)*
+**Supersedes**: *(none — refines ADR-058, ADR-083 and ADR-104)*
 
 ---
 
 ## Context
 
-A component whose root layer wraps a single child is recorded with that wrapper gone. ADR-058 does it for a lone `text` or `glyph` child, ADR-083 for a lone slot: in both cases the child is promoted to `root`, and the spec carries **one** `elements` entry where Figma had **two** layers.
+A component whose root layer wraps a single child is recorded with the wrapper gone. ADR-058 does it for a lone `text` or `glyph` child, ADR-083 for a lone slot. The child is promoted in the wrapper's place, so the spec carries **one** `elements` entry and **one** `styles` map where Figma had two layers.
 
-The contract already recognises that a consolidated root has two layers' worth of facts to carry, and already records two of them separately on the element that remains:
+`anatomy.<key>.type` becomes the child's type. A consolidated root therefore declares `type: slot`, `type: text` or `type: glyph` — never `container` — which is the fact every rule below turns on.
 
-| Fact of the collapsed child | Where it is recorded | Introduced by |
-|---|---|---|
-| Its Figma layer name | `anatomy.<key>.$extensions['com.figma'].name` | ADR-058 |
-| Its behavior role | `anatomy.<key>.$extensions['com.figma'].childRole` | ADR-104 |
-| **Its styles** | **nowhere** | — |
+### The contract does not say what a type admits
 
-`childRole`'s own declaration states the general principle: "Collapse leaves one anatomy element where Figma has two layers, so a role has to say which layer carried it." That is equally true of every style key, and the third row is the gap this ADR closes.
+`Element.styles` is a single `Styles` for every element type, and `AnatomyElement.type` does not constrain it. The schema does acknowledge the idea in one place: `TextContentStyles` and `GlyphContentStyles` are named, closed subsets describing what a text or glyph primitive filling a slot may be formatted with. But for an element's own `styles` there is no per-type bound, so each producer maintains its own.
 
-### The consolidated root's single style map cannot hold both layers
+That gap is why consolidation has no stated rule. With one map and no declared surface, the only available behaviour is to merge two layers and pick a winner per key — and a picked loser is a value the spec never records.
 
-`Element.styles` is one map, so the two layers' styles must merge into it. Where both layers declare the same key, one value is kept and the other has nowhere to go. That is not confined to one key group — a wrapper and its child can independently declare sizing, dimensions, padding, alignment, corner radius, strokes, fills, effects and opacity.
+Bounding `Styles` by `ElementType` across the whole schema is a larger change and is **out of scope here**. This ADR states the surface only where consolidation depends on it.
 
-### The merge can produce a document that contradicts its own schema
+### What the merge loses today
 
-The contract states that a dimension applies on one condition. `schema/styles.schema.json` describes `height` as:
-
-> The element's height in pixels when vertical sizing is FIXED.
-
-So these two keys cannot both be true of one box, and a consolidated root can be written carrying both:
-
-```yaml
-# A component root fixed to a density token, wrapping a slot that hugs.
-default:
-  elements:
-    root:
-      styles:
-        layoutMode: HORIZONTAL
-        layoutSizingVertical: HUG                            # the child layer's
-        height:                                              # the root layer's
-          $token: DS Density/control/height/sm
-          $type: dimension
-```
-
-Each value is correct about its own layer. Together on one element they describe a box that is both sized by its content and fixed to 32 pixels. A reader has no basis for choosing, and the document is invalid against its own `height` description.
-
-### Three facts, one place to put them
-
-The example above is a component whose root is fixed to a density token, holding a slot that hugs inside it, aligned on the cross axis. Three facts, and the single style map can hold one:
-
-| Fact | Layer it belongs to |
+| Situation | Outcome |
 |---|---|
-| Fixed height, bound to `DS Density/control/height/sm` | the root |
-| Vertical sizing `HUG` | the child |
-| Cross-axis alignment positioning the child in the root's 32px | the root |
+| Both layers declare a layout key with different values | One value is kept, silently, with no record of which layer it came from |
+| The parent declares a key the child's type cannot hold | Dropped entirely — a padded wrapper around a text layer loses its padding |
+| Both layers declare a visual | One surface replaces the other |
+| The child is absolutely positioned | Its offsets land on a root, where a position has no meaning |
 
-### Why an extension field, and why it needs an ADR
+### Two real components, as evidence of the shape
 
-`$extensions['com.figma']` is where a Figma-side fact that no code platform consumes already lives, and `ElementExtensions` in `schema/component.schema.json` declares `"additionalProperties": false`. The extension namespace is **closed**, not free-form, so a new member is a schema change under Principle I and cannot be introduced by a producer alone.
+From a workspace generated at `specs-cli` 0.41.0, the only two consolidated roots in its catalogue:
 
-### Out of scope
+`dsButtonComposed` — `type: slot`, collapsed child layer named `Slot`. Its root carries the wrapper's surface (`backgroundColor`, `cornerRadius`, `clipsContent`), the wrapper's `padding`, a `minHeight` bound to `DS Density/control/height/sm`, `HUG` on both axes, and `CENTER` on both alignment keys. Nothing in the map says which layer any of it came from.
 
-- **Which layer's value wins in the plain style map.** This ADR gives the second layer a home; it does not restate the merge, which is a producer concern.
-- **Whether consolidation should apply to more components than it does today.** The eligibility rules exist partly because some styles have nowhere to go; that premise changes once they do, but which components collapse is not a contract question.
+`dsIcon` — `type: glyph`, collapsed child layer named `Glyph`. Its root carries `fillColor` and `width`/`height` bound to `DS Primitives/size/16`, all three the glyph's own. The library binds icon colour to `strokes` on the glyph (`conventions.platforms.figma.glyphs.colorProperty: strokes`), so a glyph's strokes are its content, not a border.
 
 ---
 
 ## Decision Drivers
 
-- **Type ↔ schema parity (Principle I)** — any field added to `types/` has a counterpart in `schema/`, both ways.
-- **No logic (Principle II)** — the schema declares where a fact is recorded. It cannot express a merge rule or a precedence order, and must not try to.
-- **The contract's own coherence (Principle III)** — the justification is that the document contradicts its own declared meaning of `height`, and that two of three collapsed-child facts are already recorded. No consumer's internal model is cited.
-- **Minimal, stable API (Principle III)** — one additive optional field, not a parallel element entry or a second style map on every element.
-- **Naming governance (Principle VI)** — the new member names a Figma layer relationship, and no code platform expresses an opinion about it, so rule 3 applies: follow the model already established in this contract.
-- **Additive only** — the field is optional and absent on every spec generated to date, so no existing document becomes invalid.
-- **Reversibility is the point** — a consolidation that discards a value is not reversible, and ADR-058 and ADR-083 both claim round-trip fidelity.
+- **Type ↔ schema parity (Principle I)** — a field added to `types/` has a counterpart in `schema/`, both ways.
+- **No logic (Principle II)** — the schema declares where a value is recorded. It cannot express a merge rule, a precedence order, or a comparison between two maps.
+- **The contract's own coherence (Principle III)** — the justification is that an element's declared `type` bounds what its `styles` can mean, and a consolidated root declares the child's type. No producer's internals are cited as a driver.
+- **Minimal, stable API (Principle III)** — one additive optional field.
+- **Reversibility is the claim being kept** — ADR-058 and ADR-083 both assert round-trip fidelity. A rule that records nothing and picks a winner does not deliver it.
+- **Eligibility is cheaper than precedence** — a rule that requires agreement needs no per-key ranking, and a rule that ranks keys needs a new ranking every time a key is added.
+- **Additive only** — the field is optional and absent from every spec generated to date.
 
 ---
 
-## Options Considered — where the collapsed child's styles are recorded
+## Options Considered — the eligibility model
 
-### Option A: A `childStyles` member on `FigmaElementExtension` *(Selected)*
+### Option A: Require agreement; block where the two layers disagree *(Selected)*
 
-Add one optional field to `types/Element.ts`'s `FigmaElementExtension`, holding the collapsed child layer's own `Styles`.
-
-```yaml
-default:
-  elements:
-    root:
-      styles:
-        layoutMode: HORIZONTAL
-        crossAxisAlignment: CENTER
-        height:
-          $token: DS Density/control/height/sm
-          $type: dimension
-      $extensions:
-        com.figma:
-          childStyles:
-            layoutMode: HORIZONTAL
-            layoutSizingHorizontal: FILL
-            layoutSizingVertical: HUG
-```
+Consolidation proceeds only when the two layers agree on every key both can hold, with three named exceptions (visuals, `padding`, `itemSpacing`). Disagreement blocks the collapse and the component keeps its wrapper.
 
 **Pros**:
 
-- `FigmaElementExtension` already carries a `styles` member for the same class of problem — ADR-074 records the styles a promotion consumed, "recorded verbatim as captured," so that a transformed layer can be restored. A collapsed child is the same kind of fact in the same type.
-- Styles live on `elements` and structure lives on `anatomy` throughout the contract. This keeps that line intact.
-- `root.styles` becomes unambiguously the root layer's, so the `height` description holds again with no new condition attached to it.
-- One optional field. No existing document changes, and no element that was not consolidated carries anything new.
+- No per-key precedence exists, so no value is silently discarded and no ranking has to be maintained.
+- Round trip becomes exact rather than approximate — the current claim is "lossy but round-trip-identical by design," which holds only while the approximations happen to agree with the source.
+- A blocked component is correct output, not an error: it is the two layers the designer drew.
+- A key added to `Styles` later needs no decision here; it is shared or it is not.
 
 **Cons / Trade-offs**:
 
-- The collapsed child's facts are then split across two extensions — `name` and `childRole` on the anatomy element, `childStyles` on the element. The split follows the existing structure/styles division rather than cutting across it, but a reader restoring the child reads two places.
+- How often a wrapper and its single child agree is **not measured**, and cannot be measured from existing specs because the merge has already flattened the evidence. If agreement is rare, this un-collapses a large part of a catalogue, changing anatomy keys, `$slotContent` pointer paths, and every emitted platform tree.
+- Blocking is invisible unless producers report it.
 
 ---
 
-### Option B: A `childStyles` member on `FigmaAnatomyElementExtension` *(Rejected)*
+### Option B: Keep merging, with a stated precedence per key group *(Rejected)*
 
-Put the field beside `name` and `childRole`, so all three collapsed-child facts sit together.
+Declare which layer wins each key group, and record the loser's value.
 
-**Rejected because**: `AnatomyElement` declares type, role, actions and instance identity — it carries no styles anywhere, and `Styles` is reached only from `Element`. Introducing a style map into the anatomy tree to co-locate three fields trades a first-order boundary for a second-order convenience, and it would make `anatomy` a second place to look for styling.
-
----
-
-### Option C: A `childSizing` member holding only the sizing axes *(Rejected)*
-
-Record `layoutSizingHorizontal`, `layoutSizingVertical`, `width` and `height` for the child, and nothing else.
-
-**Rejected because**: it fixes the key group where the conflict was first noticed and leaves the rest. A wrapper and its child can independently declare `padding`, `crossAxisAlignment`, `cornerRadius`, `strokes`, `backgroundColor`, `effects` and `opacity` — each a real divergence with the same single-map problem — so the field would need extending on the next group discovered. An enumerated subset also puts the contract in the business of ranking style keys, which Principle II keeps out of this package.
+**Rejected because**: the precedence has to be stated for every group and restated whenever `Styles` grows, and it only works if the displaced value is recorded — which means a field holding an entire second style map on every consolidated root. It also keeps the failure mode where a correct-looking spec describes a box the designer never drew.
 
 ---
 
-### Option D: Record nothing; narrow consolidation instead *(Rejected)*
+### Option C: Narrow consolidation to layers that carry nothing *(Rejected)*
 
-Leave the contract alone and refuse to consolidate whenever the two layers' styles conflict.
+Collapse only a wrapper with no styles at all.
 
-**Rejected because**: it resolves the contradiction by producing a different document shape for designs that differ only in a style value, so whether a component's spec has a wrapper would depend on whether its child happened to hug. It also forfeits what ADR-058 and ADR-083 were for. The contract's job is to have somewhere to put the fact; declining to record it is not a schema decision.
+**Rejected because**: it removes the transform for essentially every real component. Both evidence components carry a styled wrapper.
 
 ---
 
-## Options Considered — what `childStyles` holds
+## Options Considered — which layer owns the visuals
 
-### Option A: The child layer's complete style map *(Selected)*
+A container visual is any of `clipsContent`, `cornerRadius`, `cornerSmoothing`, `strokes`, `strokeAlign`, `strokeWeight`, `strokeDashPattern`, `effects`, `backgroundColor`, `backgroundImage`.
 
-`childStyles` is the child's own `Styles`, as captured, independent of what the root's map contains.
+### Option A: Ownership inverts on the child's type *(Selected)*
+
+| Consolidated root declares | The parent's visuals | The child's visuals |
+|---|---|---|
+| `type: slot` | **Kept** on the collapsed root; the wrapper claims them again on the way back | **Must be absent**, or the collapse blocks |
+| `type: text`, `type: glyph` | **Must be absent**, or the collapse blocks | **Kept** on the collapsed root |
 
 **Pros**:
 
-- Each map means one thing: `styles` is the root layer's, `childStyles` is the child layer's. Neither is read relative to the other.
-- No key list to maintain, so a style key added to `Styles` in a later ADR is covered with no further change here.
-- Satisfies Principle II — the schema declares a location, not a comparison.
+- It follows from what each type admits, rather than adding a rule. A `slot` admits the whole container surface, so a wrapper's background survives on the collapsed root and can be returned to the wrapper on the way back. A `text` or `glyph` admits none of it, so a wrapper's background has nowhere to go and collapsing would delete a visible box.
+- Exactly one layer may claim a surface either way, so two nested visible boxes — which are genuinely two boxes — always block.
+- It keeps a glyph's own `strokes`, which in at least one library is how icon colour is expressed. A rule barring the child's visuals uniformly would block every icon in that catalogue.
 
 **Cons / Trade-offs**:
 
-- Keys the two layers agree on are written twice. The duplication is bounded by the number of keys one element carries and only occurs on consolidated roots.
-
-### Option B: Only the keys where the two layers disagree *(Rejected)*
-
-Record the child's value only where it differs from the root's.
-
-**Rejected because**: the field's meaning would then depend on the sibling map's contents, so a consumer must compare the two to know what it is holding. That is a merge rule expressed in the schema, which Principle II forbids this package from carrying.
+- The rule reads differently per type, so the obligation has to be stated three times rather than once.
+- For `glyph`, barring the parent from `strokes`, `effects` and `cornerSmoothing` is stricter than necessary — a glyph can hold all three — but allowing them would reintroduce a precedence question for three keys.
 
 ---
 
-## Options Considered — vocabulary
+### Option B: The parent always owns the visuals *(Rejected)*
 
-### Option A: `childStyles` *(Selected)*
+**Rejected because**: a `text` or `glyph` root cannot carry `backgroundColor`, `cornerRadius` or `clipsContent`, so the values would have to live in an extension, invisible to every code platform. A button that renders without its background in React is not a lossless transform.
+
+### Option C: The child always owns the visuals *(Rejected)*
+
+**Rejected because**: for a slot it bars the wrapper's surface, and the wrapper *is* the component's outer surface — the evidence component's background, radius and clipping are all the wrapper's. It would block every button, badge, card and input with a surface.
+
+---
+
+## Options Considered — `padding` and `itemSpacing`
+
+Both are spacing keys a container holds, and neither behaves like the rest.
+
+### Option A: `padding` is the parent's; `itemSpacing` is the child's *(Selected)*
+
+| Key | Owner | Why | If the other layer declares it |
+|---|---|---|---|
+| `padding` | **parent** | It insets the child from the component's outer edge, and the parent is that edge. Applied to both boxes it insets twice, so a declared 16 renders as 32. | A child declaring `padding` is a second inset — the collapse blocks |
+| `itemSpacing` | **child** | It spaces siblings. A parent with exactly one child has no gap to space, so its value has no effect on any rendering. | The parent's value is **discarded**, not recorded — an inert value is not a loss |
 
 **Pros**:
 
-- `FigmaAnatomyElementExtension.childRole` already names the collapsed child's facts with a `child` prefix, in the same `com.figma` namespace, for the same reason. `childStyles` reads as its counterpart.
-- `styles` matches the existing member on `FigmaElementExtension` and the `Styles` type it holds — Principle VI rule 3, following the model this contract already established.
-- Unabbreviated, and accurate for all three consolidation kinds. A `text`, `glyph` or slot child is a child either way.
+- Neither key needs an agreement test, which is why both are exceptions to the agreement rule rather than cases under it.
+- `itemSpacing` is the one key where discarding is provably lossless, because a single-child parent cannot express it.
+- Where the child's type cannot hold `padding`, the parent's travels in the extension and returns to the rebuilt wrapper — so a padded wrapper around a text layer consolidates, which it cannot today.
 
-### Option B: `childSizing` *(Rejected)*
+**Cons / Trade-offs**:
 
-**Rejected because**: it names a key group rather than the layer, so it would be wrong as soon as the field holds anything else — which the scope decision above settles that it does.
+- A designer who set `itemSpacing` on the wrapper and expected it to survive a round trip will not find it. The value was already doing nothing.
 
-### Option C: `collapsedChildStyles` *(Rejected)*
+### Option B: Both must agree, like every other shared key *(Rejected)*
 
-**Rejected because**: `childRole` establishes that `child` means "the layer collapse folded in" within this namespace, so `collapsed` restates the context the field already sits in.
+**Rejected because**: it blocks on `itemSpacing` values that cannot affect any output, and it permits `padding` on both layers, which is the double-inset case.
+
+---
+
+## Options Considered — vocabulary for the new field
+
+### Option A: `wrapperStyles` *(Selected)*
+
+**Pros**:
+
+- It names the layer whose values it holds. Under the ownership above the displaced layer is always the wrapper — the child's values are either kept on the collapsed root or they block.
+- "Wrapper" is what ADR-058 and ADR-083 already call the collapsed layer, and `com.figma` already scopes the namespace, so nothing needs to say "original" or "figma".
+- Unabbreviated, and correct for all three child types.
+
+### Option B: `childStyles` *(Rejected)*
+
+**Rejected because**: the child is the entry that exists. Naming the field for it describes the opposite of what it holds.
+
+### Option C: `wrapperLayout` *(Rejected)*
+
+**Rejected because**: it is accurate for the members defined here and would be wrong the moment the set grows. The field is scoped by which layer, not by which key group.
 
 ---
 
 ## Decision
 
+### The rule set
+
+1. **Structure.** Exactly one anatomy-visible child, in every variant, as today.
+2. **Agreement.** Every key both layers' types can hold must carry the same value in every variant, except the visuals, `padding` and `itemSpacing` governed by rules 3–5. Disagreement blocks the collapse.
+3. **Visuals.** Ownership inverts on the consolidated root's declared type — the parent's for `slot`, the child's for `text` and `glyph`. The non-owning layer must declare none.
+4. **`padding`** is the parent's. A child declaring it blocks the collapse.
+5. **`itemSpacing`** is the child's. The parent's is discarded.
+6. **Positioning.** A child declaring `position` or any of the six offsets blocks the collapse. A root has no parent to be positioned within, so the value has no meaning once the child becomes the root — and the parent never carries one, because a spec's own root records `position: null`.
+7. **Unholdable parent layout.** A layout key the parent declares and the child's type cannot hold is recorded in `$extensions['com.figma'].wrapperStyles`, and is applied to the rebuilt wrapper rather than to the recreated child.
+
+### Comparing values under rule 2
+
+Agreement is on the **effective** value, not the written one:
+
+- **An absent sizing key means `FIXED`.** It is the documented default and is stripped from output, so a parent carrying `height` and no sizing key disagrees with a child carrying `HUG`, even though only one of them names the axis. Comparing what is written would read that as "not shared" and skip the test — which is the case that triggered this ADR.
+- **A root's sizing may be declared rather than read.** A root reports `FIXED` on an axis whatever the component means inside a real layout, so `FILL` reaches a root only by declaration. The declared value is the one to compare.
+- **Value identity includes the reference.** Two layers agree when both carry the same raw value, or both carry the same `$token`. A parent's `{$token: …/size/16}` and a child's raw `16` do **not** agree — they resolve alike today and diverge the moment the token changes.
+
+### Per-combination surface
+
+`•` the type admits the key. Groups use the schema's own property names.
+
+| Keys | Container (parent) | `slot` | `text` | `glyph` |
+|---|---|---|---|---|
+| `rotation`, `visible`, `opacity`, `locked` | • | • | • | • |
+| `width`, `height`, `minWidth`, `minHeight`, `maxWidth`, `maxHeight`, `aspectRatio` | • | • | • | • |
+| `layoutSizingHorizontal`, `layoutSizingVertical` | • | • | • | • |
+| `position`, `top`, `bottom`, `start`, `end`, `centerHorizontalOffset`, `centerVerticalOffset` | • | • | • | • |
+| `effects` | • | • | • | • |
+| `strokes`, `strokeAlign`, `strokeWeight`, `strokeDashPattern` | • | • | | • |
+| `cornerSmoothing` | • | • | | • |
+| `clipsContent`, `cornerRadius` | • | • | | |
+| `backgroundColor`, `backgroundImage` | • | • | | |
+| `layoutMode`, `primaryAxisSizingMode`, `mainAxisAlignment`, `crossAxisAlignment`, `wrap`, `wrapAlignment`, `gridColumns`, `itemReverseZIndex` | • | • | | |
+| `padding`, `itemSpacing` | • | • | | |
+| `textColor`, `typography`, `textAlignHorizontal`, `textAlignVertical`, `textOverflow`, `maxLines` | | | • | |
+| `fillColor` | | | | • |
+
+### What each combination does, key by key
+
+**`container` + `slot`** — every key is holdable on both, so nothing is unholdable and `wrapperStyles` is **never written**.
+
+| Keys | Rule |
+|---|---|
+| Base, size, bounds, `aspectRatio`, sizing axes, `layoutMode`, alignment, `wrap*`, `gridColumns`, `itemReverseZIndex`, `primaryAxisSizingMode` | Must agree, or block |
+| Visuals | The parent's are kept on the collapsed root; a child declaring any blocks |
+| `padding` | The parent's; a child declaring it blocks |
+| `itemSpacing` | The child's; the parent's discarded |
+| Positioning | A child declaring any blocks |
+
+**`container` + `text`**
+
+| Keys | Rule |
+|---|---|
+| Base, size, bounds, `aspectRatio`, sizing axes, `effects` | Must agree, or block |
+| `clipsContent`, `cornerRadius`, `cornerSmoothing`, `strokes*`, `backgroundColor`, `backgroundImage` | The parent must declare none, or block. The child cannot hold them. |
+| `layoutMode`, `primaryAxisSizingMode`, `mainAxisAlignment`, `crossAxisAlignment`, `wrap`, `wrapAlignment`, `gridColumns`, `itemReverseZIndex`, `padding` | → `wrapperStyles` |
+| `itemSpacing` | The parent's discarded |
+| `textColor`, `typography`, `textAlign*`, `textOverflow`, `maxLines` | The child's; kept on the collapsed root |
+| Positioning | A child declaring any blocks |
+
+**`container` + `glyph`**
+
+| Keys | Rule |
+|---|---|
+| Base, size, bounds, `aspectRatio`, sizing axes, `effects`, `strokes*`, `cornerSmoothing` | Must agree, or block |
+| `clipsContent`, `cornerRadius`, `backgroundColor`, `backgroundImage` | The parent must declare none, or block |
+| `strokes*`, `effects`, `cornerSmoothing` | The parent must declare none — stricter than the type requires, to avoid a precedence rule for three keys. A glyph's `strokes` may be its colour. |
+| `layoutMode`, `primaryAxisSizingMode`, `mainAxisAlignment`, `crossAxisAlignment`, `wrap`, `wrapAlignment`, `gridColumns`, `itemReverseZIndex`, `padding` | → `wrapperStyles` |
+| `itemSpacing` | The parent's discarded |
+| `fillColor` | The child's; kept on the collapsed root |
+| Positioning | A child declaring any blocks |
+
+`cornerSmoothing` without `cornerRadius` on a glyph is an oddity of the existing surface — smoothing modifies a radius, and a glyph admits no radius. Recorded, not resolved here.
+
 ### Type changes (`types/`)
 
 | File | Change | Bump |
 |------|--------|------|
-| `Element.ts` | Added optional field `childStyles?: Styles` to `FigmaElementExtension` | MINOR |
-
-**Example — new shape** (`types/Element.ts`):
+| `Element.ts` | Added optional field `wrapperStyles?: Styles` to `FigmaElementExtension` | MINOR |
 
 ```yaml
 # Before
@@ -214,40 +271,86 @@ FigmaElementExtension:
   content?: string | PropBinding
   styles?: Styles
   children?: SlotContentRef
-  childStyles?: Styles     # optional — MINOR
+  wrapperStyles?: Styles     # optional — MINOR
 ```
 
 ### Schema changes (`schema/`)
 
 | File | Change | Bump |
 |------|--------|------|
-| `component.schema.json` | Added property `childStyles` to `#/definitions/FigmaElementExtension` | MINOR |
-
-**Example — new shape** (`schema/component.schema.json`):
+| `component.schema.json` | Added property `wrapperStyles` to `#/definitions/FigmaElementExtension` | MINOR |
 
 ```yaml
 # New property under #/definitions/FigmaElementExtension/properties
-childStyles:
+wrapperStyles:
   $ref: "#/definitions/Styles"
-  description: "The styles of the layer that wrapper collapse folded into this element, recorded verbatim as captured."
+  description: "The layout the collapsed wrapper layer declared and this element's type cannot hold, applied to the wrapper when it is rebuilt."
   # not in required[] — optional field
 ```
 
-`"additionalProperties": false` on `FigmaElementExtension` is unchanged; `childStyles` is declared explicitly.
+`"additionalProperties": false` on `FigmaElementExtension` is unchanged; `wrapperStyles` is declared explicitly.
+
+### Worked example
+
+`dsButtonComposed`, a `slot` collapse. `wrapperStyles` is absent because a slot holds everything:
+
+```yaml
+default:
+  elements:
+    root:
+      children:
+        $binding: "#/props/slot"
+      styles:
+        backgroundColor: { $token: DS Theme/color/bg/default, $type: color }
+        cornerRadius:    { $token: DS Primitives/radius/200,   $type: dimension }
+        clipsContent: true
+        minHeight:       { $token: DS Density/control/height/sm, $type: dimension }
+        padding:         { top: 0, bottom: 0, start: {…}, end: {…} }
+        layoutMode: HORIZONTAL
+        layoutSizingHorizontal: HUG
+        layoutSizingVertical: HUG
+        mainAxisAlignment: CENTER
+        crossAxisAlignment: CENTER
+        itemSpacing:     { $token: DS Density/control/gap, $type: dimension }
+```
+
+It consolidates only if the slot layer agrees with the wrapper on `layoutMode`, both sizing axes and both alignment keys, and declares no visual and no `padding`. Whether it does is a fact about the Figma file that the current spec cannot answer.
+
+A `text` collapse under the same wrapper would instead record:
+
+```yaml
+root:
+  styles:
+    layoutSizingHorizontal: HUG
+    layoutSizingVertical: HUG
+    typography: { $token: …, $type: typography }
+    textColor:  { $token: …, $type: color }
+  $extensions:
+    com.figma:
+      wrapperStyles:
+        layoutMode: HORIZONTAL
+        mainAxisAlignment: CENTER
+        crossAxisAlignment: CENTER
+        padding: { top: 0, bottom: 0, start: {…}, end: {…} }
+```
+
+— and only if the wrapper declared no `backgroundColor`, `cornerRadius` or `clipsContent`, since a text element cannot hold them.
 
 ### Notes
 
-- **Optional, not required.** It is meaningful only on a consolidated root, which is a minority of elements. Absence means this element stands for one Figma layer.
-- **No companion flag.** Unlike `promotedPrimitive`, presence is self-describing: a consolidated root is already identifiable from `anatomy.<key>.$extensions['com.figma'].name`, which ADR-058 records on every collapse regardless of key format.
-- **Variant diffs.** A non-default variant carries only what differs from the default, and `childStyles` participates on the same terms as the `styles` beside it — a variant that changes nothing about the child carries no `childStyles`.
-- **Compositions.** A composition's elements have the same shape, so a consolidated root in `elements` carries the field identically. No composition-specific declaration is needed.
+- **Optional, and absent for slots.** `wrapperStyles` is written only where the child's type cannot hold a layout key the parent declared, so a `slot` consolidation never carries it.
+- **Not a diff.** It holds the wrapper's values outright. A field whose meaning depended on comparing it against the sibling `styles` map would be a comparison, which Principle II keeps out of this package.
+- **Distinct from `FigmaElementExtension.styles`.** That member records the styles a *promotion* consumed (ADR-074) so a promoted layer can be rendered back as a layer. Both are restoration records and they never apply to the same element.
+- **Variant diffs.** It participates on the same terms as the `styles` beside it: a variant that changes nothing about the wrapper carries no `wrapperStyles`.
+- **Blocking needs to be visible.** A component that does not consolidate looks identical to one that was never eligible. Producers should report it; the shape of that report is not a contract concern.
 
 ---
 
 ## Type ↔ Schema Impact
 
 - **Symmetric**: Yes.
-- **Parity check**: `FigmaElementExtension.childStyles` in `types/Element.ts` ↔ `#/definitions/FigmaElementExtension/properties/childStyles` in `schema/component.schema.json`, typed `Styles` ↔ `$ref: "#/definitions/Styles"`. `Styles` and its `#/definitions/Styles` counterpart are unchanged, so no second parity obligation is created.
+- **Parity check**: `FigmaElementExtension.wrapperStyles` in `types/Element.ts` ↔ `#/definitions/FigmaElementExtension/properties/wrapperStyles` in `schema/component.schema.json`, typed `Styles` ↔ `$ref: "#/definitions/Styles"`. `Styles` itself is unchanged, so no second parity obligation is created.
+- The per-type surface in this ADR is stated, not enforced. `Element.styles` remains a single `Styles` for every type; constraining it by `ElementType` is the out-of-scope change named in Context.
 
 ---
 
@@ -256,12 +359,16 @@ childStyles:
 | Consumer | Impact | Highlights |
 |----------|--------|------------|
 | `specs-cli` | Recompile | Validates specs against the published schema; the new optional property must be accepted |
-| `specs-from-figma` | Update usage | Writes the field when a consolidation discards a style the remaining element cannot hold |
-| `figma-from-specs` | Update usage | Reads the field to style the layer it recreates, rather than deriving that layer's styles from the root's |
-| `react-from-specs` | None | Reads the platform-facing element contract; a `com.figma` provenance field is not a code-platform concern |
-| `webcomponents-from-specs` | None | Same as `react-from-specs` |
-| `from-specs` | None | Shared emitter core, same contract surface as the two emitters |
+| `specs-from-figma` | Update usage | Applies the eligibility rules; writes the field where a parent layout key is unholdable on the child's type |
+| `figma-from-specs` | Update usage | Applies the field to the rebuilt wrapper rather than deriving the wrapper's layout from the collapsed root's |
+| `react-from-specs` | Recompile | Reads the element contract; a consolidated root's own `styles` are unchanged in meaning |
+| `webcomponents-from-specs` | Recompile | Same as `react-from-specs` |
+| `from-specs` | Recompile | Shared emitter core, same contract surface |
 | `specs-plugin-2` | Recompile | Consumes the schema through the transform packages |
+
+Components that stop consolidating under the eligibility rules gain an `elements` entry and an anatomy key, which moves `$slotContent` pointer paths and every emitted platform tree for those components. That is an output change across a catalogue, not a per-package upgrade.
+
+Doc surfaces to revisit at implementation: the schema reference page for `Element`, and the plugin Output section where consolidated roots are described.
 
 ---
 
@@ -277,9 +384,11 @@ childStyles:
 
 ## Consequences
 
-- A consolidated root records both layers' styles, so `elements.root.styles` means the root layer's styles and nothing else.
-- The `height` and `width` descriptions hold on every element again — a dimension sits beside `FIXED` sizing or beside no sizing key, never beside `HUG` or `FILL`.
-- Consolidation becomes reversible for the whole style surface rather than for an enumerated subset, which is what ADR-058 and ADR-083 claim of it.
-- A producer that records nothing is still valid, so specs generated before this field exists stay readable and consumers must treat its absence as "this element stands for one layer."
-- `childStyles` and `FigmaElementExtension.styles` sit side by side and mean different things — the collapsed child's own styles, and the styles a promotion consumed (ADR-074). Both are restoration records, and a reader of either needs the other's definition to tell them apart.
-- The eligibility rules that keep some wrappers from collapsing are partly premised on styles having nowhere to go. That premise no longer holds, so whether consolidation should widen becomes an open question — raised here, decided elsewhere.
+- Consolidation has a stated rule per child type, so a spec's consolidated root no longer depends on which layer happened to declare each key.
+- A consolidated root's `styles` can be read against its declared `type` without a second condition, and the keys that type cannot hold are either absent or in `wrapperStyles`.
+- A wrapper carrying `padding` around a `text` or `glyph` child consolidates, which it does not today.
+- A component whose two layers disagree keeps its wrapper. That is correct output and a visible change: anatomy keys, element counts, `$slotContent` paths and emitted platform trees all move for those components.
+- `itemSpacing` declared on a wrapper does not survive a round trip. It had no effect on any rendering, because a single-child parent has no gap to space.
+- An absolutely positioned child blocks consolidation rather than recording offsets that a root cannot honour.
+- **The block rate is unknown.** Existing specs cannot answer how often a wrapper and its single child agree, because the merge they were generated by has already flattened the evidence. Whether this rule set simplifies a catalogue or un-collapses a large part of one is unresolved, and should be measured before implementation.
+- A producer that records no `wrapperStyles` is still valid, so specs generated before this field exists stay readable.
