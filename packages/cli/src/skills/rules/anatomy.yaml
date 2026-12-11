@@ -73,5 +73,10 @@ elements:
       instead: "let the root *be* the collapsed primitive — `root: {type: slot}` for a slot-only component, exactly as a text- or glyph-only component's root is the `text` or `glyph` element"
       adr: 58, 83
       note: "a root stays a `container` the moment any sibling element exists beside or within the primitive"
+    - must: "style a collapsed root within the surface its own `type` admits — a `slot` root takes everything a container does, a `text` or `glyph` root takes neither container layout nor a painted surface"
+      must-not: "author `layoutMode`, alignment, `padding` or a background on a `text` or `glyph` root, where the type admits none of them and both transforms skip the key"
+      example: "a text root carries `typography`, `textColor` and its sizing axes; its wrapper's `layoutMode` lives in `$extensions.com.figma.wrapperStyles`, which generation writes"
+      note: "one element stands for two Figma layers after a collapse, and the element's `type` is the child's. What the wrapper declared and the type cannot hold is recorded for the wrapper and applied to it on a render, so nothing is lost and nothing needs forcing onto the element"
+      adr: 129
     - must-not: "bind the root element's `visible` to a prop — whether the component exists at all is the consumer's decision, taken at the call site"
       note: "a tooltip does not decide whether it is on screen; the thing that opens it does, as `{open && <Tooltip/>}`. The root *is* the instance, so hiding it is hiding the instance — which belongs to whatever placed it. `visible` on a child element is a normal case when needed"

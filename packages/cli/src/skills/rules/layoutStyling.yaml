@@ -10,7 +10,7 @@ components:
   guidelines:
     - should: "favor library layout components over authoring a tree of primitive container elements"
       must-not: "build a column of bare row `container` elements that outputs styled divs a consumer could not have assembled when a library publishes components like `dsContainer`, `dsRow`, or `dsBlock`"
-      reads: `config/conventions/<platform>.primitives.yaml` (which component a container promotes to), `specs/foundations/layout/guidelines.yaml` (which layout components this system offers and how they nest)
+      reads: "`config/conventions/<platform>.primitives.yaml` (which component a container promotes to), `specs/foundations/layout/guidelines.yaml` (which layout components this system offers and how they nest)"
       note: "which layout components exist, what they are called, and the order they nest in are a library's own facts, a library with neither layout components nor a promotion map author primitive `container` elements, and the rule is inert rather than implied"
       adr: [74, 75]
     - must: "decide primitive-versus-instance at `anatomy.yaml · primitiveOrInstance`, not here — whether a layout container becomes an instance of the library's layout component is an anatomy authoring choice, settled there"
@@ -50,6 +50,11 @@ layoutSizingHorizontal|layoutSizingVertical:
     - may: "declare `FILL` on a *component* root to state how it sizes in a consumer's layout, since a component not in a set has no parent and collapses to content width, which is expected rather than a defect"
       example: "`layoutSizingHorizontal: FILL` on a text root to declare \"fill its container\""
       note: "capture reads this off a Dev Mode annotation (`sizingHorizontal:fill` / `sizingVertical:fill`) on the root because a component on a Figma page cannot FILL anything"
+    - must: "size a `text` root `HUG` or `FILL` on both axes — a text run's measure is its layout's to give, which is why the schema's `GlyphContentStyles` carries dimensions and `TextContentStyles` carries none"
+      must-not: "give a `text` root a `width` or `height`, or leave an axis to the `FIXED` default, which states a measure the layout should have decided and keeps the component from collapsing at all"
+      instead: "declare the axis `HUG` where the text sizes to its content, or `FILL` where its container gives it the measure"
+      note: "a `glyph` root is the exception and may be fixed — a glyph is sized rather than laid out, so a tokenized box is the icon's own statement. An absent sizing key is the documented `FIXED`, so an axis must be stated rather than left silent"
+      adr: 129
 position:
   useWhen:
     AUTO: the child participates in the container's flow (default)
