@@ -19,7 +19,7 @@ export const DATA_TABLE_CSS = `
 .sx .sx-chev { opacity: 0.5; font-size: 11px; }
 .sx .sx-xdetail { grid-column: 1 / -1; padding: 2px 4px 14px 32px; }
 .sx .sx-dlabel { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.55; margin: 14px 0 7px; }
-.sx .sx-xdetail > .sx-dlabel:first-child, .sx .sx-xdetail > .sx-srow:first-child { margin-top: 4px; }
+.sx .sx-xdetail > .sx-dlabel:first-child { margin-top: 4px; }
 .sx .sx-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .sx .sx-showmore { display: block; width: 100%; margin-top: 10px; padding: 8px; background: none; border: 1px dashed var(--sx-line-strong); border-radius: 6px; color: inherit; opacity: 0.8; font: inherit; font-size: 13px; cursor: pointer; }
 .sx .sx-showmore:hover { background: var(--sx-wash); }

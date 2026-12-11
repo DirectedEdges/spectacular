@@ -1,5 +1,7 @@
 # Template overlap analysis
 
+> **Status (2026-12-10).** Extraction steps 1–4 below are implemented on this branch: `templates/lib/` exists with the files named here, the components concern emits it at `content/components/lib/`, and the four report pages consume it. Steps 5 (Section adoption on analysis pages) and 6 (`engine()` decomposition) are not started. `SignaturePill` is deferred with step 6: its only consumer is markup `engine()` builds as HTML strings, so it cannot become a React component until the engine decomposes. The emitted shapes typecheck clean (strict, React 18 types); no Storybook has rendered them yet.
+
 What the generated Storybook page templates share today, measured on `component-overview-poc`, as input to splitting `OverviewRuntime.tsx.tpl` into a component library separate from page types. The overlap concentrates in four report-grade pages — `OverviewRuntime.tsx.tpl`, `AnalysisDependencies.stories.tsx.tpl`, `AnalysisStyling.stories.tsx.tpl`, `AnalysisProps.stories.tsx.tpl`. The foundations pages (Color, Typography, Icons, Images), VisualReport, ComponentTesting, and SpecConcern each style themselves with light inline rules and share nothing structural with this set.
 
 ## 1. Dependency butterfly — duplicated wholesale

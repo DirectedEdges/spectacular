@@ -7,7 +7,7 @@
 // page (pills re-centre inline, curves take hover) and every component
 // Overview page (pills navigate, declared parts draw with no edge).
 import * as React from 'react';
-import { COLOR_CSS, EDGE_COLOR, EDGE_PART_COLOR, NODE_FILL, NODE_LINE, UNTYPED_COLOR } from './styles/colors';
+import { COLOR_CSS, EDGE_COLOR, EDGE_PART_COLOR, NODE_LINE } from './styles/colors';
 import { TEXT_CSS } from './styles/text';
 import { Dot, DOT_CSS } from './Dot';
 import { Swatch, SWATCH_CSS } from './Swatch';
@@ -19,7 +19,7 @@ import {
   GROUP_ORDER, GROUP_TITLE,
 } from './butterfly.contract';
 import type {
-  ButterflyGraph, EdgeKind, GroupId, NodeKind, Pair, PillAction, Row,
+  ButterflyGraph, GroupId, NodeKind, PillAction, Row,
 } from './butterfly.contract';
 
 export interface ButterflyProps {
