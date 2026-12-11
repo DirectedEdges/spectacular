@@ -76,10 +76,10 @@ export const SEVERITY = {
   serious: '#ec835a',
 } as const;
 
-/** The same contract as CSS custom properties, scoped to the `.sx` root class
+/** The same contract as CSS custom properties, scoped to the `.sx-lib` root class
  *  every consuming page adds beside its own wrapper class. */
 export const COLOR_CSS = `
-.sx {
+.sx-lib {
   --sx-accent: ${CHROME.accent};
   --sx-line: ${CHROME.line};
   --sx-line-strong: ${CHROME.lineStrong};

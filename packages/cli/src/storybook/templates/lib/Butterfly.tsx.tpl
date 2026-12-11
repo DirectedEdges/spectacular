@@ -57,7 +57,7 @@ export function Butterfly({ graph, pillAction, synthesizeParts, hitPaths, allowL
   const draw = React.useCallback(() => {
     const canvas = canvasRef.current, svg = svgRef.current;
     if (!canvas || !svg) return;
-    const card = canvas.querySelector('.card');
+    const card = canvas.querySelector('.bf-card');
     if (!card) { svg.innerHTML = ''; return; }
     const base = canvas.getBoundingClientRect();
     svg.setAttribute('viewBox', `0 0 ${base.width} ${base.height}`);
@@ -72,9 +72,9 @@ export function Butterfly({ graph, pillAction, synthesizeParts, hitPaths, allowL
       `<marker id="sx-ah-part" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="${EDGE_PART_COLOR}"></path></marker>`;
     const out: string[] = [];
     for (const side of ['left', 'right'] as const) {
-      const wing = canvas.querySelector(`.wing.${side}`);
+      const wing = canvas.querySelector(`.bf-wing.${side}`);
       if (!wing) continue;
-      for (const el of Array.from(wing.querySelectorAll<HTMLElement>('.pill'))) {
+      for (const el of Array.from(wing.querySelectorAll<HTMLElement>('.bf-pill'))) {
         const r = el.getBoundingClientRect();
         const anchor = { x: (side === 'left' ? r.right : r.left) - base.left, y: r.top - base.top + r.height / 2 };
         const port = ports[side];
@@ -106,10 +106,10 @@ export function Butterfly({ graph, pillAction, synthesizeParts, hitPaths, allowL
           marker = 'sx-ah-part';
         } else continue;
         out.push(
-          `<g class="edge" data-pair="${key.replace(/"/g, '&quot;')}">` +
-          `<path class="line" d="${d}" stroke="${stroke}" stroke-width="1.75"` +
+          `<g class="bf-edge" data-pair="${key.replace(/"/g, '&quot;')}">` +
+          `<path class="bf-line" d="${d}" stroke="${stroke}" stroke-width="1.75"` +
           `${dash ? ' stroke-dasharray="5 4"' : ''} marker-end="url(#${marker})"></path>` +
-          (hitPaths ? `<path class="hit" d="${d}"></path>` : '') +
+          (hitPaths ? `<path class="bf-hit" d="${d}"></path>` : '') +
           `</g>`
         );
       }
@@ -126,7 +126,7 @@ export function Butterfly({ graph, pillAction, synthesizeParts, hitPaths, allowL
   React.useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
-    for (const g of Array.from(svg.querySelectorAll('g.edge'))) {
+    for (const g of Array.from(svg.querySelectorAll('g.bf-edge'))) {
       g.classList.toggle('hot', g.getAttribute('data-pair') === hot);
       g.classList.toggle('dim', !!hot && g.getAttribute('data-pair') !== hot);
     }
@@ -162,11 +162,11 @@ export function Butterfly({ graph, pillAction, synthesizeParts, hitPaths, allowL
   const focusNode = graph.nodes[graph.focus] || {};
 
   const wing = (groups: Record<GroupId, Row[]>, side: 'left' | 'right') => (
-    <div className={`wing ${side}`}>
+    <div className={`bf-wing ${side}`}>
       {side === 'right' && parentOf ? (
-        <div className="group parts">
-          <div className="group-head">Subcomponent of<span className="ct">1</span></div>
-          <div className="pills">
+        <div className="bf-group parts">
+          <div className="bf-group-head">Subcomponent of<span className="bf-ct">1</span></div>
+          <div className="bf-pills">
             <ButterflyPill
               row={{ pair: { from: parentOf, to: graph.focus, kinds: {} }, kinds: [], other: parentOf }}
               ident="component"
@@ -180,9 +180,9 @@ export function Butterfly({ graph, pillAction, synthesizeParts, hitPaths, allowL
         const rows = groups[id];
         if (!rows.length) return null;
         return (
-          <div className={`group ${id}`} key={id}>
-            <div className="group-head">{GROUP_TITLE[side][id]}<span className="ct">{rows.length}</span></div>
-            <div className="pills">
+          <div className={`bf-group ${id}`} key={id}>
+            <div className="bf-group-head">{GROUP_TITLE[side][id]}<span className="bf-ct">{rows.length}</span></div>
+            <div className="bf-pills">
               {rows.map((r) => {
                 const hops = side === 'left' ? graph.transitiveDependencies : graph.transitiveDependents;
                 // A pill in the parts group reads as a part, whatever the node
@@ -209,36 +209,36 @@ export function Butterfly({ graph, pillAction, synthesizeParts, hitPaths, allowL
   const canvasHover = hitPaths
     ? {
         onMouseOver: (e: React.MouseEvent) => {
-          const g = (e.target as Element).closest('g.edge');
+          const g = (e.target as Element).closest('g.bf-edge');
           if (g) setHot(g.getAttribute('data-pair'));
         },
         onMouseOut: (e: React.MouseEvent) => {
-          if ((e.target as Element).closest('g.edge')) setHot(null);
+          if ((e.target as Element).closest('g.bf-edge')) setHot(null);
         },
       }
     : {};
 
   return (
-    <div className="sx sx-butterfly">
+    <div className="sx-lib sx-butterfly">
       <style>{[COLOR_CSS, TEXT_CSS, DOT_CSS, SWATCH_CSS, TAG_CSS, BUTTERFLY_CSS].join('\n')}</style>
-      <div className={lone ? 'canvas lone' : 'canvas'} ref={canvasRef} {...canvasHover}>
-        {lone ? null : <svg className="edges" ref={svgRef} aria-hidden="true" />}
+      <div className={lone ? 'bf-canvas bf-lone' : 'bf-canvas'} ref={canvasRef} {...canvasHover}>
+        {lone ? null : <svg className="bf-edges" ref={svgRef} aria-hidden="true" />}
         {lone ? null : wing(left, 'left')}
-        <div className="center">
-          <div className="card" style={{ borderTopColor: NODE_LINE[focusKind] }}>
+        <div className="bf-center">
+          <div className="bf-card" style={{ borderTopColor: NODE_LINE[focusKind] }}>
             <div className="sx-eyebrow">{focusKind === 'foreign' ? 'not specced in this library' : focusKind}</div>
             <h2 className="sx-card-title">{graph.focus}</h2>
-            <div className="tags">
+            <div className="bf-tags">
               {roleTag ? <Tag>{roleTag}</Tag> : null}
               {focusNode.subcomponentOf ? <Tag>part of <span className="sx-tag-mono">{focusNode.subcomponentOf}</span></Tag> : null}
               {partCount ? <Tag>{partCount} subcomponent{partCount > 1 ? 's' : ''}</Tag> : null}
             </div>
-            <div className="metrics">
-              <div className="metric"><div className="v">{directDeps}</div><div className="l">Dependencies</div></div>
-              <div className="metric"><div className="v">{directDependents + indirectDependents}</div><div className="l">Dependents</div></div>
-              <div className="metric"><div className="v">{directDependents}</div><div className="l">Direct dependents</div></div>
+            <div className="bf-metrics">
+              <div className="bf-metric"><div className="bf-v">{directDeps}</div><div className="bf-l">Dependencies</div></div>
+              <div className="bf-metric"><div className="bf-v">{directDependents + indirectDependents}</div><div className="bf-l">Dependents</div></div>
+              <div className="bf-metric"><div className="bf-v">{directDependents}</div><div className="bf-l">Direct dependents</div></div>
             </div>
-            <dl className="stats">
+            <dl className="bf-stats">
               {indirectReach ? <div><dt>Indirect reach</dt><dd>{indirectReach}</dd></div> : null}
               {indirectDependents ? <div><dt>Indirect dependents</dt><dd>{indirectDependents}</dd></div> : null}
               {(extraStats || []).map((s) => <div key={s.label}><dt>{s.label}</dt><dd>{s.value}</dd></div>)}
@@ -247,11 +247,11 @@ export function Butterfly({ graph, pillAction, synthesizeParts, hitPaths, allowL
         </div>
         {lone ? null : wing(right, 'right')}
       </div>
-      {lone ? <p className="lone-note">No ties in either direction.</p> : null}
+      {lone ? <p className="bf-lone-note">No ties in either direction.</p> : null}
 
-      {lone ? null : <div className="legend">
+      {lone ? null : <div className="bf-legend">
         {KINDS.map((k) => (
-          <span className="li" key={k}>
+          <span className="bf-li" key={k}>
             <svg width="28" height="9" aria-hidden="true">
               <path d="M1 4.5 H27" stroke={EDGE_COLOR[k]} strokeWidth="2.5" fill="none" strokeDasharray={k === 'example' ? '5 4' : undefined} />
             </svg>
@@ -259,12 +259,12 @@ export function Butterfly({ graph, pillAction, synthesizeParts, hitPaths, allowL
             <b>{k}</b>
           </span>
         ))}
-        <span className="li" style={{ borderLeft: '1px solid var(--sx-line)', paddingLeft: 18 }}>
+        <span className="bf-li" style={{ borderLeft: '1px solid var(--sx-line)', paddingLeft: 18 }}>
           {(['component', 'subcomponent', 'composition', 'foreign'] as NodeKind[]).map((k) => (
             <React.Fragment key={k}><Swatch kind={k} /><b>{k === 'foreign' ? 'not specced' : k}</b></React.Fragment>
           ))}
         </span>
-        <span className="note">Every arrow points at the component being depended upon.</span>
+        <span className="bf-note">Every arrow points at the component being depended upon.</span>
       </div>}
     </div>
   );

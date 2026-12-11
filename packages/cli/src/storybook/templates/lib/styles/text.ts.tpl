@@ -9,11 +9,11 @@ export const FONT_BODY = `"Nunito Sans", -apple-system, BlinkMacSystemFont, "Seg
 export const FONT_MONO = `ui-monospace, SFMono-Regular, Menlo, monospace`;
 
 export const TEXT_CSS = `
-.sx { --sx-font-body: ${FONT_BODY}; --sx-font-mono: ${FONT_MONO}; }
-.sx .sx-identifier { font-family: var(--sx-font-mono); font-size: 13.5px; font-weight: 600; }
-.sx .sx-card-title { font-family: var(--sx-font-mono); font-size: 19px; font-weight: 600; letter-spacing: -0.01em; word-break: break-word; }
-.sx .sx-section-heading { font-size: 20px; font-weight: 700; margin: 0; }
-.sx .sx-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.65; }
-.sx .sx-count { font-variant-numeric: tabular-nums; opacity: 0.75; }
-.sx .sx-note { font-size: 13px; opacity: 0.7; font-style: italic; }
+.sx-lib { --sx-font-body: ${FONT_BODY}; --sx-font-mono: ${FONT_MONO}; }
+.sx-lib .sx-identifier { font-family: var(--sx-font-mono); font-size: 13.5px; font-weight: 600; }
+.sx-lib .sx-card-title { font-family: var(--sx-font-mono); font-size: 19px; font-weight: 600; letter-spacing: -0.01em; word-break: break-word; }
+.sx-lib .sx-section-heading { font-size: 20px; font-weight: 700; margin: 0; }
+.sx-lib .sx-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.65; }
+.sx-lib .sx-count { font-variant-numeric: tabular-nums; opacity: 0.75; }
+.sx-lib .sx-note { font-size: 13px; opacity: 0.7; font-style: italic; }
 `;

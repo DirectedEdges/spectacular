@@ -4,11 +4,11 @@ import * as React from 'react';
 import { Swatch } from './Swatch';
 
 export const PICK_ROW_CSS = `
-.sx .sx-pick { display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: none; border-radius: 5px; padding: 3px 7px; margin-bottom: 2px; cursor: pointer; text-align: left; font: inherit; font-size: 11.5px; color: inherit; }
-.sx .sx-pick:hover { background: var(--sx-wash); }
-.sx .sx-pick[aria-current="true"] { background: var(--sx-wash); box-shadow: inset 0 0 0 1px var(--sx-line-strong); }
-.sx .sx-pick .sx-pick-name { font-family: var(--sx-font-mono); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sx .sx-pick .sx-pick-detail { margin-left: auto; opacity: 0.55; font-variant-numeric: tabular-nums; font-size: 10.5px; white-space: nowrap; }
+.sx-lib .sx-pick { display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: none; border-radius: 5px; padding: 3px 7px; margin-bottom: 2px; cursor: pointer; text-align: left; font: inherit; font-size: 11.5px; color: inherit; }
+.sx-lib .sx-pick:hover { background: var(--sx-wash); }
+.sx-lib .sx-pick[aria-current="true"] { background: var(--sx-wash); box-shadow: inset 0 0 0 1px var(--sx-line-strong); }
+.sx-lib .sx-pick .sx-pick-name { font-family: var(--sx-font-mono); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-lib .sx-pick .sx-pick-detail { margin-left: auto; opacity: 0.55; font-variant-numeric: tabular-nums; font-size: 10.5px; white-space: nowrap; }
 `;
 
 /** A catalogue row: identity swatch, mono name, trailing metric text. */

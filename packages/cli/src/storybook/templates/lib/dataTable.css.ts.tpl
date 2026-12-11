@@ -5,22 +5,22 @@ export const DATA_TABLE_CSS = `
 /* One grid holds the header and every row; rows join it via subgrid, so a
    column is exactly as wide as its widest cell — header included — and the
    pages never guess character widths. */
-.sx .sx-xtable { display: grid; column-gap: 12px; align-items: center; }
-.sx .sx-rowgrid { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
-.sx .sx-xhead { padding: 6px 4px; border-bottom: 1px solid var(--sx-line-strong); }
-.sx .sx-hcell { font-size: 12px; font-weight: 600; opacity: 0.75; text-align: left; background: none; border: none; font-family: inherit; color: inherit; padding: 0; }
-.sx button.sx-hcell { cursor: pointer; }
-.sx .sx-hcell.num { text-align: right; }
-.sx .sx-arrow { font-size: 10px; display: inline-block; width: 13px; }
-.sx .sx-xrow { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; border-top: 1px solid var(--sx-line); }
-.sx .sx-xrow:first-of-type { border-top: none; }
-.sx .sx-xrow > button { width: 100%; padding: 8px 4px; background: none; border: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
-.sx .sx-xrow > button:hover { background: var(--sx-wash); }
-.sx .sx-chev { opacity: 0.5; font-size: 11px; }
-.sx .sx-xdetail { grid-column: 1 / -1; padding: 2px 4px 14px 32px; }
-.sx .sx-dlabel { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.55; margin: 14px 0 7px; }
-.sx .sx-xdetail > .sx-dlabel:first-child { margin-top: 4px; }
-.sx .sx-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.sx .sx-showmore { display: block; width: 100%; margin-top: 10px; padding: 8px; background: none; border: 1px dashed var(--sx-line-strong); border-radius: 6px; color: inherit; opacity: 0.8; font: inherit; font-size: 13px; cursor: pointer; }
-.sx .sx-showmore:hover { background: var(--sx-wash); }
+.sx-lib .sx-xtable { display: grid; column-gap: 12px; align-items: center; }
+.sx-lib .sx-rowgrid { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+.sx-lib .sx-xhead { padding: 6px 4px; border-bottom: 1px solid var(--sx-line-strong); }
+.sx-lib .sx-hcell { font-size: 12px; font-weight: 600; opacity: 0.75; text-align: left; background: none; border: none; font-family: inherit; color: inherit; padding: 0; }
+.sx-lib button.sx-hcell { cursor: pointer; }
+.sx-lib .sx-hcell.num { text-align: right; }
+.sx-lib .sx-arrow { font-size: 10px; display: inline-block; width: 13px; }
+.sx-lib .sx-xrow { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; border-top: 1px solid var(--sx-line); }
+.sx-lib .sx-xrow:first-of-type { border-top: none; }
+.sx-lib .sx-xrow > button { width: 100%; padding: 8px 4px; background: none; border: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.sx-lib .sx-xrow > button:hover { background: var(--sx-wash); }
+.sx-lib .sx-chev { opacity: 0.5; font-size: 11px; }
+.sx-lib .sx-xdetail { grid-column: 1 / -1; padding: 2px 4px 14px 32px; }
+.sx-lib .sx-dlabel { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.55; margin: 14px 0 7px; }
+.sx-lib .sx-xdetail > .sx-dlabel:first-child { margin-top: 4px; }
+.sx-lib .sx-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.sx-lib .sx-showmore { display: block; width: 100%; margin-top: 10px; padding: 8px; background: none; border: 1px dashed var(--sx-line-strong); border-radius: 6px; color: inherit; opacity: 0.8; font: inherit; font-size: 13px; cursor: pointer; }
+.sx-lib .sx-showmore:hover { background: var(--sx-wash); }
 `;

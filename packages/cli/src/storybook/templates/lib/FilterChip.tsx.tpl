@@ -4,11 +4,11 @@ import * as React from 'react';
 import { Dot } from './Dot';
 
 export const FILTER_CHIP_CSS = `
-.sx .sx-fchip { border: 1px solid var(--sx-line-strong); background: none; color: inherit; opacity: 0.8; border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: baseline; gap: 6px; }
-.sx .sx-fchip:hover:not(:disabled) { opacity: 1; }
-.sx .sx-fchip[aria-pressed="true"], .sx .sx-fchip[aria-selected="true"] { background: var(--sx-wash); opacity: 1; border-color: currentColor; font-weight: 600; }
-.sx .sx-fchip:disabled { opacity: 0.45; cursor: default; }
-.sx .sx-fchip .sx-fchip-count { opacity: 0.6; font-variant-numeric: tabular-nums; font-size: 0.9em; }
+.sx-lib .sx-fchip { border: 1px solid var(--sx-line-strong); background: none; color: inherit; opacity: 0.8; border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: baseline; gap: 6px; }
+.sx-lib .sx-fchip:hover:not(:disabled) { opacity: 1; }
+.sx-lib .sx-fchip[aria-pressed="true"], .sx-lib .sx-fchip[aria-selected="true"] { background: var(--sx-wash); opacity: 1; border-color: currentColor; font-weight: 600; }
+.sx-lib .sx-fchip:disabled { opacity: 0.45; cursor: default; }
+.sx-lib .sx-fchip .sx-fchip-count { opacity: 0.6; font-variant-numeric: tabular-nums; font-size: 0.9em; }
 `;
 
 /**

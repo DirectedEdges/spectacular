@@ -299,7 +299,7 @@ function PropsPage() {
   const bp = DATA.booleanNamingPatterns;
 
   return (
-    <div className="props-report sx sb-unstyled">
+    <div className="props-report sx-lib sb-unstyled">
       <style>{LIB_CSS + CSS}</style>
       <div className="head-row">
         <div className="ptabs" role="tablist">

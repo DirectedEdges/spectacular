@@ -4,7 +4,7 @@ import * as React from 'react';
 import { NODE_FILL, NODE_LINE } from './styles/colors';
 
 export const SWATCH_CSS = `
-.sx .sx-swatch { width: 14px; height: 14px; border-radius: 999px; border: 1px solid var(--sx-line); flex: none; display: inline-block; }
+.sx-lib .sx-swatch { width: 14px; height: 14px; border-radius: 999px; border: 1px solid var(--sx-line); flex: none; display: inline-block; }
 `;
 
 /** A node-identity swatch: fill and line per kind, dotted when foreign. */

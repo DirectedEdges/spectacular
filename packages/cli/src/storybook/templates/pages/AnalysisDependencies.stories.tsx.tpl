@@ -183,7 +183,7 @@ function DependenciesPage() {
     const tabDef = TABS.find((t) => t.id === tab)!;
     const names = [...tabDef.names()].sort((a, b) => a.localeCompare(b));
     return (
-      <div className="deps-report sx">
+      <div className="deps-report sx-lib">
         <style>{LIB_CSS + CSS}</style>
         <div className="cat-head">
           <div className="tabs" role="tablist">
@@ -206,7 +206,7 @@ function DependenciesPage() {
   const hits = query.trim() ? ALL_NAMES.filter((n) => n.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 14) : [];
 
   return (
-    <div className="deps-report sx">
+    <div className="deps-report sx-lib">
       <style>{LIB_CSS + CSS}</style>
       <div className="toolbar">
         <button className="backbtn" onClick={() => setView('catalogue')}>&larr; View all</button>
@@ -229,7 +229,7 @@ function DependenciesPage() {
           ...(configured.length ? [{ label: 'Props set by consumers', value: configured.length }] : []),
           ...(topProp ? [{
             label: 'Most-set prop',
-            value: <><span className="mono">{topProp[0]}</span> <span className="by">{topProp[1].configuredBy}</span></>,
+            value: <><span className="mono">{topProp[0]}</span> <span className="bf-by">{topProp[1].configuredBy}</span></>,
           }] : []),
         ]}
       />

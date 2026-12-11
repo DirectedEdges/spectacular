@@ -3,8 +3,8 @@
 import * as React from 'react';
 
 export const TAG_CSS = `
-.sx .sx-tag { font-size: 10.5px; font-weight: 500; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--sx-line); opacity: 0.85; display: inline-flex; align-items: center; gap: 5px; }
-.sx .sx-tag .sx-tag-mono { font-family: var(--sx-font-mono); }
+.sx-lib .sx-tag { font-size: 10.5px; font-weight: 500; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--sx-line); opacity: 0.85; display: inline-flex; align-items: center; gap: 5px; }
+.sx-lib .sx-tag .sx-tag-mono { font-family: var(--sx-font-mono); }
 `;
 
 /** A small bordered label, as the butterfly's center card wears them. */

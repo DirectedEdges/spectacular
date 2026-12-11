@@ -27,14 +27,14 @@ export function ButterflyPill({
   const count = row.kinds.reduce((sum, k) => sum + (row.pair.kinds[k]!.count || 0), 0);
   const body = (
     <>
-      <span className="nm">{row.other}</span>
-      <span className="dots">{row.kinds.map((k) => <Dot color={EDGE_COLOR[k]} size={7} key={k} />)}</span>
-      {count > 1 ? <span className="ct">×{count}</span> : null}
-      {depth ? <span className="hop">+{depth}</span> : null}
+      <span className="bf-nm">{row.other}</span>
+      <span className="bf-dots">{row.kinds.map((k) => <Dot color={EDGE_COLOR[k]} size={7} key={k} />)}</span>
+      {count > 1 ? <span className="bf-ct">×{count}</span> : null}
+      {depth ? <span className="bf-hop">+{depth}</span> : null}
     </>
   );
   const shared = {
-    className: `pill ${ident}`,
+    className: `bf-pill ${ident}`,
     'data-pair': pairKey,
     // A pill with no edge pair is a composition relation — a declared
     // subcomponent, or the focused subcomponent's parent — marked so the curve

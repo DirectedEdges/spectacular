@@ -3,7 +3,7 @@
 import * as React from 'react';
 
 export const DOT_CSS = `
-.sx .sx-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.sx-lib .sx-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
 `;
 
 /**
