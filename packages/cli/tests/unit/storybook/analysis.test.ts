@@ -104,14 +104,61 @@ describe('analysis concern build', () => {
     expect(page!.content).toContain('"totalProps":0');
   });
 
-  it('keeps the generic two-tab page for analyses without a report', async () => {
+  it('bakes both dependency documents into the Dependencies report page', async () => {
+    const analysis = path.join(dir, 'analysis');
+    fs.mkdirSync(analysis, { recursive: true });
+    fs.writeFileSync(path.join(analysis, 'dependencies.graph.yaml'), [
+      'summary:',
+      '  components: 1',
+      '  externals: 0',
+      '  edges: { instance: 1, slot: 0, example: 0 }',
+      '  roots: [dsCard]',
+      '  leaves: []',
+      '  isolated: []',
+      '  cycles: []',
+      'nodes:',
+      '  dsCard:',
+      '    external: false',
+      '    kind: component',
+      '    dependsOn: 1',
+      '    dependedOnBy: 0',
+      '    byKind:',
+      '      instance: { dependsOn: 1, dependedOnBy: 0 }',
+      '      slot: { dependsOn: 0, dependedOnBy: 0 }',
+      '      example: { dependsOn: 0, dependedOnBy: 0 }',
+      'edges:',
+      '  - { from: dsCard, to: dsBadge, kind: instance, elements: [badge], count: 1 }',
+    ].join('\n'));
+    fs.writeFileSync(path.join(analysis, 'dependencies.byComponent.yaml'),
+      'dsCard:\n  directDependents: []\n  transitiveDependents: {}\n  directDependencies: [dsBadge]\n  transitiveDependencies: {}\n  propUsage: {}\n');
+    const files = await analysisConcern.build(ws());
+    const page = files.find((f) => f.path === 'Dependencies.stories.tsx');
+    expect(page).toBeDefined();
+    expect(page!.content).toContain('"kind":"component"');
+    expect(page!.content).toContain('"directDependencies":["dsBadge"]');
+    // Report-only: no fetch, and no Specs tab on this page.
+    expect(page!.content).not.toContain('fetch(');
+  });
+
+  it('keeps the generic dependencies page when only one of the two documents is present', async () => {
+    const analysis = path.join(dir, 'analysis');
+    fs.mkdirSync(analysis, { recursive: true });
+    fs.writeFileSync(path.join(analysis, 'dependencies.graph.yaml'), 'summary: {}\n');
+    const files = await analysisConcern.build(ws());
+    const page = files.find((f) => f.path === 'Dependencies.stories.tsx');
+    expect(page!.content).toContain('fetch(');
+  });
+
+  it('publishes nothing for an analysis without a report', async () => {
     const analysis = path.join(dir, 'analysis');
     fs.mkdirSync(analysis, { recursive: true });
     fs.writeFileSync(path.join(analysis, 'naming.yaml'), 'a: 1');
+    fs.writeFileSync(path.join(analysis, 'keys.yaml'), 'a: 1');
     const files = await analysisConcern.build(ws());
-    const page = files.find((f) => f.path === 'Naming.stories.tsx');
-    expect(page).toBeDefined();
-    expect(page!.content).toContain('fetch(');
+    expect(files.find((f) => f.path === 'Naming.stories.tsx')).toBeUndefined();
+    expect(files.find((f) => f.path === 'Keys.stories.tsx')).toBeUndefined();
+    // The index these pages were listed in drops them too.
+    expect(JSON.parse(files.find((f) => f.path === 'data/analyses.json')!.content).analyses).toEqual([]);
   });
 
   it('bakes both styling documents into the Styling report page', async () => {

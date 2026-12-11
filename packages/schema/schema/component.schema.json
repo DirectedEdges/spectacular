@@ -1445,12 +1445,16 @@
     },
     "FigmaElementExtension": {
       "type": "object",
-      "description": "Figma capture provenance for an element. Written when a primitive layer in composed example content is promoted to a component instance. (ADR-084)",
-      "examples": [{ "promotedPrimitive": true, "multipleMatches": false }],
+      "description": "Figma capture provenance for an element, plus the one authored render intent. Restoration is governed by the conventions.primitives table the consumer holds, with the record members as the value cache. (ADR-084, ADR-132)",
+      "examples": [{ "render": "instance" }],
       "properties": {
+        "render": {
+          "const": "instance",
+          "description": "Authored render intent: pins this element to render as the component instance instanceOf names, never restored as a primitive layer — overriding the conventions.primitives table and any capture record. Absence means the table decides. The one member of this extension an author writes. (ADR-132)"
+        },
         "promotedPrimitive": {
           "type": "boolean",
-          "description": "This element was a primitive layer promoted to a component instance, rather than an instance the designer placed. Declared rather than inferred from the presence of styles, because a promotion may consume no styles at all."
+          "description": "Deprecated — legacy records only (ADR-132). Capture no longer writes it; restoration eligibility comes from the conventions.primitives table. A consumer still honors it on records written before 0.43.0, inferring the layer kind from the consumed styles keys."
         },
         "multipleMatches": {
           "type": "boolean",
@@ -1465,15 +1469,19 @@
               "$ref": "#/definitions/PropBinding"
             }
           ],
-          "description": "The content the promotion consumed — a text layer's string or a glyph's name. Recorded beside styles because content is not a style."
+          "description": "The content the promotion consumed — a text layer's string or a glyph's name. Recorded beside styles because content is not a style. The value cache's content half: a consumer restores from the current table's reversed map first, and from this record where the table no longer maps the value. (ADR-132)"
         },
         "styles": {
           "$ref": "#/definitions/Styles",
-          "description": "The styles the promotion consumed, recorded verbatim as captured. A prop value cannot be inverted back to the style that produced it, so the original is what lets a promoted layer be rendered back as a layer."
+          "description": "The styles the promotion consumed, recorded verbatim as captured. The value cache's style half: the current conventions.primitives entry is the restoration authority, and this record answers for what its reversed map cannot. (ADR-132)"
         },
         "children": {
           "$ref": "#/definitions/SlotContentRef",
-          "description": "The hoisted slot fill of a promoted container — the subtree the frame held, moved into slotContentExamples when the frame became an instance. The container analogue of content: the pointer also sits in propConfigurations under the table-named prop, and recording it here is what lets a promoted frame be restored without consulting the table. (ADR-090)"
+          "description": "The hoisted slot fill of a promoted container — the subtree the frame held, moved into slotContentExamples when the frame became an instance. The one record the table cannot stand in for: only this pointer says where the hoisted subtree went, so restoring a hoisted container requires it. (ADR-090, ADR-132)"
+        },
+        "wrapperStyles": {
+          "$ref": "#/definitions/Styles",
+          "description": "The layout the collapsed wrapper layer declared that this element's own styles cannot carry, recorded verbatim as captured. A layout key the child's type does not admit, and — where the child is a slot — the sizing or arrangement the wrapper declared differently from it. Applied to the wrapper when it is rebuilt, never to the recreated child. (ADR-129)"
         }
       },
       "additionalProperties": false

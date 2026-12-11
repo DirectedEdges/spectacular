@@ -77,8 +77,30 @@ const inlineExtensionChildren: Element = {
 // @ts-expect-error — the extension namespace is closed
 const unknownNamespace: Element = { $extensions: { 'com.example': { promotedPrimitive: true } } };
 
-// @ts-expect-error — the figma extension is closed to its two members
+// @ts-expect-error — the figma extension is closed to its declared members
 const unknownMember: Element = { $extensions: { 'com.figma': { promotedFrom: 'text' } } };
+
+// ─── Authored render intent (ADR-132) ─────────────────────────────────────────
+
+// An author pins a hand-authored or promoted instance to render as the instance
+const pinnedInstance: Element = {
+  instanceOf: 'dsIcon',
+  propConfigurations: { name: 'add' },
+  $extensions: { 'com.figma': { render: 'instance' } },
+};
+
+// The intent coexists with a legacy record — explicit intent outranks it
+const pinnedOverRecord: Element = {
+  instanceOf: 'dsTypography',
+  $extensions: { 'com.figma': { render: 'instance', promotedPrimitive: true, content: 'Heading' } },
+};
+
+// 'instance' is the only authored value — primitive kinds are the table's to name
+// @ts-expect-error: render admits only 'instance'
+const _renderGlyph: Element = { $extensions: { 'com.figma': { render: 'glyph' } } };
+
+// @ts-expect-error: render is a literal, not an open string
+const _renderOpen: Element = { $extensions: { 'com.figma': { render: 'primitive' } } };
 
 // ─── Element.contentStyles — per-primitive formatting for a slot (ADR-102) ────
 
@@ -213,3 +235,63 @@ const _stillNoBinding: Element = { themes: { 'DE Color': { $binding: '#/props/th
 // And `undefined` is not the way to say it — an absent key is, which is a different fact
 // @ts-expect-error: undefined is not a theme value; omit the key instead
 const _undefinedNotNull: Element = { themes: { 'DE Color': undefined } };
+
+// ─── $extensions['com.figma'].wrapperStyles (ADR-129) ─────────────────────────
+
+// A text root records the wrapper's layout, which a text element cannot hold
+const textWrapper: Element = {
+  styles: { layoutSizingHorizontal: 'FILL', textColor: { $token: 'Color/Text', $type: 'color' } },
+  $extensions: {
+    'com.figma': {
+      wrapperStyles: { layoutMode: 'HORIZONTAL', crossAxisAlignment: 'CENTER', padding: 8 },
+    },
+  },
+};
+
+// A slot root records the sizing and arrangement the wrapper declared differently
+const slotWrapper: Element = {
+  $extensions: {
+    'com.figma': {
+      wrapperStyles: { layoutSizingVertical: 'HUG', crossAxisAlignment: 'CENTER' },
+    },
+  },
+};
+
+// It takes the full Styles surface, including token-bound values
+const tokenBound: Element = {
+  $extensions: {
+    'com.figma': {
+      wrapperStyles: { minHeight: { $token: 'Density/control/height/sm', $type: 'dimension' } },
+    },
+  },
+};
+
+// It sits beside the promotion record without either standing in for the other
+const bothRecords: Element = {
+  $extensions: {
+    'com.figma': {
+      promotedPrimitive: true,
+      styles: { fillColor: { $token: 'Color/Icon', $type: 'color' } },
+      wrapperStyles: { layoutMode: 'VERTICAL' },
+    },
+  },
+};
+
+// Optional — a collapse where the wrapper added nothing records no key
+const noWrapperStyles: Element = { $extensions: { 'com.figma': { promotedPrimitive: true } } };
+
+// It is a Styles map, not a loose record
+const _badWrapperValue: Element = {
+  $extensions: {
+    // @ts-expect-error: layoutMode takes a LayoutMode, not an arbitrary string
+    'com.figma': { wrapperStyles: { layoutMode: 'SIDEWAYS' } },
+  },
+};
+
+// ...and not a second element
+const _wrapperAsElement: Element = {
+  $extensions: {
+    // @ts-expect-error: wrapperStyles holds styles, not an element's own members
+    'com.figma': { wrapperStyles: { parent: 'root' } },
+  },
+};

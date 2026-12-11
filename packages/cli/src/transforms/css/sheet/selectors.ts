@@ -14,6 +14,54 @@ const NATIVE_DISABLED_ROLES = new Set(['button', 'togglebutton', 'disclosure']);
 const NATIVE_FOCUSABLE_ROLES = new Set(['button', 'togglebutton', 'disclosure', 'link', 'textbox']);
 
 /**
+ * Roles that inject a hidden native control beside the element the role landed
+ * on, and carry the state on *that* rather than on the visible proxy.
+ */
+const PROXY_INPUT_ROLES = new Set(['checkbox', 'switch']);
+
+/**
+ * The concepts a proxy-input role relocates, and the spelling the injected
+ * control carries them in.
+ *
+ * The visible proxy is a `<label>`: it can never match `:disabled` or
+ * `:checked`, and the scaffold puts no `aria-*` mirror on it, so every rule
+ * written against the root for these concepts is dead — which reads as a
+ * component that lost its styling rather than as a selector that cannot match.
+ * `hover` and `active` are deliberately absent: the input is clipped to a
+ * single pixel, so the pointer is always over the proxy.
+ */
+const RELOCATED_TO_PROXY_INPUT: Record<string, string> = {
+  disabled: ':disabled',
+  checked: ':checked',
+  indeterminate: ':indeterminate',
+  invalid: '[aria-invalid="true"]',
+  required: '[required]',
+  readonly: '[readonly]',
+};
+
+/** True where this root's role carries its state on an injected control. */
+export function hasProxyInput(rootAs: RootForm, rootRole: string | undefined): boolean {
+  // The shadow form keeps the control inside the shadow root, where a sibling
+  // combinator from the host cannot reach it.
+  return rootAs !== 'host' && !!rootRole && PROXY_INPUT_ROLES.has(rootRole);
+}
+
+/** The injected control's selector, named after the element's own class. */
+export function proxyInputSelector(componentClass: string): string {
+  return `.${componentClass}-input`;
+}
+
+/** The spelling a relocated concept takes on the injected control, if any. */
+export function relocatedSelectorFor(concept: string): string | undefined {
+  return RELOCATED_TO_PROXY_INPUT[concept];
+}
+
+/** True where this suffix is one a proxy input carries rather than the root. */
+export function isRelocatedSuffix(suffix: string): boolean {
+  return Object.values(RELOCATED_TO_PROXY_INPUT).includes(suffix);
+}
+
+/**
  * The disabled selector that can actually match, for this target and this root.
  *
  * `CONCEPT_TABLE` pairs `:disabled` with `[aria-disabled="true"]` because either
