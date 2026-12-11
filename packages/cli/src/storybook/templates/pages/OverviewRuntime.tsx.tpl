@@ -9,6 +9,8 @@
 import * as React from 'react';
 import { composeStories } from '@storybook/react';
 import { createRoot } from 'react-dom/client';
+import { Butterfly } from './lib/Butterfly';
+import { overviewHref } from './lib/nav';
 
 // Parked with the token picker — restore the ./tokenCatalog.json import to re-enable.
 const TOKEN_CATALOG: any = {};
@@ -517,19 +519,13 @@ function engine(root: HTMLElement): void {
   // Element name → marker number, in tree-walk order for the current variant.
   let markerIndex = new Map<string, number>();
 
-  // Manager-rooted Overview link, same derivation the butterfly pills use.
-  function engineOverviewHref(nav: string): string {
-    const id = (nav + "/Overview").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    return `${document.location.pathname.replace(/iframe\.html.*$/, "")}?path=${managerViewMode() === "story" ? `/story/${id}--page` : `/docs/${id}--overview`}`;
-  }
-
   // The instanced component's name, parenthetical after the element name,
   // linked when that component has an Overview page of its own.
   function instanceRef(a: any): string {
     if (!a.instanceOf) return "";
     const nav = (DATA.anatomyNavs || {})[a.instanceOf];
     const name = escapeHtml(a.instanceOf);
-    return `<span class="tref">(${nav ? `<a href="${engineOverviewHref(nav)}" target="_top">${name}</a>` : name})</span>`;
+    return `<span class="tref">(${nav ? `<a href="${overviewHref(nav)}" target="_top">${name}</a>` : name})</span>`;
   }
 
   function renderTree(props: any, resolved: any): void {
@@ -1315,404 +1311,32 @@ function engine(root: HTMLElement): void {
 }
 
 // ---------------------------------------------------------------------------
-// Dependency butterfly — the Dependencies report's per-component view, focus
-// fixed on this component. Same grouping, edge drawing, colors and legend as
-// AnalysisDependencies.stories.tsx.tpl; pills navigate to the other
-// component's Overview page instead of re-centring the graph inline.
-// ---------------------------------------------------------------------------
-type EdgeKind = 'instance' | 'slot' | 'example';
-type NodeKind = 'component' | 'composition' | 'subcomponent' | 'foreign';
-type ExampleOrigin = 'slotDefault' | 'instanceExample';
-
+// Dependency butterfly — the shared lib/Butterfly with focus fixed on this
+// component: pills navigate to the other component's Overview page, declared
+// parts draw with no edge, and a tie-less component collapses to the lone card.
 const BF: any = DATA.graph;
 
-const KINDS: EdgeKind[] = ['instance', 'slot', 'example'];
-const KIND_RANK: Record<EdgeKind, number> = { instance: 0, slot: 1, example: 2 };
-const KIND_COLOR: Record<EdgeKind, string> = { instance: '#3b5bdb', slot: '#b5348a', example: '#96690c' };
-const ID_FILL: Record<NodeKind, string> = {
-  component: 'rgba(162,89,255,0.13)',
-  subcomponent: 'rgba(162,89,255,0.05)',
-  composition: 'rgba(16,163,112,0.14)',
-  foreign: 'transparent',
-};
-const ID_LINE: Record<NodeKind, string> = {
-  component: 'rgba(150,80,240,0.45)',
-  subcomponent: 'rgba(150,80,240,0.28)',
-  composition: 'rgba(13,150,103,0.48)',
-  foreign: 'color-mix(in srgb, currentColor 28%, transparent)',
-};
-
-interface Pair {
-  from: string;
-  to: string;
-  kinds: Partial<Record<EdgeKind, { count: number; sites: string[]; origins: ExampleOrigin[] }>>;
-}
-const PAIRS = new Map<string, Pair>();
-for (const e of BF?.edges ?? []) {
-  const key = `${e.from} ${e.to}`;
-  const pair = PAIRS.get(key) || { from: e.from, to: e.to, kinds: {} };
-  pair.kinds[e.kind as EdgeKind] = {
-    count: e.count ?? 1,
-    sites: e.elements || e.slots || e.examples || [],
-    origins: e.origins || [],
-  };
-  PAIRS.set(key, pair);
-}
-const OUT: Pair[] = [...PAIRS.values()].filter((p) => BF && p.from === BF.focus);
-const IN: Pair[] = [...PAIRS.values()].filter((p) => BF && p.to === BF.focus);
-
-const kindOf = (name: string): NodeKind => (BF?.nodes[name]?.kind as NodeKind) || 'foreign';
-const isPartOf = (parent: string, other: string) => BF?.nodes[other]?.subcomponentOf === parent;
-const pairKinds = (pair: Pair) => KINDS.filter((k) => pair.kinds[k]);
-const dominantKind = (kinds: EdgeKind[]) => [...kinds].sort((a, b) => KIND_RANK[a] - KIND_RANK[b])[0];
-
-type GroupId = 'parts' | 'structural' | 'compositions' | 'slotDefaults' | 'readyMade' | 'examples';
-interface Row { pair: Pair; kinds: EdgeKind[]; other: string }
-
-function groupWing(side: 'left' | 'right'): Record<GroupId, Row[]> {
-  const out: Record<GroupId, Row[]> = {
-    parts: [], structural: [], compositions: [], slotDefaults: [], readyMade: [], examples: [],
-  };
-  const focusIsComposition = kindOf(BF.focus) === 'composition';
-  for (const pair of side === 'left' ? OUT : IN) {
-    const kinds = pairKinds(pair);
-    if (!kinds.length) continue;
-    const other = side === 'left' ? pair.to : pair.from;
-    const row: Row = { pair, kinds, other };
-    if (isPartOf(BF.focus, other)) out.parts.push(row);
-    else if (focusIsComposition || kindOf(other) === 'composition') out.compositions.push(row);
-    else if (dominantKind(kinds) === 'example') {
-      const origins = pair.kinds.example?.origins || [];
-      if (origins.includes('slotDefault')) out.slotDefaults.push(row);
-      else if (origins.includes('instanceExample')) out.readyMade.push(row);
-      else out.examples.push(row);
-    }
-    else out.structural.push(row);
-  }
-  for (const id of Object.keys(out) as GroupId[]) out[id].sort((a, b) => a.other.localeCompare(b.other));
-  return out;
-}
-
-const GROUP_ORDER: GroupId[] = ['parts', 'structural', 'compositions', 'slotDefaults', 'readyMade', 'examples'];
-const GROUP_TITLE: Record<'left' | 'right', Record<GroupId, string>> = {
-  left: {
-    parts: 'Subcomponents',
-    structural: 'Nested Instances',
-    compositions: 'Composes',
-    slotDefaults: 'In Figma slot defaults',
-    readyMade: 'In ready made examples',
-    examples: 'Composed in Examples',
-  },
-  right: {
-    parts: 'Subcomponents',
-    structural: 'Nested in',
-    compositions: 'In compositions',
-    slotDefaults: 'Slot default of',
-    readyMade: 'In ready made examples of',
-    examples: 'Composed in examples of',
-  },
-};
-
-// Story id from a nav title the way Storybook sanitizes titles, so a pill can
-// deep-link to another component's Overview page in this same Storybook.
-// The page renders inside the preview iframe, so a relative `?path=` resolves
-// against iframe.html and strands the reader on the bare preview — the href
-// must point at the manager root for `target="_top"` to land in the full UI.
-const overviewHref = (nav: string) => {
-  const id = (nav + '/Overview').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  const managerRoot = document.location.pathname.replace(/iframe\.html.*$/, '');
-  return `${managerRoot}?path=${managerViewMode() === "story" ? `/story/${id}--page` : `/docs/${id}--overview`}`;
-};
-
-// The view mode the reader is already in, read off the manager's URL — a link
-// that hard-codes /story/ drops a docs reader into the unconstrained canvas.
-function managerViewMode(): string {
-  try {
-    const p = new URLSearchParams(window.top!.location.search).get('path') || '';
-    if (p.startsWith('/story/')) return 'story';
-  } catch {
-    // Cross-origin top (never in a local Storybook) — fall through.
-  }
-  return 'docs';
-}
-
-const DEPS_CSS = `
-.deps-report { font-family: "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.45;
-  --line: color-mix(in srgb, currentColor 14%, transparent);
-  --line-strong: color-mix(in srgb, currentColor 28%, transparent);
-  --wash: color-mix(in srgb, currentColor 6%, transparent); }
-.deps-report .canvas { position: relative; display: grid; grid-template-columns: minmax(0,1fr) minmax(210px,268px) minmax(0,1fr); gap: 48px; align-items: center; }
-.deps-report .canvas.lone { grid-template-columns: minmax(210px, 300px); justify-content: center; }
-.deps-report .lone-note { text-align: center; font-size: 13px; opacity: 0.65; font-style: italic; margin: 14px 0 0; }
-.deps-report svg.edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.deps-report svg.edges .line { fill: none; stroke-linecap: round; transition: stroke-width 0.12s; }
-.deps-report svg.edges g.edge.dim .line { opacity: 0.18; }
-.deps-report svg.edges g.edge.hot .line { stroke-width: 3.5; }
-.deps-report .wing { display: flex; flex-direction: column; gap: 26px; position: relative; z-index: 1; }
-.deps-report .group { display: flex; flex-direction: column; gap: 8px; }
-.deps-report .group-head { display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 600; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
-.deps-report .group-head .ct { opacity: 0.55; font-weight: 500; font-size: 12px; font-variant-numeric: tabular-nums; }
-.deps-report .pills { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
-.deps-report .pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 7px; cursor: pointer; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 11.5px; color: inherit; text-decoration: none; transition: border-color 0.12s, transform 0.12s; }
-.deps-report .pill:hover { transform: translateX(3px); }
-.deps-report .pill .nm { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.deps-report .pill.foreign .nm { font-style: italic; opacity: 0.8; }
-.deps-report .group.examples .pill, .deps-report .group.slotDefaults .pill, .deps-report .group.readyMade .pill { opacity: 0.82; }
-.deps-report .group.examples .pill:hover, .deps-report .group.slotDefaults .pill:hover, .deps-report .group.readyMade .pill:hover { opacity: 1; }
-.deps-report .pill .dots { display: inline-flex; gap: 3px; flex: none; }
-.deps-report .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
-.deps-report .pill .ct { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; opacity: 0.55; font-variant-numeric: tabular-nums; flex: none; }
-.deps-report .pill .hop { font-size: 10px; opacity: 0.5; font-variant-numeric: tabular-nums; flex: none; }
-.deps-report .center { position: relative; z-index: 2; }
-.deps-report .card { border: 1px solid var(--line-strong); border-top-width: 3px; border-radius: 12px; padding: 16px; background: var(--wash); box-sizing: border-box; max-width: 100%; }
-.deps-report .card .role { font-size: 10px; letter-spacing: 0.09em; text-transform: uppercase; font-weight: 700; opacity: 0.75; }
-/* Explicit resets where Storybook's docs typography reaches in: the docs
-   container styles h2 with its own margins and a full-width border-bottom. */
-.deps-report .card h2 { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 19px; font-weight: 600; margin: 4px 0 0; padding: 0; border: none; letter-spacing: -0.01em; word-break: break-word; color: inherit; }
-.deps-report .metrics .metric, .deps-report .metrics .metric > div { min-width: 0; }
-.deps-report .card .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 9px; }
-.deps-report .tag { font-size: 10.5px; font-weight: 500; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--line); opacity: 0.85; display: inline-flex; align-items: center; gap: 5px; }
-.deps-report .tag .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-.deps-report .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 15px; border-top: 1px solid var(--line); padding-top: 13px; }
-.deps-report .metric .v { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.deps-report .metric .l { font-size: 11px; font-weight: 600; opacity: 0.7; line-height: 1.3; margin-top: 3px; }
-.deps-report .stats { margin: 0; display: flex; flex-direction: column; }
-.deps-report .stats:not(:empty) { margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--line); }
-.deps-report .stats > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 12px; }
-.deps-report .stats > div + div { border-top: 1px solid var(--line); }
-.deps-report .stats dt { opacity: 0.7; }
-.deps-report .stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.deps-report .legend { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 26px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 9px; font-size: 12px; opacity: 0.9; }
-.deps-report .legend .li { display: inline-flex; align-items: center; gap: 7px; }
-.deps-report .legend b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; font-weight: 600; }
-.deps-report .legend .note { margin-left: auto; font-size: 11.5px; opacity: 0.7; }
-.deps-report .swatch-fill { width: 14px; height: 14px; border-radius: 999px; border: 1px solid var(--line); flex: none; }
-@media (prefers-reduced-motion: reduce) { .deps-report * { transition: none !important; } .deps-report .pill:hover { transform: none; } }
-@media (max-width: 640px) { .deps-report .canvas { grid-template-columns: 1fr; gap: 24px; } .deps-report svg.edges { display: none; } }
-`;
-
-function Dot({ kind }: { kind: EdgeKind }) {
-  return <i className="dot" style={{ background: KIND_COLOR[kind] }} />;
-}
-function Swatch({ kind }: { kind: NodeKind }) {
-  return <i className="swatch-fill" style={{ background: ID_FILL[kind], borderColor: ID_LINE[kind], borderStyle: kind === 'foreign' ? 'dotted' : 'solid' }} />;
-}
-
 function DependencyButterfly() {
-  const [hot, setHot] = React.useState<string | null>(null);
-  const canvasRef = React.useRef<HTMLDivElement>(null);
-  const svgRef = React.useRef<SVGSVGElement>(null);
-
-  const draw = React.useCallback(() => {
-    const canvas = canvasRef.current, svg = svgRef.current;
-    if (!canvas || !svg) return;
-    const card = canvas.querySelector('.card');
-    if (!card) { svg.innerHTML = ''; return; }
-    const base = canvas.getBoundingClientRect();
-    svg.setAttribute('viewBox', `0 0 ${base.width} ${base.height}`);
-    const c = card.getBoundingClientRect();
-    const ports = {
-      left: { x: c.left - base.left, y: c.top - base.top + c.height / 2 },
-      right: { x: c.right - base.left, y: c.top - base.top + c.height / 2 },
-    };
-    const PART_COLOR = '#98948c';
-    const defs = KINDS.map((k) =>
-      `<marker id="ov-ah-${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="${KIND_COLOR[k]}"></path></marker>`
-    ).join('') +
-      `<marker id="ov-ah-part" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="${PART_COLOR}"></path></marker>`;
-    const out: string[] = [];
-    for (const side of ['left', 'right'] as const) {
-      const wing = canvas.querySelector(`.wing.${side}`);
-      if (!wing) continue;
-      for (const el of Array.from(wing.querySelectorAll<HTMLElement>('.pill'))) {
-        const r = el.getBoundingClientRect();
-        const anchor = { x: (side === 'left' ? r.right : r.left) - base.left, y: r.top - base.top + r.height / 2 };
-        const port = ports[side];
-        const [a, b] = side === 'left' ? [port, anchor] : [anchor, port];
-        const gap = Math.abs(b.x - a.x);
-        const dirX = b.x < a.x ? -1 : 1;
-        const dx = Math.min(gap * 0.5, Math.max(gap * 0.45, 12));
-        const endX = b.x - dirX * 5;
-        const d = `M ${a.x} ${a.y} C ${a.x + dirX * dx} ${a.y}, ${endX - dirX * dx} ${b.y}, ${endX} ${b.y}`;
-        const key = el.dataset.pair || '';
-        const pair = PAIRS.get(key);
-        // A pill with no edge pair is a composition relation — a declared
-        // subcomponent, or the focused subcomponent's parent — drawn as a
-        // neutral connector so nothing floats unattached to the card.
-        let stroke: string, dash: boolean, marker: string;
-        if (pair) {
-          const dom = dominantKind(pairKinds(pair));
-          stroke = KIND_COLOR[dom];
-          dash = dom === 'example';
-          marker = `ov-ah-${dom}`;
-        } else if (el.dataset.synth) {
-          stroke = PART_COLOR;
-          dash = false;
-          marker = 'ov-ah-part';
-        } else continue;
-        out.push(
-          `<g class="edge" data-pair="${key.replace(/"/g, '&quot;')}">` +
-          `<path class="line" d="${d}" stroke="${stroke}" stroke-width="1.75"` +
-          `${dash ? ' stroke-dasharray="5 4"' : ''} marker-end="url(#${marker})"></path></g>`
-        );
-      }
-    }
-    svg.innerHTML = `<defs>${defs}</defs>${out.join('')}`;
-  }, []);
-
-  React.useLayoutEffect(() => { draw(); });
-  React.useEffect(() => {
-    const onResize = () => draw();
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [draw]);
-  React.useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    for (const g of Array.from(svg.querySelectorAll('g.edge'))) {
-      g.classList.toggle('hot', g.getAttribute('data-pair') === hot);
-      g.classList.toggle('dim', !!hot && g.getAttribute('data-pair') !== hot);
-    }
-  });
-
   if (!BF) return <p className="none-note">No dependency analysis for this workspace.</p>;
-
-  const left = groupWing('left');
-  const right = groupWing('right');
-  // Every subcomponent of the focus shows on the left, edge or no edge — a
-  // declared part is composed even when it is not a nested instance.
-  const partNames = new Set(left.parts.map((r) => r.other));
-  for (const [n, node] of Object.entries(BF.nodes) as any) {
-    if (node.subcomponentOf !== BF.focus || n === BF.focus || partNames.has(n)) continue;
-    left.parts.push({ pair: { from: BF.focus, to: n, kinds: {} }, kinds: [], other: n });
-  }
-  left.parts.sort((a, b) => a.other.localeCompare(b.other));
-  const parentOf: string | null = (BF.nodes[BF.focus] || {}).subcomponentOf || null;
-  // The parent holds the dedicated 'Subcomponent of' spot — never a second row.
-  if (parentOf) for (const id of Object.keys(right) as GroupId[]) right[id] = right[id].filter((r) => r.other !== parentOf);
-  const lone = !OUT.length && !IN.length && !left.parts.length && !parentOf;
-  const directDeps = OUT.length;
-  const directDependents = IN.length;
-  const indirectDependents = Object.keys(BF.transitiveDependents || {}).length;
-  const indirectReach = Object.keys(BF.transitiveDependencies || {}).length;
-  const partCount = Object.values(left.parts.concat(right.parts).reduce((acc: any, r) => ((acc[r.other] = 1), acc), {})).length;
-  const focusNode = BF.nodes[BF.focus] || {};
-
-  const wing = (groups: Record<GroupId, Row[]>, side: 'left' | 'right') => (
-    <div className={`wing ${side}`}>
-      {GROUP_ORDER.map((id) => {
-        const rows = groups[id];
-        if (!rows.length) return null;
-        return (
-          <div className={`group ${id}`} key={id}>
-            <div className="group-head">{GROUP_TITLE[side][id]}<span className="ct">{rows.length}</span></div>
-            <div className="pills">
-              {rows.map((r) => {
-                const hops = side === 'left' ? BF.transitiveDependencies : BF.transitiveDependents;
-                const depth = (hops || {})[r.other];
-                const ident: NodeKind = id === 'parts' ? 'subcomponent' : kindOf(r.other);
-                const count = r.kinds.reduce((sum, k) => sum + (r.pair.kinds[k]!.count || 0), 0);
-                const key = `${r.pair.from} ${r.pair.to}`;
-                const nav = BF.navs[r.other];
-                const body = (
-                  <>
-                    <span className="nm">{r.other}</span>
-                    <span className="dots">{r.kinds.map((k) => <Dot kind={k} key={k} />)}</span>
-                    {count > 1 ? <span className="ct">×{count}</span> : null}
-                    {depth ? <span className="hop">+{depth}</span> : null}
-                  </>
-                );
-                const shared = {
-                  className: `pill ${ident}`,
-                  'data-pair': key,
-                  ...(r.kinds.length ? {} : { 'data-synth': '1' }),
-                  style: { background: ID_FILL[ident], borderColor: ID_LINE[ident], borderStyle: ident === 'foreign' ? 'dotted' : 'solid' } as React.CSSProperties,
-                  title: r.kinds.map((k) => {
-                    const d = r.pair.kinds[k]!;
-                    const where = k === 'instance' ? 'placed at' : k === 'slot' ? 'allowed in slot' : 'shown in example';
-                    return `${k} · ${where} ${d.sites.join(', ') || '—'}`;
-                  }).join('\n'),
-                  onMouseEnter: () => setHot(key),
-                  onMouseLeave: () => setHot(null),
-                };
-                // A pill with its own Overview page navigates there; one
-                // without (composition, foreign, un-specced) is inert.
-                return nav
-                  ? <a key={r.other} href={overviewHref(nav)} target="_top" {...shared}>{body}</a>
-                  : <span key={r.other} {...shared}>{body}</span>;
-              })}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-
   return (
-    <div className="deps-report">
-      <style>{DEPS_CSS}</style>
-      <div className={lone ? 'canvas lone' : 'canvas'} ref={canvasRef}>
-        {lone ? null : <svg className="edges" ref={svgRef} aria-hidden="true" />}
-        {lone ? null : wing(left, 'left')}
-        <div className="center">
-          <div className="card" style={{ borderTopColor: ID_LINE[kindOf(BF.focus)] }}>
-            <div className="role">{kindOf(BF.focus) === 'foreign' ? 'not specced in this library' : kindOf(BF.focus)}</div>
-            <h2>{BF.focus}</h2>
-            <div className="tags">
-              {BF.role ? <span className="tag">{BF.role}</span> : null}
-              {focusNode.subcomponentOf ? <span className="tag">part of <span className="mono">{focusNode.subcomponentOf}</span></span> : null}
-              {partCount ? <span className="tag">{partCount} subcomponent{partCount > 1 ? 's' : ''}</span> : null}
-            </div>
-            <div className="metrics">
-              <div className="metric"><div className="v">{directDeps}</div><div className="l">Dependencies</div></div>
-              <div className="metric"><div className="v">{directDependents + indirectDependents}</div><div className="l">Dependents</div></div>
-              <div className="metric"><div className="v">{directDependents}</div><div className="l">Direct dependents</div></div>
-            </div>
-            <dl className="stats">
-              {indirectReach ? <div><dt>Indirect reach</dt><dd>{indirectReach}</dd></div> : null}
-              {indirectDependents ? <div><dt>Indirect dependents</dt><dd>{indirectDependents}</dd></div> : null}
-            </dl>
-          </div>
-        </div>
-        {lone ? null : (
-          <div className="wing right">
-            {parentOf ? (
-              <div className="group parts">
-                <div className="group-head">Subcomponent of<span className="ct">1</span></div>
-                <div className="pills">
-                  {BF.navs[parentOf]
-                    ? <a className="pill component" data-pair={`${parentOf} ${BF.focus}`} data-synth="1" href={overviewHref(BF.navs[parentOf])} target="_top" style={{ background: ID_FILL.component, borderColor: ID_LINE.component }}><span className="nm">{parentOf}</span></a>
-                    : <span className="pill component" data-pair={`${parentOf} ${BF.focus}`} data-synth="1" style={{ background: ID_FILL.component, borderColor: ID_LINE.component }}><span className="nm">{parentOf}</span></span>}
-                </div>
-              </div>
-            ) : null}
-            {wing(right, 'right')}
-          </div>
-        )}
-      </div>
-      {lone ? <p className="lone-note">No ties in either direction.</p> : null}
-
-      {lone ? null : <div className="legend">
-        {KINDS.map((k) => (
-          <span className="li" key={k}>
-            <svg width="28" height="9" aria-hidden="true">
-              <path d="M1 4.5 H27" stroke={KIND_COLOR[k]} strokeWidth="2.5" fill="none" strokeDasharray={k === 'example' ? '5 4' : undefined} />
-            </svg>
-            <i className="dot" style={{ background: KIND_COLOR[k] }} />
-            <b>{k}</b>
-          </span>
-        ))}
-        <span className="li" style={{ borderLeft: '1px solid var(--line)', paddingLeft: 18 }}>
-          {(['component', 'subcomponent', 'composition', 'foreign'] as NodeKind[]).map((k) => (
-            <React.Fragment key={k}><Swatch kind={k} /><b>{k === 'foreign' ? 'not specced' : k}</b></React.Fragment>
-          ))}
-        </span>
-        <span className="note">Every arrow points at the component being depended upon.</span>
-      </div>}
-    </div>
+    <Butterfly
+      graph={{
+        focus: BF.focus,
+        nodes: BF.nodes || {},
+        edges: BF.edges || [],
+        transitiveDependencies: BF.transitiveDependencies,
+        transitiveDependents: BF.transitiveDependents,
+      }}
+      pillAction={(other: string) => {
+        const nav = (BF.navs || {})[other];
+        return nav ? { href: overviewHref(nav) } : null;
+      }}
+      synthesizeParts
+      allowLone
+      roleTag={BF.role || null}
+    />
   );
 }
-
 
 // ---------------------------------------------------------------------------
 // Styling usage — the Styling report's By-component entry for this component,

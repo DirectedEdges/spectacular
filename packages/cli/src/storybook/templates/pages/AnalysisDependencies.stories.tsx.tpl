@@ -4,14 +4,18 @@
 // The Dependencies analysis report (specs#640). Both analysis documents are
 // baked in below at publish time — the page fetches nothing. The view is
 // egocentric: one component at the centre, what it holds on the left, what
-// holds it on the right, and a click re-centres.
+// holds it on the right, and a click re-centres. The butterfly itself is the
+// shared lib component; this page owns the catalogue, tabs and finder.
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
-
-type EdgeKind = 'instance' | 'slot' | 'example';
-type NodeKind = 'component' | 'composition' | 'subcomponent' | 'foreign';
-
-type ExampleOrigin = 'slotDefault' | 'instanceExample';
+import { Butterfly } from '../components/lib/Butterfly';
+import type { ButterflyGraph, EdgeKind, NodeKind, ExampleOrigin } from '../components/lib/butterfly.contract';
+import { FilterChip, FILTER_CHIP_CSS } from '../components/lib/FilterChip';
+import { PickRow, PICK_ROW_CSS } from '../components/lib/PickRow';
+import { SWATCH_CSS } from '../components/lib/Swatch';
+import { DOT_CSS } from '../components/lib/Dot';
+import { COLOR_CSS } from '../components/lib/styles/colors';
+import { TEXT_CSS, FONT_BODY, FONT_MONO } from '../components/lib/styles/text';
 
 interface EdgeJson {
   from: string;
@@ -77,146 +81,30 @@ const GRAPH: GraphDoc = {
 };
 const BY: Record<string, Partial<ComponentDoc>> = RAW_BY_COMPONENT || {};
 
-const KINDS: EdgeKind[] = ['instance', 'slot', 'example'];
-/* instance outranks slot outranks example: a pair declared more than one way is
-   drawn by its strongest tie, and the pill carries every dot. */
-const KIND_RANK: Record<EdgeKind, number> = { instance: 0, slot: 1, example: 2 };
-const KIND_COLOR: Record<EdgeKind, string> = {
-  instance: '#3b5bdb',
-  slot: '#b5348a',
-  example: '#96690c',
-};
-/* Identity, a channel apart from tie kind. Both sets were picked to hold their
-   separation on a light or a dark ground, since the host theme decides which. */
-const ID_FILL: Record<NodeKind, string> = {
-  component: 'rgba(162,89,255,0.13)',
-  subcomponent: 'rgba(162,89,255,0.05)',
-  composition: 'rgba(16,163,112,0.14)',
-  foreign: 'transparent',
-};
-const ID_LINE: Record<NodeKind, string> = {
-  component: 'rgba(150,80,240,0.45)',
-  subcomponent: 'rgba(150,80,240,0.28)',
-  composition: 'rgba(13,150,103,0.48)',
-  foreign: 'color-mix(in srgb, currentColor 28%, transparent)',
-};
-
 const ALL_NAMES = Object.keys(GRAPH.nodes).sort((a, b) => a.localeCompare(b));
 const ROOTS = new Set(GRAPH.summary.roots);
 const LEAVES = new Set(GRAPH.summary.leaves);
 const ISOLATED = new Set(GRAPH.summary.isolated);
 
-/* One entry per (from,to) pair carrying every kind declared for it: the diagram
-   draws neighbours, and a pair is one neighbour however many ways it is tied. */
-interface Pair {
-  from: string;
-  to: string;
-  kinds: Partial<Record<EdgeKind, { count: number; sites: string[]; origins: ExampleOrigin[] }>>;
-}
-const PAIRS = new Map<string, Pair>();
-for (const e of GRAPH.edges) {
-  const key = `${e.from} ${e.to}`;
-  const pair = PAIRS.get(key) || { from: e.from, to: e.to, kinds: {} };
-  // Where the tie lands — element keys, slot names, or example names. Shown on
-  // the pill's tooltip; the edge popover that listed them in full is gone.
-  pair.kinds[e.kind] = {
-    count: e.count ?? 1,
-    sites: e.elements || e.slots || e.examples || [],
-    origins: e.origins || [],
-  };
-  PAIRS.set(key, pair);
-}
-const OUT = new Map<string, Pair[]>();
-const IN = new Map<string, Pair[]>();
-for (const p of PAIRS.values()) {
-  if (!OUT.has(p.from)) OUT.set(p.from, []);
-  if (!IN.has(p.to)) IN.set(p.to, []);
-  OUT.get(p.from)!.push(p);
-  IN.get(p.to)!.push(p);
-}
+const kindOfName = (name: string): NodeKind => GRAPH.nodes[name]?.kind || 'foreign';
 
-const kindOf = (name: string): NodeKind => GRAPH.nodes[name]?.kind || 'foreign';
-/* Parts grouping is relational, not absolute: a node with its own spec can
-   still be a part of the component in focus, and reads as a component anywhere
-   else. */
-const isPartOf = (parent: string, other: string) => GRAPH.nodes[other]?.subcomponentOf === parent;
-const pairKinds = (pair: Pair) => KINDS.filter((k) => pair.kinds[k]);
-const dominantKind = (kinds: EdgeKind[]) => [...kinds].sort((a, b) => KIND_RANK[a] - KIND_RANK[b])[0];
-
-type GroupId = 'parts' | 'structural' | 'compositions' | 'slotDefaults' | 'readyMade' | 'examples';
-interface Row { pair: Pair; kinds: EdgeKind[]; other: string }
-
-/* Four ranked groups per wing.
-   Parts come first and claim their members whatever kind ties them, because
-   "is a piece of this" is a different question from "how is it tied".
-   What remains splits on nesting versus assembly. Every composition member is
-   recorded as an `instance` edge, so edge kind alone filed a composition with
-   the nested instances — a composition including a component is not that
-   component's container. So a tie with a composition on either end is read off
-   the endpoint's identity, not off the edge. */
-function groupWing(focus: string, side: 'left' | 'right'): Record<GroupId, Row[]> {
-  const out: Record<GroupId, Row[]> = {
-    parts: [], structural: [], compositions: [], slotDefaults: [], readyMade: [], examples: [],
-  };
-  const focusIsComposition = kindOf(focus) === 'composition';
-  for (const pair of (side === 'left' ? OUT : IN).get(focus) || []) {
-    const kinds = pairKinds(pair);
-    if (!kinds.length) continue;
-    const other = side === 'left' ? pair.to : pair.from;
-    const row: Row = { pair, kinds, other };
-    if (isPartOf(focus, other)) out.parts.push(row);
-    else if (focusIsComposition || kindOf(other) === 'composition') out.compositions.push(row);
-    else if (dominantKind(kinds) === 'example') {
-      // A tie reached both ways is filed under the slot default: that is the
-      // fill the component ships, and the example merely also shows it.
-      const origins = pair.kinds.example?.origins || [];
-      if (origins.includes('slotDefault')) out.slotDefaults.push(row);
-      else if (origins.includes('instanceExample')) out.readyMade.push(row);
-      else out.examples.push(row);
-    }
-    else out.structural.push(row);
-  }
-  for (const id of Object.keys(out) as GroupId[]) out[id].sort((a, b) => a.other.localeCompare(b.other));
-  return out;
-}
-
-const GROUP_ORDER: GroupId[] = ['parts', 'structural', 'compositions', 'slotDefaults', 'readyMade', 'examples'];
-/* The right wing reads as a sentence about the focused component; the left
-   names what the focus holds. */
-const GROUP_TITLE: Record<'left' | 'right', Record<GroupId, string>> = {
-  left: {
-    parts: 'Subcomponents',
-    structural: 'Nested Instances',
-    compositions: 'Composes',
-    slotDefaults: 'In Figma slot defaults',
-    readyMade: 'In ready made examples',
-    examples: 'Composed in Examples',
-  },
-  right: {
-    parts: 'Subcomponents',
-    structural: 'Nested in',
-    compositions: 'In compositions',
-    slotDefaults: 'Slot default of',
-    readyMade: 'In ready made examples of',
-    examples: 'Composed in examples of',
-  },
-};
+/** The whole graph document, sliced to one focus for the shared butterfly. */
+const graphFor = (focus: string): ButterflyGraph => ({
+  focus,
+  nodes: GRAPH.nodes,
+  edges: GRAPH.edges,
+  transitiveDependencies: BY[focus]?.transitiveDependencies || {},
+  transitiveDependents: BY[focus]?.transitiveDependents || {},
+});
 
 const CSS = `
 .deps-report {
-  font-family: "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: ${FONT_BODY};
   font-size: 14px; line-height: 1.45;
-  --line: color-mix(in srgb, currentColor 14%, transparent);
-  --line-strong: color-mix(in srgb, currentColor 28%, transparent);
-  --wash: color-mix(in srgb, currentColor 6%, transparent);
 }
-.deps-report .mono, .deps-report code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.93em; }
+.deps-report .mono, .deps-report code { font-family: ${FONT_MONO}; font-size: 0.93em; }
 .deps-report .lib { font-size: 12px; opacity: 0.7; }
 .deps-report .tabs { display: flex; flex-wrap: wrap; gap: 5px; }
-.deps-report .tab { background: none; border: 1px solid var(--line-strong); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12px; cursor: pointer; color: inherit; opacity: 0.75; display: inline-flex; align-items: baseline; gap: 6px; }
-.deps-report .tab:hover { opacity: 1; }
-.deps-report .tab .n { font-variant-numeric: tabular-nums; opacity: 0.6; font-size: 11px; }
-.deps-report .tab[aria-selected="true"] { background: var(--wash); border-color: currentColor; opacity: 1; font-weight: 600; }
 .deps-report .tab-note { margin: 0; font-size: 12px; opacity: 0.7; }
 
 /* Catalogue view: the whole roster at once, four columns of alphabetical rows. */
@@ -229,92 +117,20 @@ const CSS = `
    away from A. */
 .deps-report .catalogue { column-count: 4; column-gap: 16px; margin-top: 14px; }
 .deps-report .catalogue > * { break-inside: avoid; }
-/* Rows carry the pill's metrics: a component name is the same object here as
-   it is in a wing. */
-.deps-report .pick { display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: none; border-radius: 5px; padding: 3px 7px; margin-bottom: 2px; cursor: pointer; text-align: left; font: inherit; font-size: 11.5px; color: inherit; }
-.deps-report .pick:hover { background: var(--wash); }
-.deps-report .pick[aria-current="true"] { background: var(--wash); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.deps-report .pick .nm { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.deps-report .pick .deg { margin-left: auto; opacity: 0.55; font-variant-numeric: tabular-nums; font-size: 10.5px; white-space: nowrap; }
-.deps-report .pick .swatch-fill { width: 9px; height: 9px; }
 
 .deps-report .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
-.deps-report .backbtn { background: none; border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 12.5px; color: inherit; opacity: 0.85; display: inline-flex; align-items: center; gap: 7px; }
+.deps-report .backbtn { background: none; border: 1px solid var(--sx-line-strong); border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 12.5px; color: inherit; opacity: 0.85; display: inline-flex; align-items: center; gap: 7px; }
 .deps-report .backbtn:hover { opacity: 1; }
 .deps-report .finder { margin-left: auto; position: relative; }
-.deps-report input[type=search] { border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 11px; font: inherit; font-size: 13px; width: 190px; background: inherit; color: inherit; }
-.deps-report .results { position: absolute; right: 0; top: calc(100% + 5px); width: 240px; z-index: 30; background: Canvas; border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.18); padding: 5px; max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
+.deps-report input[type=search] { border: 1px solid var(--sx-line-strong); border-radius: 6px; padding: 6px 11px; font: inherit; font-size: 13px; width: 190px; background: inherit; color: inherit; }
+.deps-report .results { position: absolute; right: 0; top: calc(100% + 5px); width: 240px; z-index: 30; background: Canvas; border: 1px solid var(--sx-line-strong); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.18); padding: 5px; max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
 .deps-report .no-hits { font-size: 11.5px; opacity: 0.6; font-style: italic; padding: 5px 8px; }
-
-.deps-report .canvas { position: relative; display: grid; grid-template-columns: minmax(0,1fr) minmax(210px,268px) minmax(0,1fr); gap: 48px; align-items: center; }
-.deps-report svg.edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.deps-report svg.edges .hit { stroke: transparent; stroke-width: 16; fill: none; pointer-events: stroke; cursor: pointer; }
-.deps-report svg.edges .line { fill: none; stroke-linecap: round; transition: stroke-width 0.12s; }
-.deps-report svg.edges g.edge.dim .line { opacity: 0.18; }
-.deps-report svg.edges g.edge.hot .line { stroke-width: 3.5; }
-
-.deps-report .wing { display: flex; flex-direction: column; gap: 26px; position: relative; z-index: 1; }
-.deps-report .group { display: flex; flex-direction: column; gap: 8px; }
-.deps-report .group-head { display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 600; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
-.deps-report .group-head .ct { opacity: 0.55; font-weight: 500; font-size: 12px; font-variant-numeric: tabular-nums; }
-.deps-report .pills { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
-/* Sized to the chip Props and Styling share — 11.5px mono, 2px 7px, 6px gap —
-   so a component name is the same object across all three reports. The pill
-   radius is the one departure: these are navigable, those are not. */
-.deps-report .pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 7px; cursor: pointer; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 11.5px; color: inherit; transition: border-color 0.12s, transform 0.12s; }
-.deps-report .pill:hover { transform: translateX(3px); }
-.deps-report .pill .nm { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.deps-report .pill.foreign .nm { font-style: italic; opacity: 0.8; }
-.deps-report .group.examples .pill, .deps-report .group.slotDefaults .pill, .deps-report .group.readyMade .pill { opacity: 0.82; }
-.deps-report .group.examples .pill:hover, .deps-report .group.slotDefaults .pill:hover, .deps-report .group.readyMade .pill:hover { opacity: 1; }
-.deps-report .pill .dots { display: inline-flex; gap: 3px; flex: none; }
-.deps-report .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
-.deps-report .pill .ct { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; opacity: 0.55; font-variant-numeric: tabular-nums; flex: none; }
-.deps-report .pill .hop { font-size: 10px; opacity: 0.5; font-variant-numeric: tabular-nums; flex: none; }
-
-.deps-report .center { position: relative; z-index: 2; }
-.deps-report .card { border: 1px solid var(--line-strong); border-top-width: 3px; border-radius: 12px; padding: 16px; background: var(--wash); }
-.deps-report .card .role { font-size: 10px; letter-spacing: 0.09em; text-transform: uppercase; font-weight: 700; opacity: 0.75; }
-.deps-report .card h2 { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 19px; font-weight: 600; margin: 4px 0 0; letter-spacing: -0.01em; word-break: break-word; }
-.deps-report .card .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 9px; }
-.deps-report .tag { font-size: 10.5px; font-weight: 500; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--line); opacity: 0.85; display: inline-flex; align-items: center; gap: 5px; }
-.deps-report .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 15px; border-top: 1px solid var(--line); padding-top: 13px; }
-.deps-report .metric .v { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.deps-report .metric .l { font-size: 11px; font-weight: 600; opacity: 0.7; line-height: 1.3; margin-top: 3px; }
-.deps-report .stats { margin: 0; display: flex; flex-direction: column; }
-.deps-report .stats:not(:empty) { margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--line); }
-.deps-report .stats > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 12px; }
-.deps-report .stats > div + div { border-top: 1px solid var(--line); }
-.deps-report .stats dt { opacity: 0.7; }
-.deps-report .stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.deps-report .stats dd .by { opacity: 0.55; font-weight: 500; }
-.deps-report .stats dd .by::before { content: "· "; }
-
-
-.deps-report .legend { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 26px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 9px; font-size: 12px; opacity: 0.9; }
-.deps-report .legend .li { display: inline-flex; align-items: center; gap: 7px; }
-.deps-report .legend b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; font-weight: 600; }
-.deps-report .legend .note { margin-left: auto; font-size: 11.5px; opacity: 0.7; }
-.deps-report .swatch-fill { width: 14px; height: 14px; border-radius: 999px; border: 1px solid var(--line); flex: none; }
 .deps-report .empty { padding: 32px 0; opacity: 0.6; font-size: 13px; }
 
-@media (prefers-reduced-motion: reduce) {
-  .deps-report * { transition: none !important; }
-  .deps-report .pill:hover { transform: none; }
-}
 @media (max-width: 640px) {
   .deps-report .catalogue { column-count: 2; }
-  .deps-report .canvas { grid-template-columns: 1fr; gap: 24px; }
-  .deps-report svg.edges { display: none; }
 }
 `;
-
-function Dot({ kind }: { kind: EdgeKind }) {
-  return <i className="dot" style={{ background: KIND_COLOR[kind] }} />;
-}
-function Swatch({ kind }: { kind: NodeKind }) {
-  return <i className="swatch-fill" style={{ background: ID_FILL[kind], borderColor: ID_LINE[kind], borderStyle: kind === 'foreign' ? 'dotted' : 'solid' }} />;
-}
 
 const TABS: { id: string; label: string; note: string; names: () => string[] }[] = [
   { id: 'all', label: 'All', note: 'Every node, by total ties.', names: () => ALL_NAMES },
@@ -331,6 +147,8 @@ const DEFAULT_FOCUS = [...ALL_NAMES].sort((a, b) => {
   return (bn.dependsOn + bn.dependedOnBy) - (an.dependsOn + an.dependedOnBy) || a.localeCompare(b);
 })[0];
 
+const LIB_CSS = [COLOR_CSS, TEXT_CSS, DOT_CSS, SWATCH_CSS, PICK_ROW_CSS, FILTER_CHIP_CSS].join('\n');
+
 function DependenciesPage() {
   // Two views: the catalogue is where a reader arrives and chooses, the
   // butterfly is where one component is read. Nothing is centred until asked
@@ -339,9 +157,6 @@ function DependenciesPage() {
   const [focus, setFocus] = React.useState(DEFAULT_FOCUS);
   const [tab, setTab] = React.useState('all');
   const [query, setQuery] = React.useState('');
-  const [hot, setHot] = React.useState<string | null>(null);
-  const canvasRef = React.useRef<HTMLDivElement>(null);
-  const svgRef = React.useRef<SVGSVGElement>(null);
 
   const open = (name: string) => {
     if (!GRAPH.nodes[name]) return;
@@ -350,97 +165,30 @@ function DependenciesPage() {
     setView('butterfly');
   };
 
-  /* Curves are measured from the laid-out pills rather than computed from a
-     layout model: pills are ordinary flow content sized to their names, so
-     their positions are only knowable after layout, and re-measuring is what
-     keeps the curves attached through resize and navigation. */
-  const draw = React.useCallback(() => {
-    const canvas = canvasRef.current, svg = svgRef.current;
-    if (!canvas || !svg) return;
-    const card = canvas.querySelector('.card');
-    if (!card) { svg.innerHTML = ''; return; }
-    const base = canvas.getBoundingClientRect();
-    svg.setAttribute('viewBox', `0 0 ${base.width} ${base.height}`);
-    const c = card.getBoundingClientRect();
-    const ports = {
-      left: { x: c.left - base.left, y: c.top - base.top + c.height / 2 },
-      right: { x: c.right - base.left, y: c.top - base.top + c.height / 2 },
-    };
-    const defs = KINDS.map((k) =>
-      `<marker id="dep-ah-${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="${KIND_COLOR[k]}"></path></marker>`
-    ).join('');
-    const out: string[] = [];
-    for (const side of ['left', 'right'] as const) {
-      const wing = canvas.querySelector(`.wing.${side}`);
-      if (!wing) continue;
-      for (const el of Array.from(wing.querySelectorAll<HTMLElement>('.pill'))) {
-        const r = el.getBoundingClientRect();
-        const anchor = { x: (side === 'left' ? r.right : r.left) - base.left, y: r.top - base.top + r.height / 2 };
-        const port = ports[side];
-        // Left wing: the focused component points OUT at what it holds.
-        // Right wing: each consumer points IN at the focused component.
-        const [a, b] = side === 'left' ? [port, anchor] : [anchor, port];
-        // Control arms follow the direction of travel, not the side — deriving
-        // them from the side sent one wing's first arm away from its target and
-        // hooked the curve back on itself. An arm longer than half the gap
-        // crosses its partner and loops, so half the gap is the ceiling.
-        const gap = Math.abs(b.x - a.x);
-        const dirX = b.x < a.x ? -1 : 1;
-        const dx = Math.min(gap * 0.5, Math.max(gap * 0.45, 12));
-        const endX = b.x - dirX * 5;
-        const d = `M ${a.x} ${a.y} C ${a.x + dirX * dx} ${a.y}, ${endX - dirX * dx} ${b.y}, ${endX} ${b.y}`;
-        const key = el.dataset.pair || '';
-        const pair = PAIRS.get(key);
-        if (!pair) continue;
-        const dom = dominantKind(pairKinds(pair));
-        out.push(
-          `<g class="edge" data-pair="${key.replace(/"/g, '&quot;')}">` +
-          `<path class="line" d="${d}" stroke="${KIND_COLOR[dom]}" stroke-width="1.75"` +
-          `${dom === 'example' ? ' stroke-dasharray="5 4"' : ''} marker-end="url(#dep-ah-${dom})"></path>` +
-          `<path class="hit" d="${d}"></path></g>`
-        );
-      }
-    }
-    svg.innerHTML = `<defs>${defs}</defs>${out.join('')}`;
-  }, []);
-
-  React.useLayoutEffect(() => { draw(); });
-  React.useEffect(() => {
-    const onResize = () => draw();
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [draw]);
-  React.useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    for (const g of Array.from(svg.querySelectorAll('g.edge'))) {
-      g.classList.toggle('hot', g.getAttribute('data-pair') === hot);
-      g.classList.toggle('dim', !!hot && g.getAttribute('data-pair') !== hot);
-    }
-  });
-
   if (!ALL_NAMES.length) return <div className="empty">No dependency analysis to show.</div>;
 
   const pick = (name: string) => (
-    <button className="pick" key={name} aria-current={view === 'butterfly' && name === focus} title={`${name} — ${kindOf(name)}`} onClick={() => open(name)}>
-      <Swatch kind={kindOf(name)} />
-      <span className="nm">{name}</span>
-      <span className="deg">{GRAPH.nodes[name].dependsOn}↓ {GRAPH.nodes[name].dependedOnBy}↑</span>
-    </button>
+    <PickRow
+      key={name}
+      name={name}
+      kind={kindOfName(name)}
+      current={view === 'butterfly' && name === focus}
+      title={`${name} — ${kindOfName(name)}`}
+      detail={`${GRAPH.nodes[name].dependsOn}↓ ${GRAPH.nodes[name].dependedOnBy}↑`}
+      onPick={() => open(name)}
+    />
   );
 
   if (view === 'catalogue') {
     const tabDef = TABS.find((t) => t.id === tab)!;
     const names = [...tabDef.names()].sort((a, b) => a.localeCompare(b));
     return (
-      <div className="deps-report">
-        <style>{CSS}</style>
+      <div className="deps-report sx-lib">
+        <style>{LIB_CSS + CSS}</style>
         <div className="cat-head">
           <div className="tabs" role="tablist">
             {TABS.map((t) => (
-              <button className="tab" role="tab" key={t.id} aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
-                {t.label}<span className="n">{t.names().length}</span>
-              </button>
+              <FilterChip key={t.id} tab label={t.label} active={tab === t.id} count={t.names().length} onClick={() => setTab(t.id)} />
             ))}
           </div>
           <span className="lib">{GRAPH.summary.components} components, {GRAPH.summary.externals} external · {GRAPH.edges.length} ties</span>
@@ -451,72 +199,15 @@ function DependenciesPage() {
     );
   }
 
-  const node = GRAPH.nodes[focus];
   const by = BY[focus] || {};
-  const left = groupWing(focus, 'left');
-  const right = groupWing(focus, 'right');
-  const directDeps = (OUT.get(focus) || []).length;
-  const directDependents = (IN.get(focus) || []).length;
-  const indirectDependents = Object.keys(by.transitiveDependents || {}).length;
-  const indirectReach = Object.keys(by.transitiveDependencies || {}).length;
+  const role = ISOLATED.has(focus) ? 'Isolated' : ROOTS.has(focus) ? 'Root' : LEAVES.has(focus) ? 'Leaf' : null;
   const configured = Object.entries(by.propUsage || {}).filter(([, p]) => p.configuredBy);
   const topProp = [...configured].sort((a, b) => b[1].configuredBy - a[1].configuredBy)[0];
-  const partCount = new Set(
-    [...(OUT.get(focus) || []).map((p) => p.to), ...(IN.get(focus) || []).map((p) => p.from)]
-      .filter((other) => isPartOf(focus, other))
-  ).size;
-  const role = ISOLATED.has(focus) ? 'Isolated' : ROOTS.has(focus) ? 'Root' : LEAVES.has(focus) ? 'Leaf' : null;
   const hits = query.trim() ? ALL_NAMES.filter((n) => n.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 14) : [];
 
-  const wing = (groups: Record<GroupId, Row[]>, side: 'left' | 'right') => (
-    <div className={`wing ${side}`}>
-      {GROUP_ORDER.map((id) => {
-        const rows = groups[id];
-        if (!rows.length) return null;
-        return (
-          <div className={`group ${id}`} key={id}>
-            <div className="group-head">{GROUP_TITLE[side][id]}<span className="ct">{rows.length}</span></div>
-            <div className="pills">
-              {rows.map((r) => {
-                const hops = side === 'left' ? by.transitiveDependencies : by.transitiveDependents;
-                const depth = (hops || {})[r.other];
-                // A pill in the parts group reads as a part, whatever the node
-                // is elsewhere.
-                const ident: NodeKind = id === 'parts' ? 'subcomponent' : kindOf(r.other);
-                const count = r.kinds.reduce((sum, k) => sum + (r.pair.kinds[k]!.count || 0), 0);
-                const key = `${r.pair.from} ${r.pair.to}`;
-                return (
-                  <button
-                    className={`pill ${ident}`}
-                    key={r.other}
-                    data-pair={key}
-                    style={{ background: ID_FILL[ident], borderColor: ID_LINE[ident], borderStyle: ident === 'foreign' ? 'dotted' : 'solid' }}
-                    title={r.kinds.map((k) => {
-                      const d = r.pair.kinds[k]!;
-                      const where = k === 'instance' ? 'placed at' : k === 'slot' ? 'allowed in slot' : 'shown in example';
-                      return `${k} · ${where} ${d.sites.join(', ') || '—'}`;
-                    }).join('\n')}
-                    onClick={() => open(r.other)}
-                    onMouseEnter={() => setHot(key)}
-                    onMouseLeave={() => setHot(null)}
-                  >
-                    <span className="nm">{r.other}</span>
-                    <span className="dots">{r.kinds.map((k) => <Dot kind={k} key={k} />)}</span>
-                    {count > 1 ? <span className="ct">×{count}</span> : null}
-                    {depth ? <span className="hop">+{depth}</span> : null}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-
   return (
-    <div className="deps-report">
-      <style>{CSS}</style>
+    <div className="deps-report sx-lib">
+      <style>{LIB_CSS + CSS}</style>
       <div className="toolbar">
         <button className="backbtn" onClick={() => setView('catalogue')}>&larr; View all</button>
         <div className="finder">
@@ -529,57 +220,19 @@ function DependenciesPage() {
         </div>
       </div>
 
-      <div className="canvas" ref={canvasRef}
-        onMouseOver={(e) => {
-          const g = (e.target as Element).closest('g.edge');
-          if (g) setHot(g.getAttribute('data-pair'));
-        }}
-        onMouseOut={(e) => { if ((e.target as Element).closest('g.edge')) setHot(null); }}
-      >
-        <svg className="edges" ref={svgRef} aria-hidden="true" />
-        {wing(left, 'left')}
-        <div className="center">
-          <div className="card" style={{ borderTopColor: ID_LINE[kindOf(focus)] }}>
-            <div className="role">{kindOf(focus) === 'foreign' ? 'not specced in this library' : kindOf(focus)}</div>
-            <h2>{focus}</h2>
-            <div className="tags">
-              {role ? <span className="tag">{role}</span> : null}
-              {node.subcomponentOf ? <span className="tag">part of <span className="mono">{node.subcomponentOf}</span></span> : null}
-              {partCount ? <span className="tag">{partCount} subcomponent{partCount > 1 ? 's' : ''}</span> : null}
-            </div>
-            <div className="metrics">
-              <div className="metric"><div className="v">{directDeps}</div><div className="l">Dependencies</div></div>
-              <div className="metric"><div className="v">{directDependents + indirectDependents}</div><div className="l">Dependents</div></div>
-              <div className="metric"><div className="v">{directDependents}</div><div className="l">Direct dependents</div></div>
-            </div>
-            <dl className="stats">
-              {indirectReach ? <div><dt>Indirect reach</dt><dd>{indirectReach}</dd></div> : null}
-              {indirectDependents ? <div><dt>Indirect dependents</dt><dd>{indirectDependents}</dd></div> : null}
-              {configured.length ? <div><dt>Props set by consumers</dt><dd>{configured.length}</dd></div> : null}
-              {topProp ? <div><dt>Most-set prop</dt><dd><span className="mono">{topProp[0]}</span> <span className="by">{topProp[1].configuredBy}</span></dd></div> : null}
-            </dl>
-          </div>
-        </div>
-        {wing(right, 'right')}
-      </div>
-
-      <div className="legend">
-        {KINDS.map((k) => (
-          <span className="li" key={k}>
-            <svg width="28" height="9" aria-hidden="true">
-              <path d="M1 4.5 H27" stroke={KIND_COLOR[k]} strokeWidth="2.5" fill="none" strokeDasharray={k === 'example' ? '5 4' : undefined} />
-            </svg>
-            <i className="dot" style={{ background: KIND_COLOR[k] }} />
-            <b>{k}</b>
-          </span>
-        ))}
-        <span className="li" style={{ borderLeft: '1px solid var(--line)', paddingLeft: 18 }}>
-          {(['component', 'subcomponent', 'composition', 'foreign'] as NodeKind[]).map((k) => (
-            <React.Fragment key={k}><Swatch kind={k} /><b>{k === 'foreign' ? 'not specced' : k}</b></React.Fragment>
-          ))}
-        </span>
-        <span className="note">Every arrow points at the component being depended upon.</span>
-      </div>
+      <Butterfly
+        graph={graphFor(focus)}
+        pillAction={(other) => ({ onPick: () => open(other) })}
+        hitPaths
+        roleTag={role}
+        extraStats={[
+          ...(configured.length ? [{ label: 'Props set by consumers', value: configured.length }] : []),
+          ...(topProp ? [{
+            label: 'Most-set prop',
+            value: <><span className="mono">{topProp[0]}</span> <span className="bf-by">{topProp[1].configuredBy}</span></>,
+          }] : []),
+        ]}
+      />
     </div>
   );
 }

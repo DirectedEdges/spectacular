@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Report pages in the published Storybook draw their shared pieces from one source written once at publish** — dependency diagram, report table, chips and pills, color and text styles — with filter chips and tab pills now sharing one style.
+
 ### Removed
 
 
