@@ -1581,39 +1581,73 @@
         "direction": "figma-to-spec",
         "basis": "implementation",
         "form": "cases",
-        "keys": ["container", "text", "glyph"],
+        "keys": ["container", "text", "glyph", "slot"],
         "inputs": [
           { "ref": "settings.spec.collapsePrimitiveWrapper", "from": "declared settings" },
-          { "ref": "root.children", "from": "the root container's anatomy-visible children, per variant" },
+          { "ref": "root.children", "from": "the root container's anatomy-visible children, per variant — a hidden layer is still an anatomy element and counts" },
           { "ref": "root.styles", "from": "the root's non-default style keys, after default removal" },
+          { "ref": "child.type", "from": "the element type the child resolved to — slot, text or glyph" },
+          { "ref": "child.styles", "from": "the child's non-default style keys, after default removal" },
           { "ref": "root.box", "from": "the root container's Figma width and height" },
           { "ref": "child.box", "from": "the child's Figma width, height and parent-relative position" },
           { "ref": "root.layoutMode", "from": "Figma parent" }
         ],
         "derived": {
-          "semanticFrame": {
-            "expression": { "operation": "equals", "args": { "value": "root.styles", "compareTo": "carries any disqualifying key — clipsContent, cornerRadius, strokes, strokeAlign, strokeWeight, itemSpacing, padding, effects, backgroundColor, cornerSmoothing" } },
-            "source": "capture-side collapse eligibility — a non-default value on one of these means the container is a semantic frame, not a Figma wrapper"
-          },
           "oneBox": {
             "expression": { "operation": "equals", "args": { "value": "child.box", "compareTo": "flush at the root's origin and the root's width and height, within 0.01" } },
             "source": "collapse asserts the two layers are one box, with no exemption for either kind. A child occupying part of its wrapper has a position and a size of its own, and one element cannot hold those alongside the wrapper's — whether the inset came from padding or from coordinates"
-          }
+          },
+          "wrapperPaints": {
+            "expression": { "operation": "equals", "args": { "value": "root.styles", "compareTo": "carries any container visual — cornerRadius, cornerSmoothing, strokes, strokeAlign, strokeWeight, strokeDashPattern, effects, backgroundColor, backgroundImage" } },
+            "source": "ADR-129: a text or glyph element admits none of these, so a painted wrapper has nowhere to go and collapsing would delete a visible box"
+          },
+          "childPaints": {
+            "expression": { "operation": "equals", "args": { "value": "child.styles", "compareTo": "carries any container visual — the same set" } },
+            "source": "ADR-129: a slot admits them all, so the wrapper's survive on the collapsed element and a slot painting its own surface alongside them is a second box, not one"
+          },
+          "childClipsAlone": {
+            "expression": { "operation": "equals", "args": { "value": "child.styles.clipsContent", "compareTo": "true while the root's is not" } },
+            "source": "ADR-129: clipping paints nothing, so it is not a visual, and one box holds one overflow value. A wrapper clipping a child that does not is a single boundary and collapses, carrying the wrapper's value; the reverse would cut content the wrapper let overflow"
+          },
+          "textSizesByLayout": {
+            "expression": { "operation": "equals", "args": { "value": "root.styles and child.styles", "compareTo": "both HUG or FILL on both axes — an absent sizing key is the documented FIXED" } },
+            "source": "ADR-129: a text run's measure is its layout's, which the schema states where GlyphContentStyles carries width and height and TextContentStyles carries neither. A fixed axis on either layer states a measure the layout should have given"
+          },
+          "sharedKeysAgree": {
+            "expression": { "operation": "equals", "args": { "value": "root.styles and child.styles", "compareTo": "the same value, and the same reference, for every key both types admit" } },
+            "source": "ADR-129: a text or glyph element admits a fraction of a container's surface, and where both layers declare one of the keys in common the merged element can hold one of two true statements. Agreement is on the effective value and on the binding — a wrapper's token and a child's raw number resolve alike today and diverge the moment the token moves" }
         },
         "cases": [
           {
             "when": { "operation": "all", "args": [
               { "operation": "equals", "args": { "value": "settings.spec.collapsePrimitiveWrapper", "compareTo": true } },
               { "operation": "equals", "args": { "value": "root.children", "compareTo": "exactly one, in every variant" } },
-              { "operation": "equals", "args": { "value": "derived.semanticFrame", "compareTo": false } },
-              { "operation": "equals", "args": { "value": "derived.oneBox", "compareTo": "true, in every variant" } }
+              { "operation": "equals", "args": { "value": "child.type", "compareTo": "slot" } },
+              { "operation": "equals", "args": { "value": "derived.oneBox", "compareTo": "true, in every variant" } },
+              { "operation": "equals", "args": { "value": "derived.childPaints", "compareTo": false } },
+              { "operation": "equals", "args": { "value": "child.styles.padding", "compareTo": "absent" } },
+              { "operation": "equals", "args": { "value": "derived.childClipsAlone", "compareTo": false } }
             ] },
-            "emit": ["one anatomy element where Figma has two layers — keyed by the wrapper, typed by the leaf", "base keys conveyed from the wrapper where the leaf lacks them; size keys resolved in favour of whichever layer binds a variable, the wrapper's winning when both do", "`position` and all six offsets dropped — the promoted element is the root, and a root records no placement", "the pre-collapse layer name in `$extensions['com.figma'].name`; a role the collapsed child carried in `childRole`"],
-            "why": "ADR-058: the wrapper existed for Figma's sake, so the spec records the one element the design means — provenance keeps the round trip honest (ADR-083's collapse family)"
+            "emit": ["one anatomy element where Figma has two layers — keyed by the wrapper, typed `slot`", "the slot's own styles, since a slot admits the whole container surface; the wrapper's visuals, `padding` and clipping conveyed, the slot declaring none of them", "the sizing and arrangement the wrapper declared differently from the slot, in `$extensions['com.figma'].wrapperStyles` — agreement is not required where the value has somewhere to go", "the wrapper's `itemSpacing` discarded, a box with one child having no gap to space", "[`position`](/schema/styles/position/) and all six offsets dropped — the promoted element is the root, and a root records no placement", "the pre-collapse layer name in `$extensions['com.figma'].name`; a role the collapsed child carried in `childRole`"],
+            "why": "ADR-083 and ADR-129: the wrapper existed for Figma's sake, and nothing it declared is lost — what the collapsed element cannot say in its own styles it says in the record"
+          },
+          {
+            "when": { "operation": "all", "args": [
+              { "operation": "equals", "args": { "value": "settings.spec.collapsePrimitiveWrapper", "compareTo": true } },
+              { "operation": "equals", "args": { "value": "root.children", "compareTo": "exactly one, in every variant" } },
+              { "operation": "equals", "args": { "value": "child.type", "compareTo": "text or glyph" } },
+              { "operation": "equals", "args": { "value": "derived.oneBox", "compareTo": "true, in every variant" } },
+              { "operation": "equals", "args": { "value": "derived.wrapperPaints", "compareTo": false } },
+              { "operation": "equals", "args": { "value": "derived.childClipsAlone", "compareTo": false } },
+              { "operation": "equals", "args": { "value": "derived.sharedKeysAgree", "compareTo": "true, in every variant" } },
+              { "operation": "equals", "args": { "value": "derived.textSizesByLayout", "compareTo": "true where child.type is text; not tested for glyph" } }
+            ] },
+            "emit": ["one anatomy element where Figma has two layers — keyed by the wrapper, typed by the leaf", "base keys conveyed from the wrapper where the leaf lacks them; size keys resolved in favour of whichever layer binds a variable, the wrapper's winning when both do", "the wrapper's `layoutMode`, `primaryAxisSizingMode`, alignment, `wrap`, `wrapAlignment`, `gridColumns`, `itemReverseZIndex`, `padding` and `clipsContent` in `$extensions['com.figma'].wrapperStyles` — none of which a text or glyph element admits", "the wrapper's `itemSpacing` discarded, a box with one child having no gap to space", "[`position`](/schema/styles/position/) and all six offsets dropped — the promoted element is the root, and a root records no placement", "the pre-collapse layer name in `$extensions['com.figma'].name`; a role the collapsed child carried in `childRole`"],
+            "why": "ADR-058 and ADR-129: the spec records the one element the design means, and the wrapper's layout travels in the record rather than being dropped — which is why a padded wrapper no longer refuses the collapse"
           }
         ],
-        "otherwise": { "emit": ["no collapse — both layers stay elements"], "why": "All-or-nothing across variants: one ineligible variant means no variant collapses, or the same element would exist in some variants and not others. A child that does not fill the wrapper is kept as its own element, where its offsets and its own size still mean something" },
-        "notes": "A cross-concern rule: it rewrites anatomy, element styles and binding refs together. A slot child follows the same one-box requirement as a leaf: ADR-083's reasoning that two containers discard nothing between them holds for style keys and not for geometry, so a padded root around a filling slot is kept as two elements."
+        "otherwise": { "emit": ["no collapse — both layers stay elements"], "why": "All-or-nothing across variants: one ineligible variant means no variant collapses, or the same element would exist in some variants and not others. A child that does not fill the wrapper is kept as its own element, where its offsets and its own size still mean something. The four conditions that describe two boxes rather than one — a child painting a surface the collapsed element would carry as the component's own, a child declaring padding the wrapper also insets by, a child clipping content the wrapper does not, a child placed somewhere other than over the wrapper — are refusals, not losses" },
+        "notes": "A cross-concern rule: it rewrites anatomy, element styles and binding refs together. Which layer's value survives depends on the child's type, because the types do not admit the same surface: a slot admits everything a container does, so the slot's styles stay and the wrapper's difference is recorded; a text or glyph admits no container layout at all, so the two must agree on every key both admit and the wrapper's own layout is recorded in full. The one-box requirement holds for every kind — ADR-083's reasoning that two containers discard nothing between them holds for style keys and not for geometry, so a padded root around a filling slot is kept as two elements."
       },
       "primitivePromotion": {
         "disposition": "bound",

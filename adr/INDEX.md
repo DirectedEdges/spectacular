@@ -6,7 +6,6 @@
 |---|-------|------------|
 | 133 | A Declared `match` Is a Precondition, Not a Second Door | (reserved, draft on `132-primitive-render-authority`) |
 | 132 | The Conventions Table Governs Rendering a Promoted Primitive Back | (reserved, draft on `132-primitive-render-authority`) |
-| 129 | Consolidated Roots Record the Collapsed Child's Styles | (reserved, draft on `129-consolidated-root-child-styles`) |
 | 127 | Foundation Injection — Icon References, and Config-Declared Custom Foundation Sources | (reserved, draft on `127-foundation-injection`) |
 | 126 | Conditional Style Values Collapse to a Single-Key Null Test | (reserved, draft on `126-conditional-shorthand`) |
 | 123 | Element Themes — The Variable Modes an Element Pins | (reserved, draft in PR #948) |
@@ -28,6 +27,7 @@
 |---|-------|------------|
 | 133 | A Declared `match` Is a Precondition, Not a Second Door | A primitives entry with `match` is selected by name or not at all; matchless entries score `values` rules only (DSPEC-90..92) |
 | 132 | The Conventions Table Governs Rendering a Promoted Primitive Back | `render: 'instance'` opt-out; restoration authority moves to `conventions.primitives` — `elementType` kind, reversed `map` values, record as cache |
+| 129 | Wrapper Collapse Eligibility and the Wrapper's Displaced Layout | `wrapperStyles` records what a consolidated root's own type cannot hold; eligibility decided per child type (DSPEC-93..95) |
 | 131 | A Library Declares Which Paint Property Colours Its Glyphs | `glyphs.colorProperty` — `fills` or `strokes`, naming the paint property a glyph's colour is read from; absence means `fills` |
 | 130 | Color Stacks — A Layered Fill or Stroke as an Ordered List | `ColorStack` arm on `ColorStyle` — two or more colors or gradients, bottom first; a `colorStack` token types a multi-paint style |
 | 128 | Overriding a Member of a Bound Typography Token | `OverriddenTypographyReference` — a type token plus `$overrides`, the members whose value differs from the style it names |

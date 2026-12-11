@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The authoring rules state how a collapsed primitive root carries its styles** — a `slot` root takes the whole container surface, a `text` or `glyph` root neither container layout nor a painted one, and a `text` root sizes `HUG` or `FILL` on both axes where a `glyph` root may be fixed. What the wrapper declared and the element's type cannot hold is the generator's to record, never an author's to write.
 - **Report pages in the published Storybook draw their shared pieces from one source written once at publish** — dependency diagram, report table, chips and pills, color and text styles — with filter chips and tab pills now sharing one style.
 
 ### Removed

@@ -389,6 +389,20 @@ A producer MUST run this flatten before wrapper collapse (§6.5). The flatten le
 
 Wrapper collapse distributes a merged element's styles by what each style acts on. The track keys travel with the `layoutMode` they complete — a mode without them declares a layout it cannot perform — and when that mode is `GRID` the parent-layout group goes to the slot box alone rather than to both boxes (DSPEC-72; ADR-083, ADR-122). The both-boxes rule rests on those keys being near no-ops on a box holding exactly one child, which holds for a stacking axis and fails for a templated one: a lone child in a three-track grid occupies one track.
 
+### 6.7 Wrapper collapse
+
+A root layer wrapping a single `text`, `glyph` or slot layer is recorded without the wrapper: the child is promoted in its place, so one `elements` entry stands for two source layers and `type` is the child's (ADR-058, ADR-083). One style map then serves two boxes, and the rules here say which values it holds and where the rest go.
+
+An element's `type` bounds what its `styles` can mean. A producer MUST NOT record on a consolidated root a style the root's `type` does not admit, and MUST NOT discard a value the wrapper declared: where the wrapper's value has no home in `styles`, it is recorded in `$extensions['com.figma'].wrapperStyles`, and where it has none anywhere the collapse does not occur (DSPEC-93; ADR-129).
+
+Which values are displaced follows from the child's type, because the types do not admit the same surface. A `slot` admits everything a container does, so the child's values stay in `styles` and only what the wrapper declared *differently* is recorded. A `text` or `glyph` admits no container layout at all, so the two layers MUST agree on every property both admit, and the wrapper's own layout is recorded in full (DSPEC-93).
+
+Four conditions describe a wrapper and child that are two boxes rather than one, and a producer MUST NOT collapse them: the child paints a surface the consolidated root would have to carry as the component's own, the child declares `padding` the wrapper also insets by, the child is absolutely positioned within the wrapper, or the child clips content the wrapper does not. The clip condition is directional — a wrapper clipping a child that does not is one boundary, not two (DSPEC-94; ADR-129).
+
+A consumer that rebuilds the wrapper MUST apply `wrapperStyles` to the wrapper and the element's own `styles` to the recreated child. Applying either map to the other box reproduces neither layer (DSPEC-95; ADR-129).
+
+`wrapperStyles` is provenance, so §7.2's prohibition holds: a code emitter does not read it, and a consolidated root's `styles` are the whole of what a platform emits for that element.
+
 ---
 
 ## 7. Extensions
@@ -404,7 +418,7 @@ Openness differs by site, and both readings are deliberate:
 
 ### 7.2 Extensions are provenance, not contract
 
-`$extensions['com.figma']` records how a document came to be, so a producer can render it back to its origin: preserved names (§3.3), folded flat prop names (ADR-111), promotion residue (ADR-074, ADR-084), collapsed-layer roles (§6.5). One member is authored intent rather than provenance: `render: 'instance'` pins an element to render as its component instance (ADR-132; DSPEC-88).
+`$extensions['com.figma']` records how a document came to be, so a producer can render it back to its origin: preserved names (§3.3), folded flat prop names (ADR-111), promotion residue (ADR-074, ADR-084), collapsed-layer roles (§6.5), collapsed-wrapper layout (§6.7). One member is authored intent rather than provenance: `render: 'instance'` pins an element to render as its component instance (ADR-132; DSPEC-88).
 
 A consumer that emits platform code MUST NOT read `$extensions['com.figma']`: the spec contract is the whole input for emission, and a spec that requires Figma decoding to emit correctly is a producer defect (DSPEC-21; `consumer`).
 
@@ -533,6 +547,9 @@ Semantic rules — requirements JSON Schema cannot express. Each rule binds the 
 | DSPEC-90 | A producer selects a `primitives` entry that declares `match` by name prefix only; an entry whose declared `match` does not resolve MUST NOT be selected by rule evidence | producer | conventions reference, ADR-133 |
 | DSPEC-91 | A producer selects an entry declaring no `match` by rule evidence, counting only `values`-form resolutions; a `prop`-form rule MUST NOT count toward selection | producer | conventions reference, ADR-133 |
 | DSPEC-92 | A producer MUST warn, naming the layer and the entry, when an entry's rules resolved against a layer that its declared `match` excluded | producer | conventions reference, ADR-133 |
+| DSPEC-93 | A consolidated root records no style its `type` does not admit; a wrapper value with no home in `styles` is recorded in `$extensions['com.figma'].wrapperStyles` and none is discarded | producer | §6.7, ADR-129 |
+| DSPEC-94 | A producer does not collapse a wrapper whose child paints a surface, declares `padding`, is absolutely positioned, or clips where the wrapper does not | producer | §6.7, ADR-129 |
+| DSPEC-95 | A consumer rebuilding a collapsed wrapper applies `wrapperStyles` to the wrapper and the element's own `styles` to the recreated child | consumer | §6.7, ADR-129 |
 
 The reference validator (§10) implements every **validator** row except DSPEC-33 and DSPEC-63, whose single-document limits §10 states.
 
