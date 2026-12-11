@@ -3,7 +3,7 @@
 **Branch**: `129-consolidated-root-child-styles`
 **Created**: 2026-11-25
 **Revised**: 2026-12-11
-**Status**: DRAFT
+**Status**: ACCEPTED
 **Summary**: A `wrapperStyles` record joins `styles`, `content` and `children` as the layout a collapsed wrapper layer declared.
 **Deciders**: Nathan Curtis (author)
 **Supersedes**: *(none — refines ADR-058, ADR-083 and ADR-104)*
