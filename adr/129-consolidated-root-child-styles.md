@@ -57,33 +57,42 @@ From a workspace generated at `specs-cli` 0.41.0, the only two consolidated root
 
 ## Options Considered — the eligibility model
 
-### Option A: Require agreement; block where the two layers disagree *(Selected)*
+A disagreement between the two layers can be resolved two ways: refuse the collapse, or perform it and record what the single style map cannot hold. The question is which, and the answer turns out to depend on the child's type.
 
-Consolidation proceeds only when the two layers agree on every key both can hold, with three named exceptions (visuals, `padding`, `itemSpacing`). Disagreement blocks the collapse and the component keeps its wrapper.
+### Option A: Block where a value has nowhere to go; record where it does *(Selected)*
+
+For `text` and `glyph` the two layers must agree, because the child's type cannot hold a container's layout at all. For `slot` they need not: a slot admits the full container surface, so the child's value stays on the collapsed root and the parent's is recorded in `wrapperStyles`.
 
 **Pros**:
 
-- No per-key precedence exists, so no value is silently discarded and no ranking has to be maintained.
-- Round trip becomes exact rather than approximate — the current claim is "lossy but round-trip-identical by design," which holds only while the approximations happen to agree with the source.
-- A blocked component is correct output, not an error: it is the two layers the designer drew.
-- A key added to `Styles` later needs no decision here; it is shared or it is not.
+- It is the same test either way — can this type hold this key — with blocking only where the answer is no.
+- **Measured.** Across four catalogues, 27 slot components were structurally eligible in the two largest. Requiring agreement blocks 22 of them; recording blocks 8. For `text` the agreement rule costs 48 of 1,449 candidate variants and *gains* 104 that cannot collapse today, because a wrapper's `padding` stops disqualifying them.
+- The disagreements it absorbs are the common ones, not exotic: cross-axis alignment (234 occurrences), `layoutSizingVertical` (274), `layoutSizingHorizontal` (193), `primaryAxisSizingMode` (133), `layoutMode` (131).
 
 **Cons / Trade-offs**:
 
-- How often a wrapper and its single child agree is **not measured**, and cannot be measured from existing specs because the merge has already flattened the evidence. If agreement is rare, this un-collapses a large part of a catalogue, changing anatomy keys, `$slotContent` pointer paths, and every emitted platform tree.
-- Blocking is invisible unless producers report it.
+- Two rules rather than one, and a reader has to know the child's type before knowing which applies.
+- A slot collapse's round trip is reconstructed from two maps rather than read from two layers, so it depends on `wrapperStyles` being written and read correctly on both sides.
 
 ---
 
-### Option B: Keep merging, with a stated precedence per key group *(Rejected)*
+### Option B: Require agreement for every child type *(Rejected)*
 
-Declare which layer wins each key group, and record the loser's value.
+One rule: the two layers must agree, whatever the child is.
 
-**Rejected because**: the precedence has to be stated for every group and restated whenever `Styles` grows, and it only works if the displaced value is recorded — which means a field holding an entire second style map on every consolidated root. It also keeps the failure mode where a correct-looking spec describes a box the designer never drew.
+**Rejected because**: measurement. It blocks 22 of 27 slot components — including one of 216 variants and another of 220 — almost entirely on cross-axis alignment, `layoutMode` and sizing differences that a recorded value resolves without loss. Every blocked component gains an `elements` entry and an anatomy key, moving its `$slotContent` pointer paths and its emitted platform trees. That is a catalogue-wide output change bought for no fidelity the recording does not already provide.
 
 ---
 
-### Option C: Narrow consolidation to layers that carry nothing *(Rejected)*
+### Option C: Keep merging with a stated precedence, and record nothing *(Rejected)*
+
+Declare which layer wins each key group and discard the loser.
+
+**Rejected because**: a discarded value is exactly the defect this ADR exists to close. It also requires a ranking for every key group, restated whenever `Styles` grows.
+
+---
+
+### Option D: Narrow consolidation to wrappers that carry nothing *(Rejected)*
 
 Collapse only a wrapper with no styles at all.
 
@@ -176,13 +185,37 @@ Both are spacing keys a container holds, and neither behaves like the rest.
 
 ### The rule set
 
-1. **Structure.** Exactly one anatomy-visible child, in every variant, as today.
-2. **Agreement.** Every key both layers' types can hold must carry the same value in every variant, except the visuals, `padding` and `itemSpacing` governed by rules 3–5. Disagreement blocks the collapse.
+1. **Structure.** Exactly one anatomy-visible child, in every variant. A layer hidden in a variant is still an anatomy element, so it counts.
+2. **Shared layout, by child type.** Where the consolidated root would declare `type: slot`, the two layers need not agree: the wrapper's sizing and arrangement are recorded under rule 7 and returned to the wrapper on the way back. Where it would declare `type: text` or `type: glyph`, every key both types can hold must carry the same value in every variant, and disagreement blocks.
 3. **Visuals.** Ownership inverts on the consolidated root's declared type — the parent's for `slot`, the child's for `text` and `glyph`. The non-owning layer must declare none.
 4. **`padding`** is the parent's. A child declaring it blocks the collapse.
 5. **`itemSpacing`** is the child's. The parent's is discarded.
 6. **Positioning.** A child declaring `position` or any of the six offsets blocks the collapse. A root has no parent to be positioned within, so the value has no meaning once the child becomes the root — and the parent never carries one, because a spec's own root records `position: null`.
-7. **Unholdable parent layout.** A layout key the parent declares and the child's type cannot hold is recorded in `$extensions['com.figma'].wrapperStyles`, and is applied to the rebuilt wrapper rather than to the recreated child.
+7. **Unholdable parent layout.** A layout key the parent declares that the child's type cannot hold, or that rule 2 leaves unresolved for a `slot`, is recorded in `$extensions['com.figma'].wrapperStyles` and applied to the rebuilt wrapper rather than to the recreated child.
+8. **A `text` child sizes on neither axis.** Where the consolidated root would declare `type: text`, both layers must be `HUG` or `FILL` on both axes. A `FIXED` axis on either layer blocks the collapse. This does **not** apply to `glyph`.
+9. **Clipping is directional.** A child that clips while the parent does not blocks the collapse. The reverse does not.
+
+### Why clipping is directional and not an agreement test
+
+`clipsContent` paints nothing, so it is not a visual under rule 3, and one box holds one overflow value. But the two directions are not the same statement:
+
+| | Collapsing to one box means | Verdict |
+|---|---|---|
+| The child clips, the parent does not | the merged box clips where the parent never did, cutting content the parent let overflow | **blocks** |
+| The parent clips, the child does not | the merged box clips exactly where the parent already did, and a child clipping nothing is the default | **allowed** — the parent's value carries |
+
+Testing it as agreement in both directions costs components for no fidelity gain: the reverse case has nothing to lose, because the parent's clip is the outer boundary either way.
+
+### Why `FIXED` is barred for text and not for glyph
+
+A text run's measure is not its own. The schema states this where it distinguishes the two primitives' content surfaces: `GlyphContentStyles` carries `width` and `height` and `TextContentStyles` carries neither, because "a glyph is sized rather than laid out — its box is the icon's own, set on the layer and not derived from the slot's layout the way a text run's measure is."
+
+A consolidated root is the component, so the same distinction applies to it. A glyph root with a tokenized 16×16 box states the icon's size, which is the icon's to state. A text root with a fixed measure states a width the layout should have given it.
+
+Two consequences follow:
+
+- **No dimension survives a text collapse.** `width` and `height` are recorded only on a `FIXED` axis, so barring `FIXED` removes them, and rule 2 has no dimension left to compare. `minWidth`, `maxWidth`, `minHeight` and `maxHeight` are unaffected — a bound alongside `HUG` or `FILL` is a real constraint — and still must agree.
+- **Text that truncates does not collapse.** `textOverflow: ELLIPSIS` with `maxLines` needs a bounded box, which is a `FIXED` axis. Such a component keeps its wrapper, which is the layer doing the bounding.
 
 ### Comparing values under rule 2
 
@@ -214,21 +247,29 @@ Agreement is on the **effective** value, not the written one:
 
 ### What each combination does, key by key
 
-**`container` + `slot`** — every key is holdable on both, so nothing is unholdable and `wrapperStyles` is **never written**.
+**`container` + `slot`** — every key is holdable on both types, so nothing blocks for want of a home. Agreement is therefore not required: where the two layers differ, the child's value stays on the collapsed root and the parent's goes to `wrapperStyles`.
 
 | Keys | Rule |
 |---|---|
-| Base, size, bounds, `aspectRatio`, sizing axes, `layoutMode`, alignment, `wrap*`, `gridColumns`, `itemReverseZIndex`, `primaryAxisSizingMode` | Must agree, or block |
+| Sizing axes, `width`, `height`, bounds, `aspectRatio` | The child's stay on the root; the parent's → `wrapperStyles` where they differ |
+| `layoutMode`, alignment, `wrap*`, `gridColumns`, `itemReverseZIndex`, `primaryAxisSizingMode` | Same — the child's stay, the parent's → `wrapperStyles` where they differ |
+| Base | Must agree, or block — `rotation` and `opacity` compose rather than resolve |
 | Visuals | The parent's are kept on the collapsed root; a child declaring any blocks |
+| `clipsContent` | The parent's carries. A child clipping while the parent does not blocks (rule 9) |
 | `padding` | The parent's; a child declaring it blocks |
 | `itemSpacing` | The child's; the parent's discarded |
 | Positioning | A child declaring any blocks |
+
+Measured against four catalogues, this is what the slot rule costs. Requiring agreement instead blocked 22 of 27 slot components across the two largest, almost entirely on cross-axis alignment, `layoutMode` and sizing-axis differences — the values `wrapperStyles` now records.
 
 **`container` + `text`**
 
 | Keys | Rule |
 |---|---|
-| Base, size, bounds, `aspectRatio`, sizing axes, `effects` | Must agree, or block |
+| `layoutSizingHorizontal`, `layoutSizingVertical` | Both layers must be `HUG` or `FILL` on both axes, and must agree. A `FIXED` axis on either layer blocks (rule 8). |
+| `width`, `height` | Cannot occur — a dimension is recorded only on a `FIXED` axis, which rule 8 bars |
+| `minWidth`, `maxWidth`, `minHeight`, `maxHeight` | Must agree, or block. A bound alongside `HUG`/`FILL` is a real constraint. |
+| Base, `aspectRatio`, `effects` | Must agree, or block |
 | `clipsContent`, `cornerRadius`, `cornerSmoothing`, `strokes*`, `backgroundColor`, `backgroundImage` | The parent must declare none, or block. The child cannot hold them. |
 | `layoutMode`, `primaryAxisSizingMode`, `mainAxisAlignment`, `crossAxisAlignment`, `wrap`, `wrapAlignment`, `gridColumns`, `itemReverseZIndex`, `padding` | → `wrapperStyles` |
 | `itemSpacing` | The parent's discarded |
@@ -239,7 +280,8 @@ Agreement is on the **effective** value, not the written one:
 
 | Keys | Rule |
 |---|---|
-| Base, size, bounds, `aspectRatio`, sizing axes, `effects`, `strokes*`, `cornerSmoothing` | Must agree, or block |
+| `layoutSizingHorizontal`, `layoutSizingVertical`, `width`, `height` | Must agree, or block. **`FIXED` is permitted** — rule 8 does not apply to `glyph`, because a glyph's box is the icon's own. |
+| Base, bounds, `aspectRatio`, `effects`, `strokes*`, `cornerSmoothing` | Must agree, or block |
 | `clipsContent`, `cornerRadius`, `backgroundColor`, `backgroundImage` | The parent must declare none, or block |
 | `strokes*`, `effects`, `cornerSmoothing` | The parent must declare none — stricter than the type requires, to avoid a precedence rule for three keys. A glyph's `strokes` may be its colour. |
 | `layoutMode`, `primaryAxisSizingMode`, `mainAxisAlignment`, `crossAxisAlignment`, `wrap`, `wrapAlignment`, `gridColumns`, `itemReverseZIndex`, `padding` | → `wrapperStyles` |
@@ -292,7 +334,7 @@ wrapperStyles:
 
 ### Worked example
 
-`dsButtonComposed`, a `slot` collapse. `wrapperStyles` is absent because a slot holds everything:
+`dsButtonComposed`, a `slot` collapse. The collapsed root carries the slot's own layout plus the wrapper's surface, `padding` and `minHeight`:
 
 ```yaml
 default:
@@ -314,7 +356,15 @@ default:
         itemSpacing:     { $token: DS Density/control/gap, $type: dimension }
 ```
 
-It consolidates only if the slot layer agrees with the wrapper on `layoutMode`, both sizing axes and both alignment keys, and declares no visual and no `padding`. Whether it does is a fact about the Figma file that the current spec cannot answer.
+It consolidates so long as the slot paints no surface of its own, carries no `padding`, is not absolutely positioned, and does not clip where the wrapper does not. Where the slot's `layoutMode`, sizing or alignment differ from the wrapper's, the slot's stay above and the wrapper's are recorded:
+
+```yaml
+      $extensions:
+        com.figma:
+          wrapperStyles:
+            crossAxisAlignment: CENTER
+            layoutSizingVertical: HUG
+```
 
 A `text` collapse under the same wrapper would instead record:
 
@@ -338,7 +388,7 @@ root:
 
 ### Notes
 
-- **Optional, and absent for slots.** `wrapperStyles` is written only where the child's type cannot hold a layout key the parent declared, so a `slot` consolidation never carries it.
+- **Optional, and written for all three child types.** For `text` and `glyph` it carries the layout the child's type cannot hold. For `slot` it carries the sizing and arrangement the parent declared differently from the child. A consolidation where the parent added nothing the root does not already state carries no `wrapperStyles` at all.
 - **Not a diff.** It holds the wrapper's values outright. A field whose meaning depended on comparing it against the sibling `styles` map would be a comparison, which Principle II keeps out of this package.
 - **Distinct from `FigmaElementExtension.styles`.** That member records the styles a *promotion* consumed (ADR-074) so a promoted layer can be rendered back as a layer. Both are restoration records and they never apply to the same element.
 - **Variant diffs.** It participates on the same terms as the `styles` beside it: a variant that changes nothing about the wrapper carries no `wrapperStyles`.
@@ -387,8 +437,10 @@ Doc surfaces to revisit at implementation: the schema reference page for `Elemen
 - Consolidation has a stated rule per child type, so a spec's consolidated root no longer depends on which layer happened to declare each key.
 - A consolidated root's `styles` can be read against its declared `type` without a second condition, and the keys that type cannot hold are either absent or in `wrapperStyles`.
 - A wrapper carrying `padding` around a `text` or `glyph` child consolidates, which it does not today.
-- A component whose two layers disagree keeps its wrapper. That is correct output and a visible change: anatomy keys, element counts, `$slotContent` paths and emitted platform trees all move for those components.
+- A `text` or `glyph` component whose two layers disagree keeps its wrapper. That is correct output and a visible change: anatomy keys, element counts, `$slotContent` paths and emitted platform trees all move for those components.
 - `itemSpacing` declared on a wrapper does not survive a round trip. It had no effect on any rendering, because a single-child parent has no gap to space.
+- **A `text` collapse is rare unless the root hugs or is annotated.** A root reports `FIXED` on an axis whatever the component means inside a real layout, because `FILL` asks for a parent's remaining space and a root's parent is the page. `HUG` is readable, `FILL` is not. So under rule 8 a text collapse proceeds when both layers hug, or when the root's `FILL` is declared by annotation — and blocks otherwise. Per axis that is two of nine pairings.
 - An absolutely positioned child blocks consolidation rather than recording offsets that a root cannot honour.
-- **The block rate is unknown.** Existing specs cannot answer how often a wrapper and its single child agree, because the merge they were generated by has already flattened the evidence. Whether this rule set simplifies a catalogue or un-collapses a large part of one is unresolved, and should be measured before implementation.
+- **The cost is measured, and it is ten components across the two largest catalogues.** Eight stop consolidating and two start. Of the eight, five are a slot clipping where its wrapper does not, one a slot with its own radius, and two `text` components with a fixed root — one of which is an authoring gap, a root fixed horizontally around filling text with no annotation declaring the intent. The components with the most variants are untouched.
+- Measuring it needed the raw Figma data, not the specs. A generated spec cannot answer how the two layers differed, because the merge that produced it has already flattened the evidence — which is the same reason the field exists.
 - A producer that records no `wrapperStyles` is still valid, so specs generated before this field exists stay readable.
