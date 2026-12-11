@@ -1478,6 +1478,10 @@
         "children": {
           "$ref": "#/definitions/SlotContentRef",
           "description": "The hoisted slot fill of a promoted container — the subtree the frame held, moved into slotContentExamples when the frame became an instance. The one record the table cannot stand in for: only this pointer says where the hoisted subtree went, so restoring a hoisted container requires it. (ADR-090, ADR-132)"
+        },
+        "wrapperStyles": {
+          "$ref": "#/definitions/Styles",
+          "description": "The layout the collapsed wrapper layer declared that this element's own styles cannot carry, recorded verbatim as captured. A layout key the child's type does not admit, and — where the child is a slot — the sizing or arrangement the wrapper declared differently from it. Applied to the wrapper when it is rebuilt, never to the recreated child. (ADR-129)"
         }
       },
       "additionalProperties": false

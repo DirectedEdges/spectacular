@@ -4,7 +4,7 @@
 **Created**: 2026-11-25
 **Revised**: 2026-12-11
 **Status**: DRAFT
-**Summary**: *(written at implementation — see `/specs.adr.implement`)*
+**Summary**: A `wrapperStyles` record joins `styles`, `content` and `children` as the layout a collapsed wrapper layer declared.
 **Deciders**: Nathan Curtis (author)
 **Supersedes**: *(none — refines ADR-058, ADR-083 and ADR-104)*
 
@@ -424,7 +424,7 @@ Doc surfaces to revisit at implementation: the schema reference page for `Elemen
 
 ## Semver Decision
 
-**Target version**: `0.42.0` — the version of `@directededges/specs-schema` on the active `release/next` branch.
+**Target version**: `0.43.0` — the version of `@directededges/specs-schema` on the active `release/next` branch.
 
 **Change class**: `MINOR` — for CHANGELOG placement, not a version bump.
 

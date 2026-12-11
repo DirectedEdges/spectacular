@@ -136,6 +136,25 @@ export interface FigmaElementExtension {
    * @since 0.33.0
    */
   children?: SlotContentRef;
+  /**
+   * The layout the collapsed wrapper layer declared that this element's own `styles`
+   * cannot carry, recorded verbatim as captured (ADR-129).
+   *
+   * Wrapper collapse leaves one element where Figma has two layers, and the element
+   * takes the child's `type`. Two things then have no home in `styles`: a layout key
+   * the child's type does not admit — a `layoutMode` or `padding` on a `text` root —
+   * and, where the child is a `slot`, the sizing or arrangement the wrapper declared
+   * differently from the slot. Both belong to the wrapper, and both are applied to the
+   * wrapper when it is rebuilt rather than to the recreated child.
+   *
+   * Distinct from `styles` above, which records what a *promotion* consumed. Both are
+   * restoration records and they never describe the same layer.
+   *
+   * Absent means the wrapper declared nothing this element does not already state.
+   *
+   * @since 0.43.0
+   */
+  wrapperStyles?: Styles;
 }
 
 /**

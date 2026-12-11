@@ -235,3 +235,63 @@ const _stillNoBinding: Element = { themes: { 'DE Color': { $binding: '#/props/th
 // And `undefined` is not the way to say it — an absent key is, which is a different fact
 // @ts-expect-error: undefined is not a theme value; omit the key instead
 const _undefinedNotNull: Element = { themes: { 'DE Color': undefined } };
+
+// ─── $extensions['com.figma'].wrapperStyles (ADR-129) ─────────────────────────
+
+// A text root records the wrapper's layout, which a text element cannot hold
+const textWrapper: Element = {
+  styles: { layoutSizingHorizontal: 'FILL', textColor: { $token: 'Color/Text', $type: 'color' } },
+  $extensions: {
+    'com.figma': {
+      wrapperStyles: { layoutMode: 'HORIZONTAL', crossAxisAlignment: 'CENTER', padding: 8 },
+    },
+  },
+};
+
+// A slot root records the sizing and arrangement the wrapper declared differently
+const slotWrapper: Element = {
+  $extensions: {
+    'com.figma': {
+      wrapperStyles: { layoutSizingVertical: 'HUG', crossAxisAlignment: 'CENTER' },
+    },
+  },
+};
+
+// It takes the full Styles surface, including token-bound values
+const tokenBound: Element = {
+  $extensions: {
+    'com.figma': {
+      wrapperStyles: { minHeight: { $token: 'Density/control/height/sm', $type: 'dimension' } },
+    },
+  },
+};
+
+// It sits beside the promotion record without either standing in for the other
+const bothRecords: Element = {
+  $extensions: {
+    'com.figma': {
+      promotedPrimitive: true,
+      styles: { fillColor: { $token: 'Color/Icon', $type: 'color' } },
+      wrapperStyles: { layoutMode: 'VERTICAL' },
+    },
+  },
+};
+
+// Optional — a collapse where the wrapper added nothing records no key
+const noWrapperStyles: Element = { $extensions: { 'com.figma': { promotedPrimitive: true } } };
+
+// It is a Styles map, not a loose record
+const _badWrapperValue: Element = {
+  $extensions: {
+    // @ts-expect-error: layoutMode takes a LayoutMode, not an arbitrary string
+    'com.figma': { wrapperStyles: { layoutMode: 'SIDEWAYS' } },
+  },
+};
+
+// ...and not a second element
+const _wrapperAsElement: Element = {
+  $extensions: {
+    // @ts-expect-error: wrapperStyles holds styles, not an element's own members
+    'com.figma': { wrapperStyles: { parent: 'root' } },
+  },
+};
