@@ -350,6 +350,36 @@ export function listableCompositions(
  * The one-line merge summary under a section's count. Empty when a merge produced
  * nothing worth saying, so a first scan prints no line at all.
  */
+/**
+ * Name two components the same and a spec cannot tell them apart.
+ *
+ * A spec names a target by `instanceOf`, which is the component's name formatted —
+ * so two components sharing one name collapse to a single key. An instance of either
+ * records the same thing, and a render resolves that key to whichever the manifest
+ * holds, with nothing said. A screen using a breadcrumb *trail* rendered as a single
+ * crumb that way, because a differently-shaped component answered to the same name.
+ *
+ * Reported at scan, the one place the whole component list is in hand: capture sees a
+ * single instance's main component and cannot know a second claims its name.
+ */
+function reportDuplicateComponentNames(rows: { id: string; name: string }[]): void {
+  const byName = new Map<string, string[]>();
+  for (const row of rows) {
+    const ids = byName.get(row.name) ?? [];
+    ids.push(row.id);
+    byName.set(row.name, ids);
+  }
+
+  const shared = [...byName].filter(([, ids]) => ids.length > 1);
+  if (!shared.length) return;
+
+  console.warn(`⚠ ${shared.length} component name(s) are used by more than one component — a spec cannot distinguish them:`);
+  for (const [name, ids] of shared) {
+    console.warn(`    "${name}": ${ids.join(', ')}`);
+  }
+  console.warn(`  Rename all but one in Figma, or an instance of either resolves to whichever the manifest holds.`);
+}
+
 function mergeSummary(stats: MergeStats | null): string | null {
   if (!stats) return null;
   const parts: string[] = [];
@@ -710,6 +740,7 @@ export async function runScan(
       console.log(`✓ Found ${rows.length} components (${includedCount} selected, ${excludedCount} excluded)`);
       const componentMerge = mergeSummary(stats);
       if (componentMerge) console.log(componentMerge);
+      reportDuplicateComponentNames(rows);
 
       if (compositions.length > 0) {
         const selected = compositions.filter(c => c.included).length;

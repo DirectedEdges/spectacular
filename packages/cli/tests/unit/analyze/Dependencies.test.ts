@@ -215,8 +215,8 @@ describe('DependenciesAnalyzer', () => {
         default: { elements: {} },
       };
       const { graph } = await runAll({ dsCard: card });
-      // Both are external; only one is a part of something specced here.
-      expect(graph.nodes.dsCardReviews).toMatchObject({ external: true, kind: 'subcomponent', subcomponentOf: 'dsCard' });
+      // A declared subcomponent has a record of its own; only the logo is foreign.
+      expect(graph.nodes.dsCardReviews).toMatchObject({ external: false, kind: 'subcomponent', subcomponentOf: 'dsCard' });
       expect(graph.nodes['Third Party Logo']).toMatchObject({ external: true, kind: 'foreign' });
       expect(graph.nodes['Third Party Logo'].subcomponentOf).toBeUndefined();
     });
@@ -433,13 +433,13 @@ describe('DependenciesAnalyzer', () => {
         default: { elements: {} },
       };
       const { graph } = await runAll({ dsIcon: ICON, dsTabs: tabs });
-      const edge = graph.edges.find((e: { kind: string; from: string }) => e.kind === 'slot' && e.from === 'dsTabs');
+      const edge = graph.edges.find((e: { kind: string; from: string }) => e.kind === 'slot' && e.from === 'dsTabsTab');
       expect(edge.to).toBe('dsIcon');
     });
   });
 
-  describe('subcomponent collapse', () => {
-    it('attributes subcomponent instances to the parent and drops internal $ref targets', async () => {
+  describe('subcomponent attribution', () => {
+    it('attributes subcomponent instances to the subcomponent and drops internal $ref targets', async () => {
       const checkbox = {
         anatomy: {
           root: { type: 'container' },
@@ -453,10 +453,11 @@ describe('DependenciesAnalyzer', () => {
         default: { elements: {} },
       };
       const { graph, byComponent } = await runAll({ dsIcon: ICON, dsCheckbox: checkbox });
-      const edge = graph.edges.find((e: { from: string }) => e.from === 'dsCheckbox');
+      const edge = graph.edges.find((e: { from: string }) => e.from === 'dsCheckboxControl');
       expect(edge.to).toBe('dsIcon');
       expect(Object.keys(graph.nodes)).not.toContain('dsCheckbox.control');
-      expect(byComponent.dsIcon.directDependents).toEqual(['dsCheckbox']);
+      expect(graph.nodes.dsCheckboxControl).toMatchObject({ kind: 'subcomponent', subcomponentOf: 'dsCheckbox' });
+      expect(byComponent.dsIcon.directDependents).toEqual(['dsCheckboxControl']);
     });
 
     it('collects usage sites from subcomponent variant elements', async () => {
@@ -493,7 +494,7 @@ describe('DependenciesAnalyzer', () => {
         await fs.readFile(path.join(outputDir, 'analysis', 'dependencies.byComponent.json'), 'utf-8')
       );
       expect(byComponent.dsIcon.propUsage.size.configuredBy).toBe(1);
-      expect(byComponent.dsIcon.propUsage.size.values).toEqual({ Small: ['dsCheckbox'] });
+      expect(byComponent.dsIcon.propUsage.size.values).toEqual({ Small: ['dsCheckboxControl'] });
     });
   });
 

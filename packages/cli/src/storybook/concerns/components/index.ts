@@ -15,9 +15,11 @@ import type { Concern, BuiltFile } from '../types.js';
 import type { Workspace } from '../../workspace.js';
 import { resolveSpecsLayout, SPEC_KINDS, type SpecKind } from '../../../utilities/specsLayout.js';
 import { kebabizePath } from '../../../transforms/css/values/tokens.js';
+import { toPascalCase } from '../../../transforms/naming.js';
 import { readTemplate, renderTemplate } from '../../templates.js';
 import { reportNameFor } from '../../../testing/visual/types.js';
 import { PLATFORM_LEAVES, specDisplayName, specNavFolder } from './navTitle.js';
+import { buildOverviewData, buildSubcomponentOverviewData, dependencyEdges, dependencyGraph, foundationsCatalog, foundationsTokenValues, glyphRoster, layoutInstanceClasses, subcomponentsOf } from './overview.js';
 
 /**
  * A spec document published as its own view. `examples` is deliberately not one.
@@ -34,6 +36,25 @@ const SPEC_VIEWS = [
   { leaf: 'Variants', concern: 'variants', always: true },
   { leaf: 'Supplemental', concern: 'supplemental', always: false },
   { leaf: 'Guidelines', concern: 'guidelines', always: false },
+] as const;
+
+/** The shared page-component library, emitted verbatim from templates/lib/. */
+const LIB_FILES = [
+  'styles/colors.ts',
+  'styles/text.ts',
+  'nav.ts',
+  'Dot.tsx',
+  'Swatch.tsx',
+  'DataChip.tsx',
+  'FilterChip.tsx',
+  'Tag.tsx',
+  'PickRow.tsx',
+  'butterfly.contract.ts',
+  'butterfly.css.ts',
+  'ButterflyPill.tsx',
+  'Butterfly.tsx',
+  'dataTable.css.ts',
+  'DataTable.tsx',
 ] as const;
 
 /** The folder the per-component diff pages sit in, below the views themselves. */
@@ -71,6 +92,7 @@ const PLATFORMS = [
  */
 export function viewLeaves(): string[] {
   return [
+    'Overview',
     ...PLATFORMS.map((p) => p.leaf),
     ...SPEC_VIEWS.map((v) => v.leaf),
     TESTING_FOLDER,
@@ -309,15 +331,93 @@ function reportHasSpec(ws: Workspace, candidates: string[], kindDir: string, key
 function viewPages(ws: Workspace): BuiltFile[] {
   const specTemplate = readTemplate('pages/SpecConcern.stories.tsx.tpl');
   const testingTemplate = readTemplate('pages/ComponentTesting.stories.tsx.tpl');
+  const overviewTemplate = readTemplate('pages/ComponentOverview.stories.tsx.tpl');
   const files: BuiltFile[] = [];
 
-  for (const spec of specFolders(ws)) {
+  const specs = specFolders(ws);
+  // Shared context the Overview pages bake from: resolved token values, the
+  // dependency edges, and where each component's own Overview page sits so a
+  // dependency chip can deep-link to it.
+  const componentSpecs = specs.filter((s) => s.kind === 'component');
+  const componentKeys = new Set(componentSpecs.map((s) => s.key));
+  // A spec folder of its own is the stronger claim (as the analyzer holds):
+  // a block whose derived key names a real component gets no page of its own.
+  const subSpecs = componentSpecs.map((s) => ({
+    parent: s,
+    subs: subcomponentsOf(s.folder, s.key).filter((sub) => !componentKeys.has(sub.key)),
+  }));
+  const overviewCtx = {
+    tokenValues: foundationsTokenValues(ws),
+    tokenCatalog: foundationsCatalog(ws),
+    layoutInstances: layoutInstanceClasses(ws),
+    edges: dependencyEdges(ws),
+    graph: dependencyGraph(ws),
+    navFolders: new Map([
+      // Subcomponents nav under the folder their own title names, which the
+      // emitters derive the same way — `Components/DE Card/Reviews`. Component
+      // entries come second so a folder spec's nav always wins.
+      ...subSpecs.flatMap(({ subs }) =>
+        subs.map((sub) => [sub.key, specNavFolder('component', sub.key, sub.title)] as [string, string])),
+      ...componentSpecs.map((s) => [s.key, s.navFolder] as [string, string]),
+    ]),
+  };
+
+  for (const spec of specs) {
     // The kind as the host reads it off a story id, and as the specs/ directory
     // names it — plural, where SpecKind is singular.
     const kindDir = spec.kind === 'component' ? 'components' : 'compositions';
     const dir = path.join(spec.kind, spec.key);
 
     const displayName = specDisplayName(spec.navFolder);
+
+    // Overview (POC, components only): skipped without complaint when the spec
+    // lacks the variants document the resolver needs.
+    if (spec.kind === 'component') {
+      const data = buildOverviewData(spec.key, spec.folder, overviewCtx);
+      if (data) {
+        // The emitted React stories module, imported relative to where this
+        // page is published, so the artwork renders the real component.
+        const storiesFile = path.join(ws.root, 'react', 'src', 'components', toPascalCase(spec.key), 'stories.tsx');
+        const pageDir = path.join(ws.root, 'storybook', 'content', 'components', dir);
+        const reactImport = fs.existsSync(storiesFile)
+          ? `import * as reactStories from '${path.relative(pageDir, storiesFile).replace(/\\/g, '/').replace(/\.tsx$/, '')}';`
+          : 'const reactStories: any = null;';
+        files.push({
+          path: path.join(dir, 'Overview.stories.tsx'),
+          content: renderTemplate(overviewTemplate, {
+            NAV_TITLE: `${spec.navFolder}/Overview`,
+            PAGE_HEADING: JSON.stringify(displayName),
+            OVERVIEW_DATA: JSON.stringify(data),
+            REACT_STORIES_IMPORT: reactImport,
+            RUNTIME_IMPORT: "import { makeOverviewPage } from '../../overviewRuntime';\nimport GLYPHS from '../../glyphs.json';",
+          }),
+        });
+      }
+
+      // One Overview per subcomponent block, inside the subcomponent's own
+      // sidebar folder, built from the parent's api/variants documents.
+      for (const sub of subSpecs.find((s) => s.parent === spec)?.subs ?? []) {
+        const subData = buildSubcomponentOverviewData(sub, overviewCtx);
+        if (!subData) continue;
+        const subNav = overviewCtx.navFolders.get(sub.key)!;
+        const subDirName = toPascalCase(sub.name);
+        const subStories = path.join(ws.root, 'react', 'src', 'components', toPascalCase(spec.key), subDirName, 'stories.tsx');
+        const subPageDir = path.join(ws.root, 'storybook', 'content', 'components', dir, subDirName);
+        const subReactImport = fs.existsSync(subStories)
+          ? `import * as reactStories from '${path.relative(subPageDir, subStories).replace(/\\/g, '/').replace(/\.tsx$/, '')}';`
+          : 'const reactStories: any = null;';
+        files.push({
+          path: path.join(dir, subDirName, 'Overview.stories.tsx'),
+          content: renderTemplate(overviewTemplate, {
+            NAV_TITLE: `${subNav}/Overview`,
+            PAGE_HEADING: JSON.stringify(specDisplayName(subNav)),
+            OVERVIEW_DATA: JSON.stringify(subData),
+            REACT_STORIES_IMPORT: subReactImport,
+            RUNTIME_IMPORT: "import { makeOverviewPage } from '../../../overviewRuntime';\nimport GLYPHS from '../../../glyphs.json';",
+          }),
+        });
+      }
+    }
 
     for (const view of SPEC_VIEWS) {
       if (!view.always && !hasSpecDoc(spec.folder, view.concern)) continue;
@@ -374,6 +474,20 @@ export const components: Concern = {
         path: 'modes.json',
         content: JSON.stringify(deriveModes(ws, ws.config.conventions.storybook?.modes), null, 2) + '\n',
       },
+      // The workspace token catalogue, published once and imported by every
+      // Overview page — baking it per page multiplied ~130KB across the
+      // catalogue and made every publish rewrite megabytes.
+      { path: 'tokenCatalog.json', content: JSON.stringify(foundationsCatalog(ws)) + '\n' },
+      // The Overview runtime, likewise: ~100KB of page code published once,
+      // so a template change rewrites one module instead of every page.
+      { path: 'overviewRuntime.tsx', content: readTemplate('pages/OverviewRuntime.tsx.tpl') },
+      // The shared page-component library (one file per component, script +
+      // css + contract). Published here because this concern always detects,
+      // so `lib/` exists for every consumer; analysis pages import it as
+      // `../components/lib/…`.
+      ...LIB_FILES.map((f) => ({ path: `lib/${f}`, content: readTemplate(`lib/${f}.tpl`) })),
+      // The workspace glyph roster, for the props panel's icon autocomplete.
+      { path: 'glyphs.json', content: JSON.stringify(glyphRoster(ws)) + '\n' },
       // Always written, empty list included: a consumer importing it at build
       // time must resolve before the workspace has a composition.
       { path: 'compositions.json', content: JSON.stringify(deriveCompositions(ws), null, 2) + '\n' },
