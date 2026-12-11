@@ -9,8 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Color styles in the foundations analysis resolve to their hex value**, sampled from a node using the style — the same answer variables already carried. Gradients and multi-paint stacks still state no single value.
+- **Every component's Storybook folder opens with an interactive Overview page** — the rendered component driven by its props, the anatomy tree for the current variant, per-element styling with layered overrides, and its dependency diagram linking to neighbouring components.
 - **Storybook's Dependencies page opens as a four-column catalogue of every component**, filterable by All, Roots, Leaves, Isolated, or External, with each row opening an egocentric diagram centred on that component.
 - **`specs analyze dependencies` now reports what each node is** — component, composition, subcomponent, or external to the library — with the declaring parent for subcomponents and an origin (slot fill or documented usage) on example edges.
+  - Dependencies declared inside a subcomponent's anatomy now belong to that subcomponent — a badge placed in a card's reviews block shows as the reviews depending on the badge, while the card itself only records composing its reviews block.
 
 ### Removed
 
@@ -18,12 +21,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A token duplicated by name keeps its resolved value in the foundations analysis.** When a library holds twin variables under one path and only one resolves, the resolving twin's value wins instead of whichever was read first.
 - **`specs scan` reports component names used by more than one component.** A spec names a target by `instanceOf`, which is the component's name formatted, so two components sharing a name collapse to one key and a render resolves it to whichever the manifest holds. Scan is the one place the whole component list is in hand; capture sees a single instance's main component and cannot know a second claims its name.
 - **A style's publishing key reaches the generator, so a spec names a style the same way whichever runtime read it.** The key was already in hand when foundations were loaded but was never recorded on the style, leaving `specs generate` to fall back to a node id that resolves only in the file it came from.
 - **A spec captured over the bridge carries its styling and themes documents**, written by `specs generate --from-bridge` alongside api, variants, and examples — the same five files a workspace spec folder holds.
 - **Checkbox and switch role components render their variants correctly in React**, with each state—hover, pressed, error, disabled, selected—displaying distinctly; hidden controls stay hidden and disabled cursor affordance matches.
 
 ### Changed
+
+- **Report pages in the published Storybook draw their shared pieces from one source written once at publish** — dependency diagram, report table, chips and pills, color and text styles — with filter chips and tab pills now sharing one style.
 
 ### Removed
 
