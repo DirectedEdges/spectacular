@@ -31,6 +31,55 @@ import {
 
 const SETTLE_MS = 150;
 const WORKERS = 8;
+
+/**
+ * The width of a PNG, from its IHDR header, or undefined when the file is
+ * absent or not a PNG. Reads 24 bytes rather than decoding the image.
+ */
+function pngWidth(file: string): number | undefined {
+  let fd: number | undefined;
+  try {
+    fd = fs.openSync(file, 'r');
+    const head = Buffer.alloc(24);
+    if (fs.readSync(fd, head, 0, 24, 0) < 24) return undefined;
+    if (head.readUInt32BE(0) !== 0x89504e47) return undefined;
+    return head.readUInt32BE(16);
+  } catch {
+    return undefined;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
+}
+
+/**
+ * The width to pin the render to: the baseline's own, in CSS pixels.
+ *
+ * The manifest records `absoluteBoundingBox.width`, and for a text node that
+ * auto-resizes, Figma's image export does not come back at that width — in
+ * both directions, by up to 166px on a real library. Pinning the render to the
+ * box while scoring it against the export guarantees a dimension mismatch that
+ * no styling change can close: every overlapping pixel matches and the pair
+ * still fails. Measuring the artifact we actually diff against removes a whole
+ * class of failures that were never about fidelity.
+ *
+ * Falls back to the recorded box when no baseline exists yet — a first shoot
+ * before capture still pins to something sane.
+ */
+function pinnedWidth(
+  baselineFile: string,
+  recorded: number | undefined,
+  scale: number,
+): number | undefined {
+  const px = pngWidth(baselineFile);
+  // Rounded, deliberately. A baseline with an odd pixel width at scale 2 came
+  // from a node half a CSS pixel wide, and no pinned width reproduces it: the
+  // screenshot is taken at integer device pixels, so passing the fraction
+  // through just moves the miss from +1 to -1 (measured: 132 pairs off by +1
+  // rounded, 130 off by -1 fractional). What is left is a sub-pixel tolerance
+  // question for `dimTolerancePx`, not something the pin can close.
+  if (px && scale > 0) return Math.round(px / scale);
+  return recorded;
+}
 // Scrollbars are hidden as well as motion frozen: once content exceeds the
 // viewport, headless Chromium's classic scrollbar steals layout width and a
 // 1900px-wide page measures 1892 — a dw the design never had (specs#718).
@@ -276,9 +325,15 @@ export async function runShoot(
       const url =
         `${host}/iframe.html?id=${resolved.story.id}&viewMode=story` +
         (overlayQs ? `&args=${overlayQs}` : '');
+      const baselineFile = path.join(
+        vw.dirFor('figma', kind, key),
+        `${sanitizeNodeId(variant.nodeId)}.png`,
+      );
       tasks.push({
         url,
-        width: variant.pinWidth ? variant.size?.[0] : undefined,
+        width: variant.pinWidth
+          ? pinnedWidth(baselineFile, variant.size?.[0], manifest.$meta.scale)
+          : undefined,
         height: variant.size?.[1],
         pinHeight: variant.pinHeight,
         interaction: variant.interaction,
