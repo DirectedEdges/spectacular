@@ -161,6 +161,13 @@ export class CssTransformer implements Transformer {
       const subClass = toKebab(subComponentKey(componentKey, subKey));
       const subFilePrefix = capitalize(subKey);
       const subTypes = anatomyTypes((apiSubs[subKey] ?? {}) as Record<string, unknown>);
+      // A subcomponent's roles, which this sheet needs for the same reason the
+      // parent's does: a role replaces an element's tag, and what the new tag
+      // brings has to be neutralised. Omitting them left every subcomponent
+      // that a role turns into a <button> wearing the browser's own chrome —
+      // an accordion item and a disclosure trigger drawn as grey system
+      // buttons inside a design of white rows.
+      const subRoles = anatomyRoles((apiSubs[subKey] ?? {}) as Record<string, unknown>);
       const subSheet = (rootAs: RootForm) =>
         buildCssLines({
           componentClass: subClass,
@@ -168,6 +175,7 @@ export class CssTransformer implements Transformer {
           tokensFormat,
           context,
           elemTypes: subTypes,
+          elemRoles: subRoles,
           images: { examples, relPrefix: IMAGES_FROM_SUBCOMPONENT },
           rootAs,
         });
