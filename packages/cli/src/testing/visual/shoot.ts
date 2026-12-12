@@ -69,7 +69,15 @@ function pinnedWidth(
   baselineFile: string,
   recorded: number | undefined,
   scale: number,
+  hasInk: boolean,
 ): number | undefined {
+  // An export whose render bounds exceed the node box — a shadow or a blur
+  // bleeding past the edge — is wider than the element will ever be, and the
+  // manifest already records that difference as `ink`. Pinning to the bled
+  // width stretches the render past its own box and fails pairs that passed:
+  // it cost three workspaces around twenty pairs before this guard. The box is
+  // the right pin there, and the diff aligns the two through `ink`.
+  if (hasInk) return recorded;
   const px = pngWidth(baselineFile);
   // Rounded, deliberately. A baseline with an odd pixel width at scale 2 came
   // from a node half a CSS pixel wide, and no pinned width reproduces it: the
@@ -134,6 +142,40 @@ interface ShootTask {
   shots: Array<Record<string, unknown>>;
 }
 
+/**
+ * The box enclosing every rendered root child, in page coordinates, or null
+ * when nothing has area. Children with no area are skipped: a visually-hidden
+ * native input is positioned off its own box and would otherwise stretch the
+ * union to the whole viewport.
+ */
+async function unionBox(
+  page: any,
+): Promise<{ x: number; y: number; width: number; height: number } | null> {
+  return page.evaluate(() => {
+    const root = document.querySelector('#storybook-root');
+    if (!root) return null;
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    const hidden = (el: Element): boolean => {
+      const s = getComputedStyle(el);
+      // The screen-reader-only idioms. A clipped 1px box paints nothing, but it
+      // has area and a negative margin, so it drags the union a pixel past the
+      // content on every control whose role injects one.
+      if (s.clip === 'rect(0px, 0px, 0px, 0px)') return true;
+      if (s.clipPath === 'inset(50%)') return true;
+      return s.visibility === 'hidden' || s.opacity === '0';
+    };
+    for (const child of Array.from(root.children)) {
+      const rect = (child as Element).getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      if (hidden(child as Element)) continue;
+      l = Math.min(l, rect.left); t = Math.min(t, rect.top);
+      r = Math.max(r, rect.right); b = Math.max(b, rect.bottom);
+    }
+    if (!Number.isFinite(l)) return null;
+    return { x: l + window.scrollX, y: t + window.scrollY, width: r - l, height: b - t };
+  });
+}
+
 async function shootOne(page: any, task: ShootTask): Promise<void> {
   const { url, dest, width } = task;
   fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -182,7 +224,15 @@ async function shootOne(page: any, task: ShootTask): Promise<void> {
     }
     await page.waitForTimeout(SETTLE_MS);
   }
-  let box = await el.boundingBox({ timeout: 5000 });
+  // The union of every root child, not the first one. A role that injects a
+  // sibling emits a fragment — checkbox and switch put a visually-hidden
+  // native input ahead of the click-target label, and a collapsing textbox
+  // lifts its label and description out beside the control — so `.first()`
+  // measures the hidden input and captures a 2px sliver of a component that
+  // renders correctly. Zero-area children are skipped so a hidden input
+  // cannot drag the box open either.
+  let box = await unionBox(page);
+  if (!box) box = await el.boundingBox({ timeout: 5000 });
   // Content-less overlay roots collapse to zero height and a zero-size
   // screenshot times out. Retry at the authored height — only on collapse.
   if ((!box || box.height === 0) && task.height) {
@@ -332,7 +382,7 @@ export async function runShoot(
       tasks.push({
         url,
         width: variant.pinWidth
-          ? pinnedWidth(baselineFile, variant.size?.[0], manifest.$meta.scale)
+          ? pinnedWidth(baselineFile, variant.size?.[0], manifest.$meta.scale, !!variant.ink)
           : undefined,
         height: variant.size?.[1],
         pinHeight: variant.pinHeight,
