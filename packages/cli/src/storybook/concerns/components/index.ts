@@ -353,11 +353,15 @@ function viewPages(ws: Workspace): BuiltFile[] {
     edges: dependencyEdges(ws),
     graph: dependencyGraph(ws),
     navFolders: new Map([
-      // Subcomponents nav under the folder their own title names, which the
-      // emitters derive the same way — `Components/DE Card/Reviews`. Component
-      // entries come second so a folder spec's nav always wins.
-      ...subSpecs.flatMap(({ subs }) =>
-        subs.map((sub) => [sub.key, specNavFolder('component', sub.key, sub.title)] as [string, string])),
+      // Subcomponents nav inside their parent's folder — `Components/DE Card/
+      // Reviews`. Derived from the parent rather than from the subcomponent's
+      // own title, because the title only yields that shape when the library
+      // separates with a slash: a `{C}.{S}` convention names the subcomponent
+      // `Accordion.Item`, which read as a title put every subcomponent at the
+      // top level of the sidebar beside real components. Component entries
+      // come second so a folder spec's nav always wins.
+      ...subSpecs.flatMap(({ parent, subs }) =>
+        subs.map((sub) => [sub.key, `${parent.navFolder}/${sub.name}`] as [string, string])),
       ...componentSpecs.map((s) => [s.key, s.navFolder] as [string, string]),
     ]),
   };
