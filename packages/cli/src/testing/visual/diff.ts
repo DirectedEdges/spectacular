@@ -471,10 +471,20 @@ export function writeMarkdown(vw: VisualWorkspace, report: any): string {
     lines.push(`\n> Dependency cycles (no strict order): ${JSON.stringify(report.analysis.cycles)}`);
   }
 
+  /** Shootable variants no pair scored, whatever kept each one out. */
+  const unshot = (s: Record<string, number | null>): number =>
+    (s.deferred ?? 0) + (s.noStory ?? 0) + (s.noBaseline ?? 0) + (s.slotHug ?? 0) + (s.unsupported ?? 0);
+
   const table = (rows: any[], section: Record<string, any>) => {
     lines.push('');
-    lines.push('| spec | depth | pass | fail | fail % | diffed | ignored | mean % | max % | pass at | Δ mean vs prev |');
-    lines.push('|---|---|---|---|---|---|---|---|---|---|---|');
+    // `not shot` is every variant the manifest called shootable that no pair
+    // scored — deferred interactions, slot-hug frames, a missing story. The
+    // counts were in the summary and nowhere a reader looks: a row reading
+    // "9 diffed" said nothing about the 18 more the spec declares, so a
+    // workspace read healthier than it is and a regression in an unshot
+    // variant was invisible.
+    lines.push('| spec | depth | pass | fail | fail % | diffed | not shot | ignored | mean % | max % | pass at | Δ mean vs prev |');
+    lines.push('|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (const row of rows) {
       const c = section[row.key];
       const delta =
@@ -484,7 +494,7 @@ export function writeMarkdown(vw: VisualWorkspace, report: any): string {
       lines.push(
         `| ${displayName(row.key)} | ${row.depth ?? '?'} | ${row.pass} | ${row.fail} | ` +
           `${c.summary.variants ? `${Math.round((row.fail / c.summary.variants) * 100)}%` : '—'} | ` +
-          `${row.diffed} | ${row.ignored || ''} | ` +
+          `${row.diffed} | ${unshot(c.summary) || ''} | ${row.ignored || ''} | ` +
           `${row.meanDiffPct ?? '—'} | ${row.maxDiffPct ?? '—'} | ${row.passPct}% | ${delta} |`,
       );
     }
