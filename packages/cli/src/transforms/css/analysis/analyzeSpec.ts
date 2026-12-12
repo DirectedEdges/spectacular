@@ -28,8 +28,17 @@ export interface SpecAnalysis {
   parentOf: Map<string, string>;
   /** Keys whose strokes are a gradient in any layer. */
   gradientStrokeKeys: Set<string>;
-  /** The parent's flex direction, for FILL sizing translation. */
-  parentLayoutMode(elemKey: string): string | null;
+  /**
+   * The parent's flex direction, for FILL sizing translation.
+   *
+   * `override` supplies a variant's own elements, so a variant that turns its
+   * parent from a column into a row is read with that direction rather than the
+   * default's. Without it a child's main and cross axes swap silently: a card
+   * whose media is cross-axis FILL in the default read as main-axis FILL under
+   * the horizontal variant and emitted `flex: 1 0 0`, which overrode the fixed
+   * 200px the same variant declared.
+   */
+  parentLayoutMode(elemKey: string, override?: Record<string, Record<string, unknown>>): string | null;
   /** The parent's cross-axis alignment, which decides whether a flex child stretches. */
   parentCrossAxisAlignment(elemKey: string): string | null;
   /** Per-element flags `styleToCSS` needs. */
@@ -101,11 +110,19 @@ export function analyzeSpec(
    * parent that is a composed instance keeps its direction in its own spec, where
    * the slot element declares it (see ./slotDirection.ts).
    */
-  const parentAxes = (elemKey: string): SlotDirection => {
+  const parentAxes = (
+    elemKey: string,
+    override?: Record<string, Record<string, unknown>>,
+  ): SlotDirection => {
     const parent = parentOf.get(elemKey);
     if (!parent) return {};
     const element = (defaultElements[parent] ?? {}) as Record<string, unknown>;
-    const styles = (element.styles ?? {}) as Record<string, unknown>;
+    // The variant's own styles for the parent win where it states a direction:
+    // a delta that reorients its parent changes which axis is main for every
+    // child under it. Anything the delta does not state falls back to the
+    // default, which is what a delta means.
+    const variantStyles = (override?.[parent]?.styles ?? {}) as Record<string, unknown>;
+    const styles = { ...((element.styles ?? {}) as Record<string, unknown>), ...variantStyles };
     const consumed = ((element.$extensions as Record<string, Record<string, unknown>> | undefined)
       ?.['com.figma']?.styles ?? {}) as Record<string, unknown>;
     const own = (key: 'layoutMode' | 'crossAxisAlignment'): string | undefined => {
@@ -121,7 +138,10 @@ export function analyzeSpec(
       slotDirection(instanceOf, (element.propConfigurations ?? {}) as Record<string, unknown>) ?? {}
     );
   };
-  const parentLayoutMode = (elemKey: string): string | null => parentAxes(elemKey).layoutMode ?? null;
+  const parentLayoutMode = (
+    elemKey: string,
+    override?: Record<string, Record<string, unknown>>,
+  ): string | null => parentAxes(elemKey, override).layoutMode ?? null;
   const parentCrossAxisAlignment = (elemKey: string): string | null =>
     parentAxes(elemKey).crossAxisAlignment ?? null;
   const parentIsAutoLayout = (elemKey: string): boolean => {
