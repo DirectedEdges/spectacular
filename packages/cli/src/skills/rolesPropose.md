@@ -74,6 +74,14 @@ The bridge is a gate on **writing**, not on proposing. `specs-cli.roles.apply` c
 
    A component taking no control role is a normal answer and goes in the no-role list of step 8 with its reason. What is never acceptable is a component the report does not mention.
 
+   **Then decide which element carries it — for a collapsing control, this is the whole ballgame.** `textbox` and its siblings collapse their subtree into a native control: annotated parts are consumed or lifted, and everything else is dropped. So the role goes on **the innermost element that represents the control**, never on the frame that holds its adornments.
+
+   Measured on five libraries, the two that annotate the inner element lose nothing. The three that annotate the outer frame each lose their field's leading icon and clear button, and one lost the field's entire visual box — its background, border, radius and padding lived on the inner element the collapse discarded, so the input rendered bare while a stylesheet rule for a dropped element sat unused beside it.
+
+   The tell is in the anatomy you already read: if the candidate element's own styles are layout alone — `layoutMode`, `itemSpacing`, a width — and a descendant carries `backgroundColor`, `strokes`, `cornerRadius` and `padding`, that descendant is the control and the candidate is its wrapper. Propose the descendant.
+
+   Resolution warns about what a collapse will drop, so a proposal that trips those warnings is one to re-read before applying, not after.
+
    **Then check each control against the parts it accepts.** This is the half that can see what is *absent* — an element-by-element walk only ever looks at elements that exist, so a part the design never drew is invisible to it.
 
    Each control role's page carries a "Roles" table listing the parts it accepts. Read it as a checklist and ask, for every control you are proposing: does this component have an element for each part, and if not, why not?
