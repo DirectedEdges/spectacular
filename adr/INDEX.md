@@ -4,6 +4,7 @@
 
 | # | Title | Highlights |
 |---|-------|------------|
+| 134 | Whether a Stroke Occupies Layout Space Is a Declared Fact | (reserved, draft on `134-stroke-layout`) |
 | 133 | A Declared `match` Is a Precondition, Not a Second Door | (reserved, draft on `132-primitive-render-authority`) |
 | 132 | The Conventions Table Governs Rendering a Promoted Primitive Back | (reserved, draft on `132-primitive-render-authority`) |
 | 129 | Consolidated Roots Record the Collapsed Child's Styles | (reserved, draft on `129-consolidated-root-child-styles`) |
