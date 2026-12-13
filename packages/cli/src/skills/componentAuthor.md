@@ -79,6 +79,8 @@ specs validate <key> --authored
 
 Zero errors before touching the next file. Fix the file the error names, re-run, repeat. Never proceed past a validation error — with one expected exception: **a slot-bearing component's `variants.yaml` fails once by design**, because its `children.examples[0]` `$slotContent` pointer targets a slot-content example you have not authored yet. That dangling-pointer error means "author examples next," never "rework the binding."
 
+**`defaultSlot: true` needs the library's `slots.default` convention declared.** Validation passes without it and the component still emits no default content, so check `config/conventions/specs.yaml` before writing the prop — the block ships commented out. If it is, say so and leave the prop a named slot: raising the convention is a library-wide decision. `references/slots.md` carries the shape.
+
 ## 4. Author variants.yaml, then validate
 
 **Before writing a delta, multiply the axes.** A Figma component set is the cross product of its variant axes, not the number of `variants[]` entries you write — so compute it from `api.yaml`'s enum lengths and state the product (`mode 2 × itemSpacing 10 × padding 7 = 140`). Over 100, stop and get the human's approval: name the number, name the risk — render time, and a set large enough to make their Figma file unusable — and offer the alternative of fewer enum values or fewer axes. `rules/variants.yaml · variantBudget` carries the rule; a round that skipped this arithmetic rendered 990 frames and locked a human's Figma file.
