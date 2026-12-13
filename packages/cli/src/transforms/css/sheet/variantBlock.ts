@@ -202,7 +202,7 @@ export function variantBlockLines(input: VariantBlockInput): string[] {
       }
       const decls = [
         ...revealDecls,
-        ...layoutToCSS(styles, tokensFormat, facts.parentLayoutMode(elemKey, variantElements), false, facts.parentCrossAxisAlignment(elemKey), elemTypes[elemKey] === 'instance'),
+        ...layoutToCSS(styles, tokensFormat, facts.parentLayoutMode(elemKey, variantElements), false, facts.parentCrossAxisAlignment(elemKey), elemTypes[elemKey] === 'instance', facts.instanceRootSize(elemKey)),
         ...styleToCSS(styles, tokensFormat, elemTypes[elemKey], facts.styleOptions(elemKey)),
         ...ratioReleaseDecls(styles, defaultElements[elemKey]),
       ];

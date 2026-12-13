@@ -53,7 +53,7 @@ export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult 
       : composedSelector(elemSelector(componentClass, elemKey), elemTypes[elemKey]);
     const styles = (elem.styles ?? {}) as Record<string, unknown>;
     const decls = [
-      ...layoutToCSS(styles, tokensFormat, facts.parentLayoutMode(elemKey), true, facts.parentCrossAxisAlignment(elemKey), elemTypes[elemKey] === 'instance'),
+      ...layoutToCSS(styles, tokensFormat, facts.parentLayoutMode(elemKey), true, facts.parentCrossAxisAlignment(elemKey), elemTypes[elemKey] === 'instance', facts.instanceRootSize(elemKey)),
       ...styleToCSS(styles, tokensFormat, elemTypes[elemKey], { ...facts.styleOptions(elemKey), isDefaultBlock: true }),
     ];
     if ('backgroundImage' in styles) {

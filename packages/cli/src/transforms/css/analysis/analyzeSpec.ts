@@ -10,6 +10,13 @@ import { impliesAbsolute } from '../style/styleToCSS.js';
 import { isGradient, isGradientToken } from '../values/gradients.js';
 import { slotContentStylesOf, type SlotContentStyles } from './contentStylesRead.js';
 import { NO_SLOT_DIRECTION, type SlotDirection, type SlotDirectionResolver } from './slotDirection.js';
+import {
+  NO_INSTANCE_ROOT_SIZE,
+  NO_ROOT_SIZE,
+  rootSizeOf,
+  type InstanceRootSize,
+  type InstanceRootSizeResolver,
+} from './instanceRootSize.js';
 import { parseLayout } from '../style/layoutTree.js';
 import { collectLayoutKeys, collectParents, collectStackingFixes } from './layoutQueries.js';
 import { COLLAPSING_ROLES } from '../../states.js';
@@ -58,6 +65,8 @@ export interface SpecAnalysis {
    * slot elements, so the read is cached per element.
    */
   contentStylesOf(elemKey: string): SlotContentStyles;
+  /** Which axes a composed instance's own root pins (see ./instanceRootSize.ts). */
+  instanceRootSize(elemKey: string): InstanceRootSize;
 }
 
 export function analyzeSpec(
@@ -65,6 +74,8 @@ export function analyzeSpec(
   elemRoles: Record<string, string>,
   /** How a composed instance lays its default-slot content out. */
   slotDirection: SlotDirectionResolver = NO_SLOT_DIRECTION,
+  /** Which axes a composed instance's own root pins. */
+  instanceRootSizeOf: InstanceRootSizeResolver = NO_INSTANCE_ROOT_SIZE,
 ): SpecAnalysis {
   // A component's variants document wraps its base state in `default`; a composition has
   // no variants to vary against, so its `elements` and `layout` sit at the top level
@@ -200,6 +211,24 @@ export function analyzeSpec(
     }
     return read;
   };
+  // A reference is spelled two ways. A top-level component is named outright and
+  // lives in its own folder; a subcomponent is a pointer into this same document,
+  // so the answer is already in hand and no file is read for it.
+  const SUBCOMPONENT_REF = '#/subcomponents/';
+  const instanceRootSize = (elemKey: string): InstanceRootSize => {
+    const instanceOf = (defaultElements[elemKey] ?? {}).instanceOf;
+    if (typeof instanceOf === 'string') return instanceRootSizeOf(instanceOf);
+    const ref = (instanceOf as { $ref?: unknown } | undefined)?.$ref;
+    if (typeof ref !== 'string' || !ref.startsWith(SUBCOMPONENT_REF)) return NO_ROOT_SIZE;
+    const subcomponents = (variantsYaml.subcomponents ?? {}) as Record<string, Record<string, unknown>>;
+    const sub = subcomponents[ref.slice(SUBCOMPONENT_REF.length)];
+    const elements = (((sub?.default ?? {}) as Record<string, unknown>).elements ?? {}) as Record<
+      string,
+      Record<string, unknown>
+    >;
+    return rootSizeOf(elements.root?.styles as Record<string, unknown> | undefined);
+  };
+
   const consumedByCollapse = new Map<string, 'value' | 'placeholder'>();
   if (collapseControl) {
     for (const [elemKey, role] of Object.entries(elemRoles)) {
@@ -222,5 +251,6 @@ export function analyzeSpec(
     collapseControl,
     consumedByCollapse,
     contentStylesOf,
+    instanceRootSize,
   };
 }

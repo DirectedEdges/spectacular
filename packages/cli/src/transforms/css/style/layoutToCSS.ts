@@ -72,6 +72,8 @@ export function layoutToCSS(
   parentCrossAxisAlignment?: string | null,
   /** True for a composed instance, which brings sizing of its own to override. */
   isInstance = false,
+  /** Which axes a composed instance's own root pins (see ../analysis/instanceRootSize.ts). */
+  instanceRootSize: { width: boolean; height: boolean } = { width: false, height: false },
 ): string[] {
   const decls: string[] = [];
 
@@ -186,7 +188,7 @@ export function layoutToCSS(
   if ('layoutSizingHorizontal' in styles) {
     const v = styles.layoutSizingHorizontal as string | undefined;
     if (v === 'HUG') {
-      if (!(mainIsHorizontal && mainHugs)) decls.push('width: fit-content');
+      if (!instanceRootSize.width && !(mainIsHorizontal && mainHugs)) decls.push('width: fit-content');
     } else if (v === 'FILL') {
       if (mainIsHorizontal) decls.push('flex: 1 0 0');
       else if (!(mainIsVertical && crossStretches)) decls.push('width: 100%');
@@ -196,7 +198,7 @@ export function layoutToCSS(
   if ('layoutSizingVertical' in styles) {
     const v = styles.layoutSizingVertical as string | undefined;
     if (v === 'HUG') {
-      if (!(mainIsVertical && mainHugs)) decls.push('height: fit-content');
+      if (!instanceRootSize.height && !(mainIsVertical && mainHugs)) decls.push('height: fit-content');
     } else if (v === 'FILL') {
       if (mainIsVertical) decls.push('flex: 1 0 0');
       else if (!(mainIsHorizontal && crossStretches)) decls.push('height: 100%');

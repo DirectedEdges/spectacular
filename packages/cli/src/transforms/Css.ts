@@ -26,6 +26,7 @@ import { resolveRules } from './css/rules/index.js';
 import { loadExamples } from './examples.js';
 import { analyzeSpec } from './css/analysis/analyzeSpec.js';
 import { slotDirectionResolver } from './css/analysis/slotDirection.js';
+import { instanceRootSizeResolver } from './css/analysis/instanceRootSize.js';
 import { resolveSpecsLayout } from '../utilities/specsLayout.js';
 import { anatomyRoles, anatomyTypes, apiPropsOf } from './css/analysis/readApi.js';
 import { disabledSelectorFor, focusSelectorFor, rootSelector, hasProxyInput, relocatedSelectorFor } from './css/sheet/selectors.js';
@@ -270,6 +271,7 @@ function buildCssLines(input: SheetInput): string[] {
     variantsYaml,
     elemRoles,
     slotDirectionResolver(resolveSpecsLayout(input.context.specsRoot).dirFor('component')),
+    instanceRootSizeResolver(resolveSpecsLayout(input.context.specsRoot).dirFor('component')),
   );
 
   const base = defaultBlockLines({ componentClass, rootAs, tokensFormat, elemTypes, elemRoles, images, facts, apiProps });

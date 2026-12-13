@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A style's publishing key reaches the generator, so a spec names a style the same way whichever runtime read it.** The key was already in hand when foundations were loaded but was never recorded on the style, leaving `specs generate` to fall back to a node id that resolves only in the file it came from.
 - **Every spec `specs generate` writes carries its styling and themes documents**, alongside api, variants and examples — the same five files a workspace spec folder holds, whether the run came from a Figma file or from a bridge capture.
 - **Checkbox and switch role components render their variants correctly in React**, with each state—hover, pressed, error, disabled, selected—displaying distinctly; hidden controls stay hidden and disabled cursor affordance matches.
+- **A composed instance that declares its own size keeps it when its parent hugs.** HUG on an instance means the component's natural size, so the parent now says nothing about an axis the target's own root pins — a glyph-painting element has no DOM content for `fit-content` to measure, and the parent's doubled class outranks the target's own rule.
 
 ### Changed
 
