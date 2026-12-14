@@ -50,6 +50,8 @@ export type Styles = Partial<{
   strokeWeight: Style | Sides;
   /** Dash pattern for a stroke. Present (non-null) when the stroke is dashed; null or absent when solid. Structural property — not token-bindable. @since 0.27.0 */
   strokeDashPattern: StrokeDashPattern | null;
+  /** Whether the stroke's weight counts toward the element's own size, so padding is measured inside it. Meaningful on elements that lay out their children. Structural property — not token-bindable. @since 0.43.0 */
+  strokeIncludedInLayout: boolean;
   typography: TokenReference | OverriddenTypographyReference | Typography;
   /** Horizontal text alignment using logical inline-axis directions (`START`/`END`). `JUSTIFY` maps from Figma's `JUSTIFIED`. Structural property — not token-bindable. Present on TEXT element type only. @since 0.29.0 */
   textAlignHorizontal: TextAlignHorizontal;
@@ -629,6 +631,7 @@ export type StyleKey =
   | 'strokeAlign'
   | 'strokeWeight'
   | 'strokeDashPattern'
+  | 'strokeIncludedInLayout'
   | 'typography'
   | 'textAlignHorizontal'
   | 'textAlignVertical'

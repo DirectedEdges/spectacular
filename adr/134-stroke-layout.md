@@ -3,7 +3,7 @@
 **Branch**: `134-stroke-layout`
 **Created**: 2026-12-13
 **Status**: DRAFT
-**Summary**: *(written at implementation — see `/specs.adr.implement`)*
+**Summary**: A `strokeIncludedInLayout` boolean says whether a stroke occupies space in the element's box, beside weight and alignment.
 **Deciders**: Nathan Curtis (author)
 **Supersedes**: *(none)*
 
@@ -139,9 +139,9 @@ Plainer English for the same fact.
 
 ### Decision 3 — Which elements carry the member, and what absence means
 
-#### Option A: The three frame-backed element types, omitted when false *(Selected)*
+#### Option A: The stacking container element types, omitted when false *(Selected)*
 
-The member is emitted on `container`, `slot` and `instance` — the element types backed by the Figma nodes that declare the property — and only where a runtime's payload actually carries the value. `false` is the declared default, so an absent key and `false` mean the same thing and the key is omitted when false, as `clipsContent` and `wrap` already are.
+The member is emitted on `container` and `slot`, and only where the element both stacks its children and carries a visible stroke. `false` is the declared default, so an absent key and `false` mean the same thing and the key is omitted when false, as `clipsContent` and `wrap` already are.
 
 ```yaml
 # Declared in schema/styles.schema.json
@@ -150,6 +150,8 @@ strokeIncludedInLayout:
   description: "Whether the stroke's thickness is charged to the element's own box."
   default: false
 ```
+
+An `instance` is excluded, and the reason is the contract's own, not a convenience. An instance records no stroke at all — not its paint, not its weight, not its alignment — because its appearance is inherited from the component it instantiates. A member stating whether *that* stroke occupies layout space would be the only stroke fact an instance carries, which a consumer could not act on. If an instance's appearance ever becomes recorded, this member joins it with the rest.
 
 **Pros**:
 - Presence tracks the source declaration exactly. The property applies only to auto-layout frames, so emitting it on a rectangle would state something no one declared.
@@ -171,7 +173,7 @@ strokeIncludedInLayout:
 
 ## Decision
 
-A single optional boolean joins `Styles`, named `strokeIncludedInLayout`, defaulting to `false`, present on the `container`, `slot` and `instance` element types.
+A single optional boolean joins `Styles`, named `strokeIncludedInLayout`, defaulting to `false`, present on the `container` and `slot` element types where the element stacks its children.
 
 ### Type changes (`types/`)
 
@@ -223,12 +225,14 @@ No new definition is added, so Constitution I's named-definition obligation is n
 | File | Change | Bump |
 |------|--------|------|
 | `mappings/bindings/_defaults.json` | Added `defaults.strokeIncludedInLayout` with `assumed: false`, declared by the schema property's `default` | PATCH |
-| `mappings/bindings/figma.json` | Added `concepts.styles.strokeIncludedInLayout`, bound to the node property, on the `component`, `frame`, `slot` and `instance` elements | PATCH |
-| `mappings/bindings/css.json` | Added `concepts.styles.strokeIncludedInLayout`, and added the key to `concepts.styleRules.strokeRendering.keys` | PATCH |
-| `mappings/bindings/react.json`, `mappings/bindings/webcomponents.json` | Added the concept where each platform declares style concepts | PATCH |
+| `mappings/bindings/figma.json` | Added `concepts.styles.strokeIncludedInLayout`, `bound`, targeting the node property on the `component`, `frame` and `slot` elements | PATCH |
+| `mappings/bindings/css.json` | Added `concepts.styles.strokeIncludedInLayout`, `bound`, and added the key to `concepts.styleRules.strokeRendering` — its `keys`, its `inputs`, and a `strokeInLayout` predicate the `asOutline` case now reads | PATCH |
 | `mappings/_style-page-content.json` | Added a `keys.strokeIncludedInLayout` entry so the generated reference page carries the member | PATCH |
 
-The `strokeRendering` rule in `css.json` already declares both `border-*` and `outline-*` among its outputs. This ADR adds the member to that rule's input keys; it does not decide which output the rule selects.
+Two points about the bindings, both settled by what the files already declare rather than by preference:
+
+- **Only `figma.json` and `css.json` carry per-style-key rows.** DSPEC-41 obliges a binding to declare a disposition for every property of `Styles`, and these two are the bindings that do — `react.json` and `webcomponents.json` declare props and anatomy, and their style story is the CSS one. Neither gains a row.
+- **The CSS rule gains an operand, not an output.** The `strokeRendering` rule in `css.json` is an ordered case table over a declared operand set (DSPEC-47). The member emits no declaration of its own; it enters as an input and as a `strokeInLayout` predicate the `asOutline` case reads, so the table now selects `border-*` or `outline-*` from the declared value rather than from the form of `strokeWeight` alone. The weight's form still decides the remaining case, because an outline cannot express four widths.
 
 ### Notes
 
@@ -249,15 +253,15 @@ The `strokeRendering` rule in `css.json` already declares both `border-*` and `o
 
 | Consumer | Impact | Highlights |
 |----------|--------|------------|
-| `specs-from-figma` | Capture the member | Record the declared value on the three frame-backed element types in both runtimes. Where a runtime's payload does not expose it, omit the key rather than defaulting it. |
+| `specs-from-figma` | Capture the member | Record the declared value on the stacking container types. Both runtimes expose the property — the Plugin API on its auto-layout mixin, the REST payload on its frame-properties trait. |
 | `figma-from-specs` | Restore the member | Write the value back when rendering a spec to the canvas, so a round trip no longer drops the declaration. |
-| `react-from-specs` | Read the member | The choice between a space-occupying stroke and a free one becomes a read of a declared value rather than a fixed assumption. |
-| `webcomponents-from-specs` | Read the member | As above. |
-| `from-specs` | Read the member | The shared core gains the key wherever stroke styling is resolved for both emitters. |
-| `specs-cli` | Recompile, and read the member in the CSS transform | The transform's stroke rule gains an input it previously had to assume. |
+| `react-from-specs` | None | Checked against its source: it declares no stroke styling of its own. The stroke story for both emitters is the CSS transform's. |
+| `webcomponents-from-specs` | None | As above. |
+| `from-specs` | None | As above — the shared core carries no stroke handling to extend. |
+| `specs-cli` | Read the member in the CSS transform | The stroke rule selected between a space-occupying stroke and a free one from the form of `strokeWeight`; the declared value becomes its input instead, read per element so one mechanism holds across an element's variants. |
 | `specs-plugin-2` | Recompile | No behavioral change; the member travels through the plugin's capture path with the rest of `Styles`. |
 
-Required actions are stated in general terms. Per-package depth — including which runtimes actually expose the value and what each emitter should select from it — belongs to `/specs.adr.analyze`.
+Required actions are stated in general terms. Per-package depth belongs to `/specs.adr.analyze`.
 
 ---
 
@@ -273,9 +277,11 @@ Required actions are stated in general terms. Per-package depth — including wh
 
 ## Consequences
 
-- A spec states whether an element's stroke occupies layout space, so the fact stops being guessed at four different consumer boundaries.
+- A spec states whether an element's stroke occupies layout space, so each consumer that must act on the fact reads it instead of assuming it.
 - A consumer reading an absent key resolves it to `false` through the schema `default` and the defaults table, which is the behavior every consumer already implements today.
 - The choice of platform construct — a border, an outline, an inset shape, an added padding — becomes a binding decision per platform, recorded in `mappings/bindings/*`, and is not constrained by this ADR.
 - A round trip through `figma-from-specs` preserves the declaration rather than dropping it.
 - `BooleanStyleValue` admits no `null`, so a variant cannot remove an inherited `strokeIncludedInLayout`. Should variant-level removal of boolean members become necessary, it is a change to that definition affecting all four boolean members at once, not to this one.
 - Per-side layout participation remains inexpressible. No platform in scope declares it, and admitting it would require a shape the capture path cannot populate.
+- An element whose variants disagree resolves to one mechanism: where any layer declares the stroke included in layout, every declaration set that element emits uses the border. A border and an outline cannot override one another in the cascade, so mixing them within an element would leave an earlier layer painting under a later one.
+- An `instance` still records no stroke facts. The exclusion is not a gap in this member; it follows from the appearance narrowing that governs every stroke key, and lifting it is a decision about instances, not about strokes.

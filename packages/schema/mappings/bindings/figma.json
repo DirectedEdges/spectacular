@@ -578,6 +578,18 @@
         "onAbsent": "unverified",
         "basis": "implementation"
       },
+      "strokeIncludedInLayout": {
+        "disposition": "bound",
+        "target": "node.strokesIncludedInLayout",
+        "elements": [
+          "component",
+          "frame",
+          "slot"
+        ],
+        "notes": "A pass-through to Figma's plural spelling of the same property. Both directions bind it to the stacking frame only, because Figma declares it on the auto-layout mixin: capture records it where the frame stacks and carries a visible stroke, and render writes it where the spec's `layoutMode` is HORIZONTAL or VERTICAL. An instance carries no stroke keys at all, under the same inheritance narrowing that governs its other appearance properties, so it is excluded.",
+        "onAbsent": "unverified",
+        "basis": "implementation"
+      },
       "typography": {
         "disposition": "bound",
         "elements": [
