@@ -2,7 +2,7 @@
 
 **Branch**: `134-stroke-layout`
 **Created**: 2026-12-13
-**Status**: DRAFT
+**Status**: ACCEPTED
 **Summary**: A `strokeIncludedInLayout` boolean says whether a stroke occupies space in the element's box, beside weight and alignment.
 **Deciders**: Nathan Curtis (author)
 **Supersedes**: *(none)*
