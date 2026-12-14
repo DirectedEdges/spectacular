@@ -145,6 +145,17 @@ export function variantBlockLines(input: VariantBlockInput): string[] {
       for (const key of variantKeys) {
         if (!structuralKeys.has(key)) continue;
         const styles = (defaultElements[key]?.styles ?? {}) as Record<string, unknown>;
+        // Appearing in a variant's layout is not a claim that the element is
+        // visible. An element the spec declares `visible: false` carries text
+        // for something other than the eye — an accessible name is the common
+        // case — and un-hiding it paints that text into the component: an
+        // icon-only toggle rendered the word "Bold" beside its glyph.
+        //
+        // The variant's own restatement wins, so a variant that genuinely
+        // reveals the element still does.
+        const variantStyles = (variantElements[key]?.styles ?? {}) as Record<string, unknown>;
+        const visible = 'visible' in variantStyles ? variantStyles.visible : styles.visible;
+        if (visible === false) continue;
         displayDecls.set(key, `display: ${styles.layoutMode ? 'flex' : 'block'}`);
       }
       for (const key of defaultKeys) {

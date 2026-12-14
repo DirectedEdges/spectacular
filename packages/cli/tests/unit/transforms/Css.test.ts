@@ -206,6 +206,42 @@ describe('CssTransformer', () => {
       expect(out).toContain('flex: 1 0 0;');
     });
 
+    // Appearing in a variant's layout is not a claim that the element is visible.
+    // An icon-only toggle painted the word "Bold" beside its glyph, because the
+    // element carrying its accessible name was un-hidden by the variant that
+    // listed it.
+    describe('an element the spec declares invisible', () => {
+      const withAriaLabel = (variantStyles?: Record<string, unknown>) => ({
+        default: {
+          layout: [{ root: ['children'] }],
+          elements: {
+            root: { styles: {} },
+            children: { styles: {} },
+            ariaLabel: { styles: { visible: false } },
+          },
+        },
+        variants: [
+          {
+            configuration: { iconOnly: 'true' },
+            layout: [{ root: ['ariaLabel'] }],
+            elements: variantStyles ? { ariaLabel: { styles: variantStyles } } : {},
+          },
+        ],
+      });
+
+      it('stays hidden when a variant layout lists it', async () => {
+        const out = await run(tmpDir, withAriaLabel(), 'dsToggle');
+        expect(out).not.toMatch(/\.ds-toggle__aria-label\s*\{[^}]*display:\s*block/);
+      });
+
+      it('is revealed by a variant that says so outright', async () => {
+        const out = await run(tmpDir, withAriaLabel({ visible: true }), 'dsToggle');
+        expect(out).toMatch(
+          /\.ds-toggle\[data-icon-only="true"\] \.ds-toggle__aria-label \{\s*display: revert-layer;/,
+        );
+      });
+    });
+
     // HUG on an instance means the component's natural size, and the parent's rule
     // carries a doubled class that outranks the target's own. A glyph-painting
     // element also has no DOM content for `fit-content` to measure, so restating it
