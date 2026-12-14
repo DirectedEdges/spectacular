@@ -49,6 +49,8 @@ The role replaces its subtree with the control, driven by part roles rather than
 
 Land the role on the container holding **only** the control's own layers. Leading icons, affordance buttons, and adjacent chrome belong *beside* that container. Where the layer tree offers no such container, restructure the layers rather than accepting the drops.
 
+The field's appearance goes with the drops, which is the part that surprises. A frame one level too high usually carries nothing but layout — a direction, a gap, a width — while the background, border, radius and padding that make the field look like a field sit on the container inside it. Collapse from the outer frame and that container goes, taking the whole visual box with it: the control emits with the role's reset applied and nothing in its place, and the stylesheet still carries rules for an element that no longer renders. The tell is an input that works, announces correctly, and is drawn as bare text.
+
 A password field's reveal affordance is the clearest case: it is a control in its own right, usually an icon button instance, and carries [`button`](/roles/button/) as a **sibling** of the collapsing container. Inside, it is dropped with a warning.
 
 ### States

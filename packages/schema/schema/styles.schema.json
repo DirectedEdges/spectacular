@@ -212,6 +212,11 @@
           "default": null,
           "examples": [{ "dash": 8, "gap": 4 }]
         },
+        "strokeIncludedInLayout": {
+          "$ref": "#/definitions/BooleanStyleValue",
+          "description": "Whether the stroke's weight counts toward the element's own size, on an element that lays out its children.",
+          "default": false
+        },
         "typography": {
           "$ref": "#/definitions/TypographyStyleValue",
           "description": "The type treatment of a text element — family, size, spacing and case.",

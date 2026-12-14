@@ -451,18 +451,23 @@ Do not start Step 10. Do not describe the five passes beyond that sentence each.
 
 They now have a working Storybook. This is the point to stop, show it to them, and let them choose what to improve — not before, when none of it would have meant anything yet.
 
-Everything up to here was mechanical: the pipeline read Figma and wrote down what it found. Four facts about a library are **not** in Figma, so nothing upstream can supply them, and one question — does the emitted code look like the design? — nothing upstream has asked. Each is a separate pass, each improves what they are currently looking at, and each is theirs to choose.
+Everything up to here was mechanical: the pipeline read Figma and wrote down what it found. Five facts about a library are **not** in Figma, so nothing upstream can supply them, and one question — does the emitted code look like the design? — nothing upstream has asked. Each is a separate pass, each improves what they are currently looking at, and each is theirs to choose.
 
 **Run one check before you present the list.** `specs bridge status`, once. Only the *applying* half of roles needs it, and the list has to say which half they are getting rather than discovering it three passes later:
 
 - Bridge connected to one of their `data.sources` keys → the Roles line reads as written below.
 - Bridge not running → keep Roles on the list and change its last line to `Changes: nothing yet — proposes the roles from your specs, and writes to Figma only after you open the plugin and approve the report.` The proposal needs no Figma access at all.
 
-**Present them as a checklist and ask which they want.** One question, five items, in this order:
+**Present them as a checklist and ask which they want.** One question, six items, in this order:
 
 ```
-Your Storybook is running. Five things I can improve from here —
+Your Storybook is running. Six things I can improve from here —
 tell me which you'd like, in any combination:
+
+  [ ] Slots — name the prop your layout components compose through, so a
+        card's contents nest as plain children instead of arriving as a
+        separate example.
+        Changes: one block in your config. Reversible.
 
   [ ] Icons — resolve your icon components to named, reusable assets.
         Changes: your config, plus one more download of just the icons.
@@ -488,7 +493,8 @@ tell me which you'd like, in any combination:
 
 Rules for this gate:
 
-- **Adapt the list to the workspace.** Drop the icons line if there is no icons source. Keep the other four always — images needs no convention to find fill styles, and visual testing needs only the Storybook that is already running, so each has something to do in any library.
+- **Adapt the list to the workspace.** Drop the icons line if there is no icons source. Keep the other five always — images needs no convention to find fill styles, and visual testing needs only the Storybook that is already running, so each has something to do in any library.
+- **Slots is the cheapest of the six and the one most often missed.** `settings.yaml` ships `defaultSlotContent: true` while the `slots.default` convention it reads ships commented out, so the setting is on and the convention is off in every scaffolded workspace. The symptom is content that should be a component's children arriving as a separate example — a button rendering with no label is the common one. To apply it, read `analysis/props.yaml` for the slot-typed prop names the catalogue actually uses, offer the ones you find, and write the chosen names under `slots.default.match` in `config/conventions/specs.yaml`.
 - **Say what each changes, as above.** Roles is the only one that touches anything outside the workspace, and that has to be visible in the list itself rather than explained afterwards.
 - **Never offer to build visual testing yourself.** `specs testing visual` is a shipped command set — scaffold, manifest, Figma baseline capture, screenshot, score, report. Writing a Playwright harness, a diff script, or a report format for a workspace is building a second copy of a feature it already has, and that copy is what the user then maintains.
 - **Take their answer as given.** Any combination, or none, is normal. "None" is a complete onboarding — say so once, go to Step 11, and do not re-offer.
@@ -497,12 +503,15 @@ Rules for this gate:
 
 When they pick more than one, **do not run the passes end to end.** Each spends minutes reading the library before it has anything to show, and run serially the user waits through all of it with nothing on screen.
 
-**Propose concurrently.** Every pass splits into a read-only analysis that ends at a report, and a write that follows. The analyses touch nothing and do not conflict, so launch one subagent per chosen pass, in a single message so they run at once, each told to follow its skill *up to and including writing its report to `reports/`* and then stop without applying anything. Three multi-minute analyses become one.
+**Slots is the exception: it has no proposal.** The prop names come from `analysis/props.yaml`, which is already written, so offer them and apply inline rather than spawning anything.
+
+**Propose concurrently.** Every other pass splits into a read-only analysis that ends at a report, and a write that follows. The analyses touch nothing and do not conflict, so launch one subagent per chosen pass, in a single message so they run at once, each told to follow its skill *up to and including writing its report to `reports/`* and then stop without applying anything. Three multi-minute analyses become one.
 
 **Apply in sequence, in the listed order**, after the user has reviewed the reports:
 
 | Pass | Writes | Why it cannot overlap |
 |---|---|---|
+| Slots | `config/conventions/specs.yaml` | config only — and it changes how every later pass sees a composed component's children, so it goes first |
 | Icons | `config/conventions/figma.yaml`, then refetches that source's glyphs | changes what `generate` produces, which is what states reads |
 | States | `config/conventions/specs.yaml` | config only — the one pass that conflicts with nothing |
 | Roles | the Figma file, then refetch and regenerate | two passes refetching and regenerating at once corrupt each other |

@@ -5,6 +5,32 @@ All notable changes to the Specs schema will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.43.0] - 2026-12-14
+
+**A promoted element now renders back to Figma as the component it came from.** The library's own primitives table is what decides this, so an element promoted for its content alone, one matched without a value map, and one an author pinned by hand all survive the round trip. **A primitives entry only claims the layers it named**, so editing the table no longer sweeps in elements the entry never mentioned, and a mismatch is reported rather than silently absorbed. **A spec also states two layout facts it previously lost** — whether a stroke's weight counts toward an element's size, and what layout a collapsed wrapper was carrying — so a rebuilt element occupies the space the design gave it.
+
+### Added
+
+- **A spec states whether a stroke occupies layout space**: `Styles.strokeIncludedInLayout` says whether the stroke's weight counts toward the element's own size, on an element that lays out its children (ADR-134)
+- **An author pins an element to render as its component instance**: `$extensions['com.figma'].render` takes `instance`, overriding the `conventions.primitives` table and any capture record (ADR-132)
+- **A consolidated root carries the layout its collapsed wrapper declared**: `$extensions['com.figma'].wrapperStyles` holds what the element's own `type` cannot, and is applied to the wrapper when it is rebuilt (ADR-129)
+- DSPEC-87 through DSPEC-89 — a consumer restores a promoted element from the `conventions.primitives` entry it names, kind from `elementType` and values from `map` reversed with the record as the value cache, honors `render: instance`, and restores within composed content only (ADR-132)
+
+### Changed
+
+- **The `conventions.primitives` table governs rendering a promoted element back to Figma**, so content-only promotions, empty-map matches and hand-authored instances all restore; `promotedPrimitive` is deprecated to a read-only legacy flag no capture writes (ADR-132)
+- **A primitives entry declaring `match` is selected by name or not at all**, and a matchless entry is selected by its `values` rules alone — a table edit can no longer claim layers an entry never named (ADR-133)
+- DSPEC-90 through DSPEC-92 — a producer honours `match` as a precondition, counts only `values`-form resolutions as selection evidence, and warns when a declared `match` excluded a layer whose rules resolved (ADR-133)
+
+### ADRs
+
+#### Accepted
+
+- [129](../../adr/129-consolidated-root-child-styles.md) — Wrapper Collapse Eligibility and the Wrapper's Displaced Layout
+- [132](../../adr/132-primitive-render-authority.md) — The Conventions Table Governs Rendering a Promoted Primitive Back
+- [133](../../adr/133-match-is-a-precondition.md) — A Declared `match` Is a Precondition, Not a Second Door
+- [134](../../adr/134-stroke-layout.md) — Whether a Stroke Occupies Layout Space Is a Declared Fact
+
 ## [0.42.0] - 2026-12-02
 
 - **A fill or stroke can layer several colors or gradients**, carried as an ordered stack a consumer composites bottom-up, so a scrim over a gradient or a layered brand fill survives the round trip intact.

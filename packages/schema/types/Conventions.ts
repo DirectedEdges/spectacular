@@ -117,20 +117,29 @@ export interface PrimitiveRule {
  * entries may share an `elementType`: a design system with a text, a heading and a body
  * component is three entries, and selection between them is by one of two rules.
  *
- * A declared `match` selects by **name** and takes precedence: where it resolves, that
- * entry is selected immediately, no score is computed, and no rule in `map` need resolve
- * (ADR-100). Otherwise selection is by **score** — how many of an entry's rules resolve
- * against the element — and at least one must, so `elementType` alone never promotes.
+ * A declared `match` is a **precondition** (ADR-133): the entry is selected by name —
+ * immediately, no score computed, no rule in `map` need resolve (ADR-100) — or not at
+ * all. Only an entry declaring no `match` is selected by **evidence**: how many of its
+ * `values`-form rules resolve against the element, at least one required, so
+ * `elementType` alone never promotes. A `prop`-form rule resolves on any value and is
+ * translation, never evidence — it does not count toward selection (ADR-133).
  *
  * The target need not itself be a primitive. `elementType` describes the layer shape a
  * promotion starts *from*, not the component it lands on: a component with its own
  * internal anatomy is a legitimate target for a single drawn layer.
  *
+ * The table also governs the reverse direction (ADR-132): a consumer rendering a spec
+ * back to its source restores an `instanceOf` naming an entry as that entry's
+ * `elementType`, reversing `map` for values — within composed content only, and unless
+ * the element carries `$extensions['com.figma'].render: 'instance'`. Absence of an
+ * entry is a statement there too: the element stays an instance.
+ *
  * @since 0.32.0
  */
 export interface PrimitiveEntry {
   /**
-   * The anatomy element type this component can be promoted from.
+   * The anatomy element type this component can be promoted from — and, in the render
+   * direction, the layer kind an element naming this entry restores to (ADR-132).
    *
    * Named for `ElementType`, the superset it draws from, so a reader recognises the
    * vocabulary rather than learning a second word for it.
@@ -152,7 +161,10 @@ export interface PrimitiveEntry {
    * authored order of a keyed map. Two entries declaring the same string is a table defect,
    * resolved to the first in authored order with a warning naming both components.
    *
-   * Optional; absence means this entry is selected by score (ADR-100).
+   * Declaring it is a statement of scope (ADR-133): the entry is selected by these
+   * prefixes or not at all — a layer the names exclude is never claimed through the
+   * `map`, and a producer warns when that exclusion left resolving rules unused.
+   * Optional; absence means this entry is selected by rule evidence instead.
    *
    * @since 0.35.0
    */
@@ -710,8 +722,10 @@ export interface ResolvedConventions {
  * platform a workspace happens to configure would both leak vocabulary the spec has no
  * bearing on and make a drift check fire on unrelated changes.
  *
- * `primitives` and `storybook` are deliberately absent: the promotion table is already
- * spent by the time a spec exists, and Storybook presentation bears on no reader of one.
+ * `primitives` and `storybook` are deliberately absent: the promotion table is
+ * workspace-level contract, stated once and supplied to a consumer alongside the spec
+ * rather than recorded per component (ADR-132), and Storybook presentation bears on no
+ * reader of one.
  *
  * @since 0.32.0
  */

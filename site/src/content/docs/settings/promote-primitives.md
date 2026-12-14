@@ -52,7 +52,6 @@ elements:
       layoutSizingHorizontal: FILL     # unmapped — still styling
     $extensions:
       com.figma:
-        promotedPrimitive: true
         content: Heading
         styles:
           textColor:  { $token: Color/Inverse on surface, $type: color }
@@ -67,17 +66,25 @@ The styles are **partitioned**, not copied. What the promotion consumed moves to
 
 Off by default. Promotion restructures composed content, so a workspace elects it rather than receiving it on upgrade. A [`primitives`](/schema/conventions/#primitives) table is inert until this is turned on.
 
-## Provenance
+## Provenance and rendering back
 
-`promotedPrimitive` marks the element as a promoted layer rather than an instance the designer placed. It is stated rather than inferred, because a promotion may consume no styles at all — a glyph whose name maps to a prop while no style rule resolves.
+Whether a promoted element renders back to Figma as the layer it stood for is governed by the same [`primitives`](/schema/conventions/#primitives) table: the entry's `elementType` names the layer kind, and its `map` run in reverse supplies the values. The extension members are the value cache that answers where the current table cannot — and one authored intent.
+
+`render: instance` is the one member an author writes. It pins the element to render as the component instance, overriding the table and any capture record. Absence means the table decides.
 
 `multipleMatches` marks an element where more than one entry resolved and the highest scorer was chosen. Two components claiming one layer may be a true description of the design system, or a conventions file that has drifted — either way the ambiguity is recorded on the element rather than announced once in a run log.
 
-`content` holds the text string or glyph name the promotion consumed. Its value also sits in `propConfigurations`, but only under whichever prop the table named — recording it here is what lets a promoted layer be restored without consulting the table.
+## Selection
 
-`styles` holds what the promotion consumed, verbatim. A prop value cannot be turned back into the style that produced it, since two sources may map to one value: `size: XS` cannot say whether the layer carried a sizing token or a raw `16`. Recording the original is what lets a promoted layer be rendered back to Figma as a layer.
+An entry that declares `match` is selected by name — the layer's name starts with one of the declared prefixes — **or not at all**: its `map` never claims a layer the names exclude, and capture warns when that exclusion left resolving rules unused. An entry with no `match` is selected by evidence: its `values` rules, which fire only on the exact values they declare. A `prop` rule passes any value through and is translation, never evidence — it does not select. (ADR-133)
 
-`children` holds the hoisted slot fill of a promoted container — the subtree the frame held, moved into `slotContentExamples` when the frame became an instance. Its pointer also sits in `propConfigurations`, but only under whichever prop the table named — recording it here is what lets a promoted frame be restored with its children back in place, without consulting the table.
+`content` holds the text string or glyph name the promotion consumed. Its value also sits in `propConfigurations`, but only under whichever prop the table named — the record answers when the current table no longer maps the value.
+
+`styles` holds what the promotion consumed, verbatim. A render restores values from the current table first; this record stands in for a removed values row, a renamed entry, or a reverse lookup two rows answer equally.
+
+`children` holds the hoisted slot fill of a promoted container — the subtree the frame held, moved into `slotContentExamples` when the frame became an instance. This is the one record the table cannot stand in for: only the pointer says where the subtree went.
+
+`promotedPrimitive` is a legacy flag: records written before schema 0.43.0 carry it, and a render still honors it there, inferring the layer kind from the consumed `styles` keys. Current capture writes no flag — eligibility is the table's statement, not the element's.
 
 ## Unmatched sources
 

@@ -34,6 +34,10 @@ import { StepError } from '../pipeline/StepError.js';
 import { TRANSIENT_FAILURES, transientFailureLines } from '../generate/licenseGuidance.js';
 import { FileManifest } from '../writers/FileManifest.js';
 import { authoredOverwrites } from '../writers/authoredGuard.js';
+import { StylingAnalyzer } from '../analyze/Styling.js';
+import { ThemesAnalyzer } from '../analyze/Themes.js';
+import type { TransformerContext } from '../transforms/transformer.js';
+import type { ProcessingStates } from '../transforms/states.js';
 import { RunMetadataFile } from '../writers/RunMetadataFile.js';
 import { SingleFileWriter } from '../writers/SingleFileWriter.js';
 import { ComponentFileWriter } from '../writers/ComponentFileWriter.js';
@@ -219,7 +223,7 @@ async function writeGeneratedOutput(
   /** The source payload's lastModified — stamps metadata.lastUpdated so an
    *  unchanged design regenerates to unchanged files (specs#568). */
   sourceLastModified?: string
-): Promise<void> {
+): Promise<string[]> {
   // -------------------------------------------------------------------
   // File mode stdout (no -o)
   // -------------------------------------------------------------------
@@ -240,7 +244,7 @@ async function writeGeneratedOutput(
     console.log(formattedOutput);
     // Nothing further to write: the spec went to stdout. Returns rather than
     // exiting so a chained run can go on to the next step (ADR-101).
-    return;
+    return [];
   }
 
   // -------------------------------------------------------------------
@@ -269,7 +273,7 @@ async function writeGeneratedOutput(
   } else {
     // Should not reach here — handled above for file mode stdout
     stop(ERROR_CODES.INVALID_ARGS);
-    return;
+    return [];
   }
 
   const isSingleFileMode = !outputConfig.splitComponents && !outputConfig.splitConcerns;
@@ -564,6 +568,73 @@ async function writeGeneratedOutput(
   }
 
   if (errors.length > 0) stop(ERROR_CODES.GENERAL_ERROR);
+  return writeResult.filesWritten;
+}
+
+/**
+ * The per-component analysis documents (`styling`, `themes`) for everything a run wrote.
+ *
+ * A workspace's spec folders get these from the analyze pass over `specs/`, and a run
+ * writing anywhere else — a round-trip probe naming its own `-o`, a bridge capture — is
+ * somewhere no analyze pass visits. Run for both generate paths, so any two spec folders
+ * hold the same five documents and are comparable; one path writing them and the other
+ * not made every round-trip diff report two phantom losses.
+ *
+ * Per-component documents only: the aggregate reports stay the analyze pass's, which
+ * reads the whole catalogue. Only folders holding an `api` document get one; a collapsed
+ * single-file layout has no component folder to write into.
+ */
+async function writeAnalysisDocuments(
+  filesWritten: string[],
+  processedComponents: Array<{ name: string; spec: Record<string, unknown>; kind?: SpecKind }>,
+  config: CLIConfig,
+  dataDir: string,
+): Promise<void> {
+  const apiFiles = filesWritten.filter(file => /^api\.(yaml|json)$/.test(path.basename(file)));
+  if (apiFiles.length === 0) return;
+
+  // The same universe the analyze pass loads, but degraded rather than fatal on a
+  // missing fetch: one captured component is not the catalogue-wide report that makes
+  // an unfetched source worth stopping a run over.
+  const declaredPaths = (kind: 'variables' | 'styles'): string[] =>
+    Object.entries(config.settings.data?.sources ?? {})
+      .filter(([, s]) => Array.isArray(s.fetch) && s.fetch.includes(kind))
+      .map(([alias]) => path.join(dataDir, `${alias}.${kind}.json`))
+      .filter(p => fs.existsSync(p));
+  const variablesPaths = declaredPaths('variables');
+  const stylesPaths = declaredPaths('styles');
+  const foundations = variablesPaths.length > 0 || stylesPaths.length > 0
+    ? await loadFoundations(variablesPaths, stylesPaths)
+    : undefined;
+
+  const kindByKey = new Map(processedComponents.map(c =>
+    [formatKey(c.name, config.settings.spec.keys), c.kind ?? 'component'] as const));
+
+  for (const apiFile of apiFiles) {
+    const componentDir = path.dirname(apiFile);
+    const componentKey = path.basename(componentDir);
+    const raw = await fs.readFile(apiFile, 'utf-8');
+    const apiYaml = apiFile.endsWith('.json')
+      ? JSON.parse(raw) as Record<string, unknown>
+      : yaml.parse(raw) as Record<string, unknown>;
+
+    const context: TransformerContext = {
+      specDir: componentDir,
+      outputDir: componentDir,
+      workspaceDir: path.dirname(path.dirname(path.dirname(componentDir))),
+      specsRoot: path.dirname(path.dirname(componentDir)),
+      kind: kindByKey.get(componentKey) ?? 'component',
+      componentKey,
+      tokensFormat: config.settings.spec.tokens,
+      outputFormat: config.settings.spec.format,
+      foundations,
+      processingStates: config.conventions.specs?.states as ProcessingStates | undefined,
+      specs: config.conventions.specs,
+    };
+    await new StylingAnalyzer().run(apiYaml, context);
+    await new ThemesAnalyzer().run(apiYaml, context);
+  }
+  console.log(`✓ Wrote styling and themes documents for ${apiFiles.length} spec(s)`);
 }
 
 export interface GenerateResult {
@@ -693,7 +764,9 @@ async function generateBody(source: string | undefined, options: GenerateOptions
         const spec = result.specData as Record<string, unknown>;
         const name = result.name ?? String(result.nodeId);
         const processedComponents = [{ name, spec, kind: kindOf(name, spec, new Set<string>()) }];
-        await writeGeneratedOutput(processedComponents, [], false, options, config);
+        const filesWritten = await writeGeneratedOutput(processedComponents, [], false, options, config);
+        await writeAnalysisDocuments(filesWritten, processedComponents, config,
+          path.resolve(config.settings.data?.directory ?? './data'));
         return;
       }
 
@@ -1180,10 +1253,11 @@ async function generateBody(source: string | undefined, options: GenerateOptions
         stop(ERROR_CODES.GENERAL_ERROR);
       }
 
-      await writeGeneratedOutput(
+      const restFilesWritten = await writeGeneratedOutput(
         processedComponents, errors, isManifest, options, config, payloadPath,
         typeof libraryJson.lastModified === 'string' ? libraryJson.lastModified : undefined
       );
+      await writeAnalysisDocuments(restFilesWritten, processedComponents, config, sourceDir);
 
     } catch (error) {
       // A step that already stopped deliberately keeps its own code and its

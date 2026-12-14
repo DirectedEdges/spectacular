@@ -87,6 +87,11 @@ export async function loadFoundations(
 
       styles.set(styleId, {
         id: styleId,
+        // The publishing key, which a spec records in place of the id: the two runtimes
+        // spell a style's id differently — a node id here, `S:<key>,…` in the plugin —
+        // and the key is the identity they agree on and the only one that resolves in
+        // another file.
+        ...(s?.key ? { key: s.key } : {}),
         name: s?.name || styleId,
         type,
         description: s?.description,
@@ -147,6 +152,7 @@ export async function loadFoundations(
 
         const styleDef = {
           id: primaryId,
+          ...(s.key ? { key: s.key } : {}),
           name: s.name,
           type: s.style_type,
           description: s.description,

@@ -19,26 +19,26 @@ useWhen:
 title:
   guidelines:
     - must: "author `title` as a name the library's `figma.subcomponents.match` patterns capture, with `{C}` spelled as the parent's own `title` — read the patterns before naming, and pick the one the library lists first"
-      example: "`{C} / _ / {S}` → `EGDS Card / _ / Header`"
+      example: "`{C} / _ / {S}` → `DS Card / _ / Header`"
       must-not: "author a bare descriptive title with no parent segment — nothing in the config matches it, so the next fetch rediscovers the part as an unrelated component and a render has no name to resolve"
       reads: config/conventions/figma.yaml
       adr: [31, 94]
     - must: "let the captured `{S}` be the part's bare name, scoped by its parent rather than repeating it"
-      example: "`EGDS Card / _ / Header`, whose `{S}` is `Header`, not `Card header`"
+      example: "`DS Card / _ / Header`, whose `{S}` is `Header`, not `Card header`"
       note: "`{S}` is what becomes the key, so a repeated parent word propagates into every other name derived from it"
       adr: 104
     - must: "author to the pattern the library lists first where several would match the name — a `match` list resolves the first that fits, so authoring to a later one leaves the discovered key up to the config rather than to you"
 key:
   guidelines:
     - must: "key the entry under `subcomponents` as the camelCase form of the title's captured `{S}` alone"
-      example: "`EGDS Card / _ / Header` keys as `header`"
+      example: "`DS Card / _ / Header` keys as `header`"
       must-not: "key it as the parent name joined to the part — the render side matches a subcomponent that has no node id of its own by putting its `title` through the spec-folder-key derivation and looking for that key, so a hand-chosen key cannot be found"
       adr: 94
     - should: "treat the key as derived, not chosen — if the key you want and the title you want disagree, the title is the one to change"
 parentSlot:
   guidelines:
     - must: "admit the subcomponent in the parent slot's `anyOf` by its **generated component key** — the parent's spec key with the subcomponent key capitalized onto it"
-      example: "`anyOf: [egdsCardHeader]` for `egdsCard` + `header`"
+      example: "`anyOf: [dsCardHeader]` for `dsCard` + `header`"
       must-not: "list the bare `subcomponents` key in `anyOf` — that names no component, and the slot admits nothing"
       adr: [28, 56]
     - must: "constrain a single-part slot with `maxChildren: 1` — a header slot that admits any number of headers is not what the component offers"

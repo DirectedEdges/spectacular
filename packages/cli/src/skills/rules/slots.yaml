@@ -47,9 +47,13 @@ layout:
   guidelines:
     - must: "size a slot-bearing element `layoutSizingVertical: HUG` — a slot's height belongs to whatever fills it, and `FIXED` renders the component wrong"
       must-not: "leave a slot-bearing element's vertical sizing to chance — state `HUG` even when it looks like the obvious default"
-      note: "`layoutSizingVertical` on a collapsed primitive wrapper is the slot box's own child-layout value; the collapse split keeps it there and leaves the remaining keys on the root, so one authored element legitimately carries both this and the root's dimension — not a contradiction to reconcile"
-      adr: [58, 83]
+      note: "a collapsed slot root's styles are the slot box's own, so `layoutSizingVertical: HUG` sits there beside a dimension the wrapper contributed — one element legitimately carrying both, not a contradiction to reconcile. Where the wrapper declared a sizing or arrangement value of its own, that one is recorded in `$extensions.com.figma.wrapperStyles` rather than overwriting the slot's"
+      adr: [58, 83, 129]
     - may: "give a slot element its own auto-layout — `layoutMode` and `itemSpacing` on the slot govern the gap between its fills, and emit as flex + gap (ruled by the system owner)"
+    - must-not: "author a visual, a `padding`, or a `clipsContent` on the slot of a collapsed slot root — the surface belongs to the box the consumer sees, and a slot declaring its own makes two boxes where the element admits one, so generation keeps the wrapper instead of collapsing it"
+      instead: "state the surface and the inset on the root, which is the collapsed element"
+      note: "a root that clips a slot which does not is one boundary and collapses; the reverse would cut content the root let overflow, which is why only that direction refuses"
+      adr: 129
 pointers:
   guidelines:
     - must: "point every `$slotContent` at `#/components/<spec folder key>/slotContentExamples/<name>` (optionally `/subcomponents/<sub>/` in the middle) — the `components` segment names the whole spec-key space, compositions' own fills included"

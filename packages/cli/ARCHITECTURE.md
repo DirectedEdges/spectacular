@@ -262,7 +262,7 @@ the work lives in the feature folder.
 | `src/utilities/` | The 15 modules more than one feature imports — the layout seam, the payload format (`sectionedFile` + `payloadSplit` + `payloadRead`, one on-disk format in three files), the key derivations, the exit-code contract, the watch loop, the dev-status vocabulary. Entry rule above; it is not a catch-all |
 | `src/transforms/` | Open counterparts of transform modules (see drift note below). Root holds what more than one transformer or a command uses — `states.ts`, `naming.ts`, `writeAtomic.ts`, `examples.ts`, `externalWrites.ts`, the registry; everything only the stylesheet needs is under `css/` |
 | `src/transforms/css/` | The stylesheet transformer, in four stages: `values/` (spec value → CSS value), `style/` (spec style key → declarations, one module per property family), `analysis/` (what the spec says about its elements), `sheet/` (declarations → a stylesheet). A module imports from a stage above it, never below. `css/README.md` is the map (specs#691) |
-| `src/storybook/` | The host and what it shows. `templates/` is inert text — never imported, read off disk and written into the customer's workspace — and `init` owns `.storybook/`, which publish never touches. `concerns/` is one folder per sidebar section, each declaring `detect` and `build`, iterated in registry order by `publish.ts`, which rewrites a concern's folder wholesale and withholds any page a `content-overrides/` twin shadows. `concerns/components/` is the only concern that writes pages for specs rather than for a section: the views under a component the emitters do not emit — API, Variants, and a testing page per platform per baseline |
+| `src/storybook/` | The host and what it shows. `templates/` is inert text — never imported, read off disk and written into the customer's workspace — and `init` owns `.storybook/`, which publish never touches. `concerns/` is one folder per sidebar section, each declaring `detect` and `build`, iterated in registry order by `publish.ts`, which rewrites a concern's folder wholesale and withholds any page a `content-overrides/` twin shadows. `concerns/components/` is the only concern that writes pages for specs rather than for a section: the views under a component the emitters do not emit — Overview (interactive spec resolution plus the component's dependency butterfly, baked from api/variants, the foundations analysis and the dependencies analysis), API, Variants, and a testing page per platform per baseline. `templates/lib/` is the shared page-component library — one file per component (the dependency butterfly with its contract, table primitives, chips and pills, concept-named colors, text styles, nav helpers) — emitted once by the components concern at `content/components/lib/` and imported by the overview runtime and the analysis pages |
 | `src/skills/` | The skill set a customer's agent runs, shipped from this package as text assets and written into `.claude/skills/` by `specs skills install`. One `.md` per skill, plus the authoring layers beside them: `rules/*.yaml` (judgment at one schema node), `references/*.md` (a mechanism spanning several), `templates/*.yaml` (what a spec start copies). `src/skills/ARCHITECTURE.md` is the map — the layers and which one a new fact belongs in, the obligation vocabulary, the delivery path, and the roster |
 | `src/pipeline/` | **The chain seam** (ADR-101). `steps.ts` is the single place the order lives — each step declares `inputs`, `outputs`, `active` and a `run` that calls a command's `runX()` function in-process, never a subprocess, which is what holds the license to one check per run. `plan.ts` answers which steps a workspace has and which step a changed file enters at; `drive.ts` is the two drivers; `chainCommand.ts` is the flags, option mapping and failure report `build` and `run` share, so the pair cannot drift on what they accept. A step runs whole or scoped by `--components`, except `analyze`, which always reads the whole catalogue because every analyzer's `finalize()` writes a catalogue-wide report |
 | `src/utilities/specsLayout.ts` | **The layout seam.** `resolveSpecsLayout` (reads, legacy-aware) / `writeLayout` (always current) / `specFolderNames` / `dirFor(kind)` / `analysisDir()`. Emitted trees mirror it: `<tree>/src/<kind-dir>/<Name>` |
@@ -341,7 +341,7 @@ Repo-root `npm test`; invoke the built CLI as `node
 packages/cli/dist/specs.js` (watcher keeps it fresh). License integration
 tests are placeholder-only (skipped without `ANOVA_TEST_KEY_*` env).
 
-## Known drift (as of 2026-09-29)
+## Known drift (as of 2026-12-04)
 
 - `packages/cli/CLAUDE.md` (May 11) is badly stale: claims an MCP server,
   directory-per-command layout, `Component.fromRestApi`, a working
@@ -355,4 +355,9 @@ tests are placeholder-only (skipped without `ANOVA_TEST_KEY_*` env).
   The stylesheet needs both to know what markup the scaffold actually emits —
   a change to either fact there must land here too, or selectors anchor on
   elements and attributes that no longer exist.
+  `css/sheet/selectors.ts` mirrors a third: which roles inject a hidden native
+  control beside the element the role landed on, and which state concepts move
+  onto it. A root carrying one of those is a `<label>` that can match neither
+  `:checked` nor `:disabled`, so its state rules are written against the
+  injected control and reach the proxy by adjacent sibling.
 - No tsc declaration step despite `types: dist/index.d.ts` in package.json.

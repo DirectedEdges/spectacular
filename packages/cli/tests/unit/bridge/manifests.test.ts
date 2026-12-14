@@ -177,24 +177,24 @@ describe('buildManifest — layer 3, a component this workspace rendered', () =>
   // configured format, so formatting it again is identity. This is what lets one authored
   // component be nested in another without capturing the file back.
   it('resolves a rendered entry by node id alone', async () => {
-    await writeCache('components', { '84021:19488': { name: 'egdsLink', file: 'lib', fileKey: 'abc123' } });
-    const spec = { anatomy: { thing: { type: 'instance', instanceOf: 'egdsLink' } } };
-    expect(buildManifest(spec, specsDir(), dataDir(), 'CAMEL').egdsLink).toEqual({ id: '84021:19488' });
+    await writeCache('components', { '84021:19488': { name: 'dsLink', file: 'lib', fileKey: 'abc123' } });
+    const spec = { anatomy: { thing: { type: 'instance', instanceOf: 'dsLink' } } };
+    expect(buildManifest(spec, specsDir(), dataDir(), 'CAMEL').dsLink).toEqual({ id: '84021:19488' });
   });
 
   it('omits key entirely rather than sending it as undefined', async () => {
     // A `key: undefined` serializes into the render payload as a published key, which the
     // plugin would try to import — for a component that was never published.
-    await writeCache('components', { '84021:19488': { name: 'egdsLink', file: 'lib' } });
-    const spec = { anatomy: { thing: { type: 'instance', instanceOf: 'egdsLink' } } };
-    const entry = buildManifest(spec, specsDir(), dataDir(), 'CAMEL').egdsLink;
+    await writeCache('components', { '84021:19488': { name: 'dsLink', file: 'lib' } });
+    const spec = { anatomy: { thing: { type: 'instance', instanceOf: 'dsLink' } } };
+    const entry = buildManifest(spec, specsDir(), dataDir(), 'CAMEL').dsLink;
     expect('key' in entry).toBe(false);
   });
 
   it('still carries the published key when the entry has one', async () => {
-    await writeCache('components', { '9:9': { key: 'pub9', name: 'egdsLink', file: 'lib' } });
-    const spec = { anatomy: { thing: { type: 'instance', instanceOf: 'egdsLink' } } };
-    expect(buildManifest(spec, specsDir(), dataDir(), 'CAMEL').egdsLink).toEqual({ id: '9:9', key: 'pub9' });
+    await writeCache('components', { '9:9': { key: 'pub9', name: 'dsLink', file: 'lib' } });
+    const spec = { anatomy: { thing: { type: 'instance', instanceOf: 'dsLink' } } };
+    expect(buildManifest(spec, specsDir(), dataDir(), 'CAMEL').dsLink).toEqual({ id: '9:9', key: 'pub9' });
   });
 });
 
@@ -223,31 +223,31 @@ describe('buildManifest — layer 3, a library component with no spec', () => {
     // insertion order used to decide this — fetched rows are written first, so a component
     // the render had just drawn lost to a dead id and no re-render could change it.
     await writeCache('components', {
-      '84011:10074': { key: 'pub10074', name: 'EGDS Image', file: 'lib' },
-      '84060:5108': { name: 'egdsImage', file: 'lib', fileKey: 'file9' },
+      '84011:10074': { key: 'pub10074', name: 'DS Image', file: 'lib' },
+      '84060:5108': { name: 'dsImage', file: 'lib', fileKey: 'file9' },
     });
-    const spec = { anatomy: { thing: { type: 'instance', instanceOf: 'egdsImage' } } };
-    expect(buildManifest(spec, specsDir(), dataDir(), 'CAMEL').egdsImage).toEqual({ id: '84060:5108' });
+    const spec = { anatomy: { thing: { type: 'instance', instanceOf: 'dsImage' } } };
+    expect(buildManifest(spec, specsDir(), dataDir(), 'CAMEL').dsImage).toEqual({ id: '84060:5108' });
   });
 
   it('keeps the rendered entry whichever order the cache holds the two in', async () => {
     await writeCache('components', {
-      '84060:5108': { name: 'egdsImage', file: 'lib', fileKey: 'file9' },
-      '84011:10074': { key: 'pub10074', name: 'EGDS Image', file: 'lib' },
+      '84060:5108': { name: 'dsImage', file: 'lib', fileKey: 'file9' },
+      '84011:10074': { key: 'pub10074', name: 'DS Image', file: 'lib' },
     });
-    const spec = { anatomy: { thing: { type: 'instance', instanceOf: 'egdsImage' } } };
-    expect(buildManifest(spec, specsDir(), dataDir(), 'CAMEL').egdsImage).toEqual({ id: '84060:5108' });
+    const spec = { anatomy: { thing: { type: 'instance', instanceOf: 'dsImage' } } };
+    expect(buildManifest(spec, specsDir(), dataDir(), 'CAMEL').dsImage).toEqual({ id: '84060:5108' });
   });
 
   it('keeps the most recent of several rendered entries for one key', async () => {
     // A cache written before recording pruned itself holds one row per `--overwrite`;
     // the last is the live node.
     await writeCache('components', {
-      '84059:1571': { name: 'egdsCard', file: 'lib', fileKey: 'file9' },
-      '84061:10375': { name: 'egdsCard', file: 'lib', fileKey: 'file9' },
+      '84059:1571': { name: 'dsCard', file: 'lib', fileKey: 'file9' },
+      '84061:10375': { name: 'dsCard', file: 'lib', fileKey: 'file9' },
     });
-    const spec = { anatomy: { thing: { type: 'instance', instanceOf: 'egdsCard' } } };
-    expect(buildManifest(spec, specsDir(), dataDir(), 'CAMEL').egdsCard).toEqual({ id: '84061:10375' });
+    const spec = { anatomy: { thing: { type: 'instance', instanceOf: 'dsCard' } } };
+    expect(buildManifest(spec, specsDir(), dataDir(), 'CAMEL').dsCard).toEqual({ id: '84061:10375' });
   });
 
   it('adds only the components the spec actually references', async () => {

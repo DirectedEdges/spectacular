@@ -154,6 +154,11 @@
       "declaredBy": "schema/styles.schema.json#/definitions/Styles/properties/strokeDashPattern (default)",
       "notes": null
     },
+    "strokeIncludedInLayout": {
+      "assumed": false,
+      "declaredBy": "schema/styles.schema.json#/definitions/Styles/properties/strokeIncludedInLayout (default)",
+      "notes": null
+    },
     "typography": {
       "assumed": null,
       "declaredBy": "schema/styles.schema.json#/definitions/Styles/properties/typography (default)",

@@ -58,8 +58,13 @@ const CARD = {
   },
 };
 
-function makeContext(dir: string, componentKey: string, outputFormat: 'JSON' | 'YAML' = 'JSON') {
-  return { specDir: dir, outputDir: dir, workspaceDir: dir, specsRoot: dir, kind: 'component' as const, componentKey, outputFormat, tokensFormat: 'DEFAULT' };
+function makeContext(
+  dir: string,
+  componentKey: string,
+  outputFormat: 'JSON' | 'YAML' = 'JSON',
+  kind: 'component' | 'composition' = 'component'
+) {
+  return { specDir: dir, outputDir: dir, workspaceDir: dir, specsRoot: dir, kind, componentKey, outputFormat, tokensFormat: 'DEFAULT' };
 }
 
 describe('DependenciesAnalyzer', () => {
@@ -75,13 +80,14 @@ describe('DependenciesAnalyzer', () => {
 
   async function runAll(
     specs: Record<string, Record<string, unknown>>,
-    outputFormat: 'JSON' | 'YAML' = 'JSON'
+    outputFormat: 'JSON' | 'YAML' = 'JSON',
+    kinds: Record<string, 'component' | 'composition'> = {}
   ) {
     const analyzer = new DependenciesAnalyzer();
     for (const [key, spec] of Object.entries(specs)) {
       const dir = path.join(outputDir, key);
       await fs.ensureDir(dir);
-      await analyzer.run(spec, makeContext(dir, key, outputFormat));
+      await analyzer.run(spec, makeContext(dir, key, outputFormat, kinds[key] ?? 'component'));
     }
     await analyzer.finalize!(outputDir);
     const ext = outputFormat === 'YAML' ? 'yaml' : 'json';
@@ -188,6 +194,49 @@ describe('DependenciesAnalyzer', () => {
       expect(edges).toHaveLength(1);
       expect(edges[0].elements).toEqual(['endIcon', 'startIcon']);
       expect(edges[0].count).toBe(2);
+    });
+  });
+
+  describe('node kind', () => {
+    it('reports a spec under the kind it was read as', async () => {
+      const { graph } = await runAll(
+        { dsIcon: ICON, patternsSignIn: { anatomy: { icon: { type: 'instance', instanceOf: 'dsIcon' } }, default: { elements: {} } } },
+        'JSON',
+        { patternsSignIn: 'composition' }
+      );
+      expect(graph.nodes.dsIcon.kind).toBe('component');
+      expect(graph.nodes.patternsSignIn.kind).toBe('composition');
+    });
+
+    it('separates a declared subcomponent from a name that is simply foreign', async () => {
+      const card = {
+        anatomy: { root: { type: 'container' }, reviews: { type: 'instance', instanceOf: 'dsCardReviews' }, logo: { type: 'instance', instanceOf: 'Third Party Logo' } },
+        subcomponents: { reviews: { anatomy: { root: { type: 'container' } }, props: {} } },
+        default: { elements: {} },
+      };
+      const { graph } = await runAll({ dsCard: card });
+      // A declared subcomponent has a record of its own; only the logo is foreign.
+      expect(graph.nodes.dsCardReviews).toMatchObject({ external: false, kind: 'subcomponent', subcomponentOf: 'dsCard' });
+      expect(graph.nodes['Third Party Logo']).toMatchObject({ external: true, kind: 'foreign' });
+      expect(graph.nodes['Third Party Logo'].subcomponentOf).toBeUndefined();
+    });
+
+    it('keeps a node with its own spec as that spec kind, and still records its parent', async () => {
+      const checkbox = {
+        anatomy: { root: { type: 'container' }, control: { type: 'instance', instanceOf: 'dsCheckboxControl' } },
+        subcomponents: { control: { anatomy: { root: { type: 'container' } }, props: {} } },
+        default: { elements: {} },
+      };
+      const control = { anatomy: { root: { type: 'container' } }, props: {}, default: { elements: {} } };
+      const { graph } = await runAll({ dsCheckbox: checkbox, dsCheckboxControl: control });
+      expect(graph.nodes.dsCheckboxControl).toMatchObject({ kind: 'component', subcomponentOf: 'dsCheckbox' });
+    });
+
+    it('gives every node a kind', async () => {
+      const { graph } = await runAll({ dsIcon: ICON, dsButton: BUTTON, dsCard: CARD });
+      for (const [id, node] of Object.entries(graph.nodes as Record<string, { kind: string }>)) {
+        expect(node.kind, id).toBeDefined();
+      }
     });
   });
 
@@ -384,13 +433,13 @@ describe('DependenciesAnalyzer', () => {
         default: { elements: {} },
       };
       const { graph } = await runAll({ dsIcon: ICON, dsTabs: tabs });
-      const edge = graph.edges.find((e: { kind: string; from: string }) => e.kind === 'slot' && e.from === 'dsTabs');
+      const edge = graph.edges.find((e: { kind: string; from: string }) => e.kind === 'slot' && e.from === 'dsTabsTab');
       expect(edge.to).toBe('dsIcon');
     });
   });
 
-  describe('subcomponent collapse', () => {
-    it('attributes subcomponent instances to the parent and drops internal $ref targets', async () => {
+  describe('subcomponent attribution', () => {
+    it('attributes subcomponent instances to the subcomponent and drops internal $ref targets', async () => {
       const checkbox = {
         anatomy: {
           root: { type: 'container' },
@@ -404,10 +453,11 @@ describe('DependenciesAnalyzer', () => {
         default: { elements: {} },
       };
       const { graph, byComponent } = await runAll({ dsIcon: ICON, dsCheckbox: checkbox });
-      const edge = graph.edges.find((e: { from: string }) => e.from === 'dsCheckbox');
+      const edge = graph.edges.find((e: { from: string }) => e.from === 'dsCheckboxControl');
       expect(edge.to).toBe('dsIcon');
       expect(Object.keys(graph.nodes)).not.toContain('dsCheckbox.control');
-      expect(byComponent.dsIcon.directDependents).toEqual(['dsCheckbox']);
+      expect(graph.nodes.dsCheckboxControl).toMatchObject({ kind: 'subcomponent', subcomponentOf: 'dsCheckbox' });
+      expect(byComponent.dsIcon.directDependents).toEqual(['dsCheckboxControl']);
     });
 
     it('collects usage sites from subcomponent variant elements', async () => {
@@ -444,7 +494,7 @@ describe('DependenciesAnalyzer', () => {
         await fs.readFile(path.join(outputDir, 'analysis', 'dependencies.byComponent.json'), 'utf-8')
       );
       expect(byComponent.dsIcon.propUsage.size.configuredBy).toBe(1);
-      expect(byComponent.dsIcon.propUsage.size.values).toEqual({ Small: ['dsCheckbox'] });
+      expect(byComponent.dsIcon.propUsage.size.values).toEqual({ Small: ['dsCheckboxControl'] });
     });
   });
 

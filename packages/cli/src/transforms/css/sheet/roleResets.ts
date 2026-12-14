@@ -86,7 +86,15 @@ export function roleResetLines(
   // visually hidden but still focusable and announceable.
   for (const [elemKey, elemRole] of Object.entries(elemRoles)) {
     if (elemRole !== 'checkbox' && elemRole !== 'switch') continue;
-    const base = `.${componentClass}__${toKebab(elemKey)}`;
+    // The root's class is the bare block, not `block__root`, and the scaffold
+    // names the injected input after the element's own class — so deriving
+    // `block__root` here produces three selectors that match nothing and leave
+    // the proxy input visible. The `host` form is untouched: its root is
+    // `:host`, which cannot take an `-input` suffix.
+    const base =
+      elemKey === 'root' && rootAs !== 'host'
+        ? rootSel()
+        : `.${componentClass}__${toKebab(elemKey)}`;
     lines.push(
       `/* ${elemRole} role: the click-target proxy label and its injected input. */`,
       `${base} {`,

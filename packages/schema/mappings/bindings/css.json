@@ -359,6 +359,18 @@
         "onAbsentVerified": false,
         "basis": "implementation"
       },
+      "strokeIncludedInLayout": {
+        "disposition": "bound",
+        "module": [
+          "border"
+        ],
+        "declarations": null,
+        "notes": "Emits no declaration of its own — it selects which mechanism the stroke's colour and width are written to. True sends them to `border-*`, which occupies the box under the `box-sizing: border-box` already emitted; false or absent sends them to `outline-*` with a negative `outline-offset`, which costs no layout. Read per element rather than per declaration set, because a variant restating only `strokeWeight` does not restate this key and a border cannot override an outline.",
+        "rule": "strokeRendering",
+        "onAbsent": "platformInitial",
+        "onAbsentVerified": false,
+        "basis": "implementation"
+      },
       "typography": {
         "disposition": "approximated",
         "module": [
@@ -1703,7 +1715,8 @@
         "keys": [
           "strokes",
           "strokeAlign",
-          "strokeWeight"
+          "strokeWeight",
+          "strokeIncludedInLayout"
         ],
         "outputs": [
           "border-color",
@@ -1718,7 +1731,7 @@
         "module": [
           "border"
         ],
-        "notes": "css/style/border.ts:51-53, 73-167. strokeAlign contributes no declaration of its own — it only flips the outline-offset sign. `strokeDashPattern` is NOT consulted: see its own row.",
+        "notes": "css/style/border.ts. strokeAlign contributes no declaration of its own — it only flips the outline-offset sign. `strokeIncludedInLayout` contributes none either, but it selects the mechanism: true sends the colour and width to `border-*`, false or absent to `outline-*` (ADR-134). `strokeDashPattern` is NOT consulted: see its own row.",
         "inputs": [
           {
             "ref": "self.strokes",
@@ -1733,37 +1746,79 @@
             "from": "document"
           },
           {
+            "ref": "self.strokeIncludedInLayout",
+            "from": "document"
+          },
+          {
+            "ref": "context.anyLayerIncludesStrokeInLayout",
+            "from": "emitter context"
+          },
+          {
             "ref": "context.isDefaultBlock",
             "from": "emitter context"
           }
         ],
         "derived": {
-          "asOutline": {
+          "strokeInLayout": {
             "expression": {
-              "operation": "not",
+              "operation": "any",
               "args": [
                 {
-                  "operation": "all",
+                  "operation": "equals",
+                  "args": {
+                    "value": "self.strokeIncludedInLayout",
+                    "compareTo": true
+                  }
+                },
+                {
+                  "operation": "equals",
+                  "args": {
+                    "value": "context.anyLayerIncludesStrokeInLayout",
+                    "compareTo": true
+                  }
+                }
+              ]
+            },
+            "source": "border.ts — the declaration set's own key, or the element-wide flag the caller supplies for a variant that restates only the weight"
+          },
+          "asOutline": {
+            "expression": {
+              "operation": "all",
+              "args": [
+                {
+                  "operation": "equals",
+                  "args": {
+                    "value": "derived.strokeInLayout",
+                    "compareTo": false
+                  }
+                },
+                {
+                  "operation": "not",
                   "args": [
                     {
-                      "operation": "equals",
-                      "args": {
-                        "value": "self.strokeWeight.form",
-                        "compareTo": "perSideObject"
-                      }
-                    },
-                    {
-                      "operation": "notEquals",
-                      "args": {
-                        "value": "self.strokeWeight.form",
-                        "compareTo": "tokenReference"
-                      }
+                      "operation": "all",
+                      "args": [
+                        {
+                          "operation": "equals",
+                          "args": {
+                            "value": "self.strokeWeight.form",
+                            "compareTo": "perSideObject"
+                          }
+                        },
+                        {
+                          "operation": "notEquals",
+                          "args": {
+                            "value": "self.strokeWeight.form",
+                            "compareTo": "tokenReference"
+                          }
+                        }
+                      ]
                     }
                   ]
                 }
               ]
             },
-            "source": "border.ts:51-53 — a per-side object becomes border-*, a scalar or token becomes outline-*"
+            "source": "border.ts — a stroke included in layout is a border; otherwise a per-side object is a border and a scalar or token is an outline (ADR-134)"
           },
           "gradientStroke": {
             "expression": {

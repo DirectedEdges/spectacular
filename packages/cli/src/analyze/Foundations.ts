@@ -145,11 +145,20 @@ export class FoundationsAnalyzer implements Transformer {
     // once here rather than per style.
     const styleDefs = readStyleDefinitions(this._dataDir);
     for (const style of this.namedStyles(foundations)) {
-      const $type = style.type === 'FILL'
-        ? fillStyleType(style.id ? styleDefs.fill.get(style.id) : undefined)
-        : STYLE_TYPES[style.type];
+      const paints = style.id ? styleDefs.fill.get(style.id) : undefined;
+      const $type = style.type === 'FILL' ? fillStyleType(paints) : STYLE_TYPES[style.type];
       if (!$type) continue;
       const entry: TokenEntry = { $token: style.name, $type, source: 'style' };
+      // A solid color style resolves to its sampled paint's hex, the same
+      // answer a variable's defaultValue gives — gradients and stacks keep
+      // no single value to state.
+      if ($type === 'color') {
+        const solid = (paints ?? []).filter((p) => p?.visible !== false)[0];
+        if (solid?.type === 'SOLID' && solid.color) {
+          const a = (solid.color.a ?? 1) * (solid.opacity ?? 1);
+          entry.defaultValue = toHex({ ...solid.color, a });
+        }
+      }
       if (style.description) entry.description = style.description;
       add(entry);
     }
@@ -331,11 +340,19 @@ function toHex(color: { r: number; g: number; b: number; a?: number }): string {
   return color.a !== undefined && color.a < 1 ? `${base}${channel(color.a)}` : base;
 }
 
-/** Two sources can carry one name (a published style also in the cache) — last write loses. */
+/**
+ * Two sources can carry one name — a published style also in the cache, or a
+ * library holding duplicate variables under one path. First write wins, except
+ * that a later twin carrying a resolved value replaces one without: a
+ * duplicate whose alias dangles must not cost the name its value.
+ */
 function dedupe(entries: TokenEntry[]): TokenEntry[] {
   const seen = new Map<string, TokenEntry>();
   for (const entry of entries) {
-    if (!seen.has(entry.$token)) seen.set(entry.$token, entry);
+    const prev = seen.get(entry.$token);
+    if (!prev || (prev.defaultValue === undefined && entry.defaultValue !== undefined)) {
+      seen.set(entry.$token, entry);
+    }
   }
   return [...seen.values()];
 }

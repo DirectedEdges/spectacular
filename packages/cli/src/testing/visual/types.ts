@@ -74,7 +74,7 @@ export interface ManifestEntry {
   nodeType: string;
   pageId: string | null;
   pageCanvas: string;
-  /** Story title path without the platform prefix ("EGDS Button"). */
+  /** Story title path without the platform prefix ("DS Button"). */
   storyTitle: string;
   propMap: Record<string, PropMapping>;
   unmappedProps: string[];

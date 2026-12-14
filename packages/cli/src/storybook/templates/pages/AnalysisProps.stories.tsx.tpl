@@ -3,9 +3,19 @@
 //
 // The Props analysis report (specs#637). The analysis data is baked in below at
 // publish time — the page fetches nothing. Design settled by sketch iteration;
-// the decisions are recorded on the issue.
+// the decisions are recorded on the issue. Table chrome, chips and type colors
+// come from the shared lib; this page owns the row models and discordance views.
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
+import { Dot, DOT_CSS } from '../components/lib/Dot';
+import { DataChip, DATA_CHIP_CSS } from '../components/lib/DataChip';
+import { FilterChip, FILTER_CHIP_CSS } from '../components/lib/FilterChip';
+import {
+  useTableState, bySortDir, TableGrid, TableHead, TableRow, HeadCell, ShowMore,
+} from '../components/lib/DataTable';
+import { DATA_TABLE_CSS } from '../components/lib/dataTable.css';
+import { COLOR_CSS, PROP_TYPE_COLOR, UNTYPED_COLOR, SEVERITY } from '../components/lib/styles/colors';
+import { TEXT_CSS, FONT_BODY, FONT_MONO } from '../components/lib/styles/text';
 
 interface FreqEntry { name: string; occurrences: number; components: string[]; types: string[]; typeConflict?: true }
 interface TypeSet { type: string; components: string[] }
@@ -49,29 +59,24 @@ const DATA: PropsAnalysis = {
 const PROP_TYPES = DATA.propTypes;
 
 const TYPE_ORDER = ['enum', 'string', 'boolean', 'slot', 'number', 'image', 'object'];
-const TYPE_COLORS: Record<string, string> = {
-  enum: '#4a3aa7', string: '#2a78d6', boolean: '#eb6834', slot: '#1baf7a',
-  number: '#eda100', image: '#e87ba4', object: '#898781',
-};
+const typeColor = (type: string): string => PROP_TYPE_COLOR[type] || UNTYPED_COLOR;
 /* Ink that reads on a tile's color when the tile reverses into its filter state. */
 const TILE_INK: Record<string, string> = {
   enum: '#fff', string: '#fff', boolean: '#fff', slot: '#0b0b0b', number: '#0b0b0b',
   image: '#0b0b0b', typeDisc: '#fff', enumDisc: '#0b0b0b',
 };
-const CRITICAL = '#d03b3b';
-const SERIOUS = '#ec835a';
 
 const CSS = `
-.props-report { font-family: "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.45; }
-.props-report .mono, .props-report code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.93em; }
+.props-report { font-family: ${FONT_BODY}; font-size: 14px; line-height: 1.45; }
+.props-report .mono, .props-report code { font-family: ${FONT_MONO}; font-size: 0.93em; }
 .props-report .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .props-report .ptabs { display: flex; gap: 28px; }
 .props-report .ptab { padding: 10px 0; border: none; background: none; color: inherit; opacity: 0.7; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
-.props-report .ptab[aria-selected="true"] { opacity: 1; border-bottom-color: #256abf; }
-.props-report input[type=search] { border: 1px solid rgba(0,0,0,0.15); border-radius: 6px; padding: 7px 11px; font: inherit; width: 200px; background: inherit; color: inherit; }
+.props-report .ptab[aria-selected="true"] { opacity: 1; border-bottom-color: var(--sx-accent); }
+.props-report input[type=search] { border: 1px solid var(--sx-line-strong); border-radius: 6px; padding: 7px 11px; font: inherit; width: 200px; background: inherit; color: inherit; }
 .props-report .tile-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 2px 0 6px; }
-.props-report .ftile { border: 1px solid rgba(0,0,0,0.12); border-radius: 8px; padding: 10px 14px; background: none; font: inherit; text-align: left; cursor: pointer; min-width: 86px; color: inherit; }
-.props-report .ftile:hover { background: rgba(0,0,0,0.04); }
+.props-report .ftile { border: 1px solid var(--sx-line); border-radius: 8px; padding: 10px 14px; background: none; font: inherit; text-align: left; cursor: pointer; min-width: 86px; color: inherit; }
+.props-report .ftile:hover { background: var(--sx-wash); }
 .props-report .ftile .v { font-size: 22px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .props-report .ftile .l { font-size: 12px; opacity: 0.75; margin-top: 2px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .props-report .ftile.zero { cursor: default; }
@@ -80,72 +85,46 @@ const CSS = `
 .props-report .ftile.on { border-color: transparent; }
 .props-report .ftile.on .l { color: inherit; opacity: 0.85; }
 .props-report .tile-spacer { flex: 1 0 12px; }
-.props-report .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
 .props-report .mark { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex: none; }
-.props-report .fact { font-size: 13px; opacity: 0.75; margin: 10px 0 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(0,0,0,0.1); }
+.props-report .fact { font-size: 13px; opacity: 0.75; margin: 10px 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--sx-line); }
 .props-report .sub { font-size: 13px; opacity: 0.75; margin: 2px 0 14px; }
-/* One grid holds the header and every row; rows join it via subgrid, so a
-   column is exactly as wide as its widest cell — header included — and the
-   templates never guess character widths. */
-.props-report .xtable { display: grid; column-gap: 12px; align-items: center; }
-.props-report .row-grid { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
-.props-report .xhead { padding: 6px 4px; border-bottom: 1px solid rgba(0,0,0,0.1); }
-.props-report .hcell { font-size: 12px; font-weight: 600; opacity: 0.75; text-align: left; background: none; border: none; font-family: inherit; color: inherit; padding: 0; }
-.props-report button.hcell { cursor: pointer; }
-.props-report .hcell.num { text-align: right; }
-.props-report .arrow { font-size: 10px; display: inline-block; width: 13px; }
-.props-report .xrow { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; border-top: 1px solid rgba(0,0,0,0.08); }
-.props-report .xrow:first-of-type { border-top: none; }
-.props-report .xrow > button { width: 100%; padding: 8px 4px; background: none; border: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
-.props-report .xrow > button:hover { background: rgba(0,0,0,0.04); }
 .props-report .ename { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .props-report .n { font-variant-numeric: tabular-nums; text-align: right; opacity: 0.75; }
 .props-report .n.main { opacity: 1; font-weight: 600; }
 .props-report .typechips { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; opacity: 0.85; }
 .props-report .typechips .k { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .props-report .rbadges { display: flex; gap: 6px; justify-content: flex-end; }
-.props-report .chev { opacity: 0.5; font-size: 11px; }
-.props-report .xdetail { grid-column: 1 / -1; padding: 2px 4px 14px 32px; }
-.props-report .dlabel { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.55; margin: 14px 0 7px; }
-.props-report .xdetail > .dlabel:first-child { margin-top: 4px; }
-.props-report .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.props-report .chip { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; background: rgba(0,0,0,0.04); border: 1px solid rgba(0,0,0,0.1); border-radius: 5px; padding: 2px 7px; display: inline-flex; align-items: center; gap: 6px; }
-.props-report .showmore { display: block; width: 100%; margin-top: 10px; padding: 8px; background: none; border: 1px dashed rgba(0,0,0,0.15); border-radius: 6px; color: inherit; opacity: 0.8; font: inherit; font-size: 13px; cursor: pointer; }
-.props-report .showmore:hover { background: rgba(0,0,0,0.04); }
 .props-report .badge { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 2px 7px; white-space: nowrap; }
-.props-report .badge.critical { color: ${CRITICAL}; background: rgba(208,59,59,0.09); }
-.props-report .badge.serious { color: ${SERIOUS}; background: rgba(236,131,90,0.12); }
+.props-report .badge.critical { color: ${SEVERITY.critical}; background: rgba(208,59,59,0.09); }
+.props-report .badge.serious { color: ${SEVERITY.serious}; background: rgba(236,131,90,0.12); }
 .props-report .typeset-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
 .props-report .typeset-col .th { font-size: 12.5px; font-weight: 600; margin-bottom: 7px; display: flex; align-items: center; gap: 6px; }
 .props-report .matrix-scroll { overflow-x: auto; }
 .props-report table.matrix { border-collapse: collapse; font-size: 12.5px; min-width: 420px; }
-.props-report table.matrix th, .props-report table.matrix td { padding: 5px 10px; text-align: center; border-bottom: 1px solid rgba(0,0,0,0.08); }
+.props-report table.matrix th, .props-report table.matrix td { padding: 5px 10px; text-align: center; border-bottom: 1px solid var(--sx-line); }
 .props-report table.matrix th { opacity: 0.8; font-weight: 600; vertical-align: bottom; }
-.props-report table.matrix td.val { text-align: left; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; white-space: nowrap; }
+.props-report table.matrix td.val { text-align: left; font-family: ${FONT_MONO}; font-size: 11.5px; white-space: nowrap; }
 .props-report table.matrix td.val.shared { font-weight: 600; }
-.props-report .present { width: 9px; height: 9px; border-radius: 50%; background: #256abf; display: inline-block; }
+.props-report .present { width: 9px; height: 9px; border-radius: 50%; background: var(--sx-accent); display: inline-block; }
 .props-report .set-comps { margin-top: 10px; display: grid; gap: 6px; font-size: 12px; }
 .props-report .set-comps .srow { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .props-report .set-comps .tag { opacity: 0.6; font-weight: 600; white-space: nowrap; }
 .props-report .slot-filters { display: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
-.props-report .fchip { border: 1px solid rgba(0,0,0,0.12); background: none; color: inherit; opacity: 0.8; border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12.5px; cursor: pointer; }
-.props-report .fchip[aria-pressed="true"] { background: rgba(0,0,0,0.05); opacity: 1; border-color: rgba(0,0,0,0.4); }
 .props-report .count-note { font-size: 12.5px; opacity: 0.6; margin-left: auto; }
 .props-report .table-scroll { overflow-x: auto; }
 .props-report table.data { border-collapse: collapse; width: 100%; font-size: 13px; }
-.props-report table.data th { text-align: left; font-size: 12px; opacity: 0.75; font-weight: 600; border-bottom: 1px solid rgba(0,0,0,0.1); padding: 6px 10px; white-space: nowrap; }
-.props-report table.data td { padding: 6px 10px; border-bottom: 1px solid rgba(0,0,0,0.08); }
+.props-report table.data th { text-align: left; font-size: 12px; opacity: 0.75; font-weight: 600; border-bottom: 1px solid var(--sx-line-strong); padding: 6px 10px; white-space: nowrap; }
+.props-report table.data td { padding: 6px 10px; border-bottom: 1px solid var(--sx-line); }
 .props-report .accepts-any { opacity: 0.6; font-style: italic; font-size: 12.5px; }
 `;
+
+const LIB_CSS = [COLOR_CSS, TEXT_CSS, DOT_CSS, DATA_CHIP_CSS, FILTER_CHIP_CSS, DATA_TABLE_CSS].join('\n');
 
 const NAME_COLS = '16px minmax(150px,220px) max-content 1fr auto';
 const COMP_COLS = '16px minmax(150px,240px) max-content max-content max-content 1fr';
 
-function Dot({ type }: { type: string }) {
-  return <i className="dot" style={{ background: TYPE_COLORS[type] || '#898781' }} />;
-}
 function Chip({ label, type }: { label: string; type?: string | null }) {
-  return <span className="chip">{type ? <Dot type={type} /> : null}{label}</span>;
+  return <DataChip label={label} dotColor={type ? typeColor(type) : undefined} />;
 }
 
 /* Per-component declared type for a prop, enum-aware, from the analyzer's map. */
@@ -178,13 +157,13 @@ const enumDiscComps = new Set(DATA.enumDiscordance.flatMap((d) => d.valueSets.fl
    discordance tiles. One tile filters at a time; the active tile reverses. */
 function FilterTiles({ filter, onToggle }: { filter: string | null; onToggle: (key: string) => void }) {
   const tiles: { key: string; count: number; label: string; color: string; square?: boolean }[] = [
-    ...TYPE_ORDER.map((t) => ({ key: t, count: DATA.summary.typeDistribution[t] || 0, label: t, color: TYPE_COLORS[t] })),
-    { key: 'typeDisc', count: DATA.typeDiscordance.length, label: 'type discordance', color: CRITICAL, square: true },
-    { key: 'enumDisc', count: enumDiscByName.size, label: 'enum discordance', color: SERIOUS, square: true },
+    ...TYPE_ORDER.map((t) => ({ key: t, count: DATA.summary.typeDistribution[t] || 0, label: t, color: typeColor(t) })),
+    { key: 'typeDisc', count: DATA.typeDiscordance.length, label: 'type discordance', color: SEVERITY.critical, square: true },
+    { key: 'enumDisc', count: enumDiscByName.size, label: 'enum discordance', color: SEVERITY.serious, square: true },
   ];
   return (
     <div className="tile-row">
-      {tiles.map((t, i) => {
+      {tiles.map((t) => {
         const zero = t.count === 0;
         const on = filter === t.key;
         return (
@@ -199,7 +178,9 @@ function FilterTiles({ filter, onToggle }: { filter: string | null; onToggle: (k
             >
               <div className="v" style={on || zero ? undefined : { color: t.color }}>{t.count}</div>
               <div className="l">
-                <i className={t.square ? 'mark' : 'dot'} style={{ background: on ? 'currentColor' : t.color }} />
+                {t.square
+                  ? <i className="mark" style={{ background: on ? 'currentColor' : t.color }} />
+                  : <Dot color={on ? 'currentColor' : t.color} />}
                 {t.label}
               </div>
             </button>
@@ -213,12 +194,12 @@ function FilterTiles({ filter, onToggle }: { filter: string | null; onToggle: (k
 function TypeDiscBlock({ d }: { d: { propName: string; typeSets: TypeSet[] } }) {
   return (
     <>
-      <div className="dlabel">Type discordance</div>
+      <div className="sx-dlabel">Type discordance</div>
       <div className="typeset-cols">
         {d.typeSets.map((ts) => (
           <div className="typeset-col" key={ts.type}>
-            <div className="th"><Dot type={ts.type} />as <code>{ts.type}</code> — {ts.components.length} component{ts.components.length > 1 ? 's' : ''}</div>
-            <div className="chips">{ts.components.map((c) => <Chip key={c} label={c} type={typeOf(d.propName, c) || ts.type} />)}</div>
+            <div className="th"><Dot color={typeColor(ts.type)} />as <code>{ts.type}</code> — {ts.components.length} component{ts.components.length > 1 ? 's' : ''}</div>
+            <div className="sx-chips">{ts.components.map((c) => <Chip key={c} label={c} type={typeOf(d.propName, c) || ts.type} />)}</div>
           </div>
         ))}
       </div>
@@ -235,7 +216,7 @@ function EnumDiscBlock({ d }: { d: EnumDisc }) {
   const setName = (i: number) => `Set ${String.fromCharCode(65 + i)}`;
   return (
     <>
-      <div className="dlabel">
+      <div className="sx-dlabel">
         Enum discordance — as {d.type}: {sets.length} value sets{d.openAndClosed ? ', open and closed mixed' : ''} (bold rows are in every closed set)
       </div>
       <div className="matrix-scroll">
@@ -289,56 +270,37 @@ function PropsPage() {
   const [pivot, setPivot] = React.useState<'name' | 'component'>('name');
   const [search, setSearch] = React.useState('');
   const [filter, setFilter] = React.useState<string | null>(null);
-  const [nameSort, setNameSort] = React.useState({ key: 'count', dir: -1 });
-  const [compSort, setCompSort] = React.useState({ key: 'props', dir: -1 });
-  const [limits, setLimits] = React.useState({ name: 15, component: 15 });
-  const [open, setOpen] = React.useState({ name: new Set<string>(), component: new Set<string>() });
+  const tables = {
+    name: useTableState({ key: 'count', dir: -1 }),
+    component: useTableState({ key: 'props', dir: -1 }),
+  };
 
   const isName = pivot === 'name';
-  const sort = isName ? nameSort : compSort;
-  const setSort = isName ? setNameSort : setCompSort;
+  const state = tables[pivot];
+  const { num, text } = bySortDir(state.sort);
+  const sort = state.sort;
   const q = search.toLowerCase();
-
-  const toggleOpen = (key: string) => setOpen((o) => {
-    const next = new Set(o[pivot]);
-    next.has(key) ? next.delete(key) : next.add(key);
-    return { ...o, [pivot]: next };
-  });
-  const toggleSort = (key: string) => setSort((s) =>
-    s.key === key ? { key, dir: -s.dir } : { key, dir: key === 'name' || key === 'component' ? 1 : -1 });
-  /* The arrow slot has a fixed width and sits before a numeric label, so the
-     header's right edge stays flush with the numbers and never shifts on sort. */
-  const headCell = (key: string | null, label: string, num?: boolean) => {
-    if (!key) return <span className={`hcell${num ? ' num' : ''}`}>{label}</span>;
-    const arrow = <span className="arrow">{sort.key === key ? (sort.dir < 0 ? '▼' : '▲') : ''}</span>;
-    return (
-      <button className={`hcell${num ? ' num' : ''}`} onClick={() => toggleSort(key)}>
-        {num ? <>{arrow}{label}</> : <>{label}{arrow}</>}
-      </button>
-    );
-  };
 
   let nameRows: FreqEntry[] = [];
   let compRows: SurfaceEntry[] = [];
   if (isName) {
     nameRows = DATA.propNameFrequency
       .filter((f) => (!q || f.name.toLowerCase().includes(q)) && matchesFilter(filter, true, f.name, f))
-      .sort((a, b) => sort.key === 'name' ? sort.dir * a.name.localeCompare(b.name) : sort.dir * (a.occurrences - b.occurrences));
+      .sort((a, b) => sort.key === 'name' ? text(a.name, b.name) : num(a.occurrences, b.occurrences));
   } else {
     compRows = DATA.apiSurface
       .filter((c) => (!q || c.component.toLowerCase().includes(q)) && matchesFilter(filter, false, c.component))
       .sort((a, b) => sort.key === 'component'
-        ? sort.dir * a.component.localeCompare(b.component)
-        : sort.dir * ((a as never as Record<string, number>)[sort.key] - (b as never as Record<string, number>)[sort.key]));
+        ? text(a.component, b.component)
+        : num((a as never as Record<string, number>)[sort.key], (b as never as Record<string, number>)[sort.key]));
   }
   const total = isName ? nameRows.length : compRows.length;
-  const limit = limits[pivot];
   const cols = isName ? NAME_COLS : COMP_COLS;
   const bp = DATA.booleanNamingPatterns;
 
   return (
-    <div className="props-report sb-unstyled">
-      <style>{CSS}</style>
+    <div className="props-report sx-lib sb-unstyled">
+      <style>{LIB_CSS + CSS}</style>
       <div className="head-row">
         <div className="ptabs" role="tablist">
           <button className="ptab" role="tab" aria-selected={isName} onClick={() => { setPivot('name'); setSearch(''); }}>By name</button>
@@ -362,84 +324,87 @@ function PropsPage() {
           : 'How much API each component carries. A type tile filters to components carrying that type; a discordance tile to components involved in one. Click a row for its props.'}
       </p>
 
-      <div className="xtable" style={{ gridTemplateColumns: cols }}>
-      <div className="row-grid xhead">
+      <TableGrid columns={cols}>
+      <TableHead>
         {isName ? (
           <>
-            <span />{headCell('name', 'Name')}{headCell('count', 'Count', true)}<span className="hcell">Type(s)</span><span />
+            <span />
+            <HeadCell label="Name" sortKey="name" state={state} textual />
+            <HeadCell label="Count" sortKey="count" state={state} num />
+            <HeadCell label="Type(s)" />
+            <span />
           </>
         ) : (
           <>
-            <span />{headCell('component', 'Component')}{headCell('props', 'Props', true)}{headCell('booleans', 'Booleans', true)}{headCell('slots', 'Slots', true)}<span />
+            <span />
+            <HeadCell label="Component" sortKey="component" state={state} textual />
+            <HeadCell label="Props" sortKey="props" state={state} num />
+            <HeadCell label="Booleans" sortKey="booleans" state={state} num />
+            <HeadCell label="Slots" sortKey="slots" state={state} num />
+            <span />
           </>
         )}
-      </div>
+      </TableHead>
 
-      {isName && nameRows.slice(0, limit).map((f) => {
+      {isName && nameRows.slice(0, state.limit).map((f) => {
         const tDisc = typeDiscByName.get(f.name);
         const eDisc = enumDiscByName.get(f.name) || [];
-        const isOpen = open.name.has(f.name);
         return (
-          <div className="xrow" key={f.name}>
-            <button className="row-grid" aria-expanded={isOpen} onClick={() => toggleOpen(f.name)}>
-              <span className="chev">{isOpen ? '▼' : '▶'}</span>
-              <span className="ename mono">{f.name}</span>
-              <span className="n main">{f.occurrences}</span>
-              <span className="typechips">{typesFor(f).map((t) => <span className="k" key={t}><Dot type={t} />{t}</span>)}</span>
-              <span className="rbadges">
-                {tDisc ? <span className="badge critical">⚠ type discordance</span> : null}
-                {eDisc.length ? <span className="badge serious">⚠ enum discordance</span> : null}
-              </span>
-            </button>
-            {isOpen && (
-              <div className="xdetail">
-                {tDisc || eDisc.length ? (
-                  <>
-                    {tDisc ? <TypeDiscBlock d={tDisc} /> : null}
-                    {eDisc.map((d, i) => <EnumDiscBlock d={d} key={i} />)}
-                  </>
-                ) : (
-                  <>
-                    <div className="dlabel">Components</div>
-                    <div className="chips">{f.components.map((c) => <Chip key={c} label={c} type={typeOf(f.name, c)} />)}</div>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
+          <TableRow
+            key={f.name}
+            rowKey={f.name}
+            state={state}
+            detail={
+              tDisc || eDisc.length ? (
+                <>
+                  {tDisc ? <TypeDiscBlock d={tDisc} /> : null}
+                  {eDisc.map((d, i) => <EnumDiscBlock d={d} key={i} />)}
+                </>
+              ) : (
+                <>
+                  <div className="sx-dlabel">Components</div>
+                  <div className="sx-chips">{f.components.map((c) => <Chip key={c} label={c} type={typeOf(f.name, c)} />)}</div>
+                </>
+              )
+            }
+          >
+            <span className="ename mono">{f.name}</span>
+            <span className="n main">{f.occurrences}</span>
+            <span className="typechips">{typesFor(f).map((t) => <span className="k" key={t}><Dot color={typeColor(t)} />{t}</span>)}</span>
+            <span className="rbadges">
+              {tDisc ? <span className="badge critical">⚠ type discordance</span> : null}
+              {eDisc.length ? <span className="badge serious">⚠ enum discordance</span> : null}
+            </span>
+          </TableRow>
         );
       })}
 
-      {!isName && compRows.slice(0, limit).map((c) => {
-        const isOpen = open.component.has(c.component);
+      {!isName && compRows.slice(0, state.limit).map((c) => {
         const props = componentProps[c.component] || [];
         return (
-          <div className="xrow" key={c.component}>
-            <button className="row-grid" aria-expanded={isOpen} onClick={() => toggleOpen(c.component)}>
-              <span className="chev">{isOpen ? '▼' : '▶'}</span>
-              <span className="ename mono">{c.component}</span>
-              <span className="n main">{c.props}</span>
-              <span className="n">{c.booleans || '–'}</span>
-              <span className="n">{c.slots || '–'}</span>
-              <span />
-            </button>
-            {isOpen && (
-              <div className="xdetail">
-                <div className="dlabel">Props</div>
-                <div className="chips">{props.map((p) => <Chip key={p.prop} label={p.prop} type={p.type} />)}</div>
-              </div>
-            )}
-          </div>
+          <TableRow
+            key={c.component}
+            rowKey={c.component}
+            state={state}
+            detail={
+              <>
+                <div className="sx-dlabel">Props</div>
+                <div className="sx-chips">{props.map((p) => <Chip key={p.prop} label={p.prop} type={p.type} />)}</div>
+              </>
+            }
+          >
+            <span className="ename mono">{c.component}</span>
+            <span className="n main">{c.props}</span>
+            <span className="n">{c.booleans || '–'}</span>
+            <span className="n">{c.slots || '–'}</span>
+            <span />
+          </TableRow>
         );
       })}
 
-      </div>
+      </TableGrid>
 
-      {total > limit && (
-        <button className="showmore" onClick={() => setLimits((l) => ({ ...l, [pivot]: Infinity }))}>
-          Show all {total} {isName ? 'names' : 'components'}
-        </button>
-      )}
+      <ShowMore total={total} state={state} noun={isName ? 'names' : 'components'} />
 
       <Slots />
     </div>
@@ -459,7 +424,7 @@ function Slots() {
       </p>
       <div className="slot-filters">
         {(['all', 'constrained', 'open'] as const).map((k) => (
-          <button className="fchip" key={k} aria-pressed={f === k} onClick={() => setF(k)}>{k[0].toUpperCase() + k.slice(1)}</button>
+          <FilterChip key={k} label={k[0].toUpperCase() + k.slice(1)} active={f === k} onClick={() => setF(k)} />
         ))}
         <span className="count-note">
           {rows.length} of {DATA.slots.length} slots · {constrained} constrained, {DATA.slots.length - constrained} open
@@ -474,7 +439,7 @@ function Slots() {
                 <td className="mono">{sl.component}</td>
                 <td className="mono"><b>{sl.name}</b></td>
                 <td>{sl.anyOf
-                  ? <div className="chips">{sl.anyOf.map((c) => <Chip key={c} label={c} />)}</div>
+                  ? <div className="sx-chips">{sl.anyOf.map((c) => <Chip key={c} label={c} />)}</div>
                   : <span className="accepts-any">any component</span>}</td>
               </tr>
             ))}

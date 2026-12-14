@@ -78,6 +78,7 @@ describe('sidebar order in the scaffolded preview', () => {
 
   it('reads platforms, then spec documents, then the Testing folder and its pages', () => {
     expect(viewLeaves()).toEqual([
+      'Overview',
       'React',
       'Web component',
       'API',

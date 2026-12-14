@@ -62,22 +62,37 @@ export type Element = {
 };
 
 /**
- * Figma capture provenance for an element.
+ * Figma capture provenance for an element, plus the one authored render intent.
  *
- * Written when a primitive layer in composed example content is promoted to an instance
- * of a design system component (ADR-074). Both members are optional and independent: a
- * promotion that consumed no styles records the flag alone.
+ * The record members (`content`, `styles`, `children`, `multipleMatches`) are written
+ * when a primitive layer in composed example content is promoted to an instance of a
+ * design system component (ADR-074). Whether an element renders back as the primitive it
+ * stood for is governed by the `conventions.primitives` table the consumer holds —
+ * `elementType` names the kind, the entry's `map` reversed supplies values — with the
+ * record as the value cache for what the current table cannot reverse (ADR-132).
  *
  * @since 0.32.0
  */
 export interface FigmaElementExtension {
   /**
+   * Authored render intent: `'instance'` pins this element to render as the component
+   * instance `instanceOf` names, never restored as a primitive layer — overriding the
+   * `conventions.primitives` table and any capture record.
+   *
+   * Absence means no statement: the table decides. The one member of this extension an
+   * author writes; capture never does.
+   *
+   * @since 0.43.0
+   */
+  render?: 'instance';
+  /**
    * This element was a primitive layer promoted to a component instance, rather than an
    * instance the designer placed.
    *
-   * Declared rather than inferred from the presence of `styles`: a promotion may consume
-   * nothing — a glyph whose name maps to a prop while no style rule resolves — and an
-   * absent residue would then read as a placed instance.
+   * @deprecated Legacy records only (ADR-132). Capture no longer writes it: restoration
+   * eligibility comes from the `conventions.primitives` table, so no per-element flag is
+   * needed. A consumer still honors it on records written before 0.43.0, inferring the
+   * layer kind from the consumed `styles` keys.
    */
   promotedPrimitive?: boolean;
   /**
@@ -96,31 +111,50 @@ export interface FigmaElementExtension {
    * The content the promotion consumed — a text layer's string or a glyph's name.
    *
    * Recorded beside `styles` rather than among them, because content is not a style.
-   * Its value survives in `propConfigurations`, but only under whichever prop the
-   * conventions table named; recording it here is what lets a promoted layer be
-   * restored without consulting that table.
+   * The value cache's content half: a consumer restores from the current table's
+   * reversed `map` first, and from this record where the table no longer maps the
+   * value (ADR-132).
    */
   content?: string | PropBinding;
   /**
    * The styles the promotion consumed, recorded verbatim as captured.
    *
-   * A prop value cannot be inverted back to the style that produced it, because two
-   * sources may map to one value. Recording the original is what lets a promoted layer be
-   * rendered back as a layer rather than as an instance.
+   * The value cache's style half. The current `conventions.primitives` entry is the
+   * restoration authority; this record answers for what its reversed `map` cannot — a
+   * removed values row, a renamed entry, an ambiguous reverse lookup (ADR-132).
    */
   styles?: Styles;
   /**
    * The hoisted slot fill of a promoted container — the subtree the frame held,
    * moved into `slotContentExamples` when the frame became an instance (ADR-076).
    *
-   * The container analogue of `content`, recorded for the same reason: the pointer
-   * survives in `propConfigurations`, but only under whichever prop the conventions
-   * table named — recording it here is what lets a promoted frame be restored, with
-   * its children back in place, without consulting that table (ADR-090).
+   * The container analogue of `content`, and the one record the table cannot stand in
+   * for: a `conventions.primitives` entry can name a container's kind and reverse its
+   * props, but only this pointer says where the hoisted subtree went — so restoring a
+   * hoisted container requires it under ADR-132 exactly as before (ADR-090).
    *
    * @since 0.33.0
    */
   children?: SlotContentRef;
+  /**
+   * The layout the collapsed wrapper layer declared that this element's own `styles`
+   * cannot carry, recorded verbatim as captured (ADR-129).
+   *
+   * Wrapper collapse leaves one element where Figma has two layers, and the element
+   * takes the child's `type`. Two things then have no home in `styles`: a layout key
+   * the child's type does not admit — a `layoutMode` or `padding` on a `text` root —
+   * and, where the child is a `slot`, the sizing or arrangement the wrapper declared
+   * differently from the slot. Both belong to the wrapper, and both are applied to the
+   * wrapper when it is rebuilt rather than to the recreated child.
+   *
+   * Distinct from `styles` above, which records what a *promotion* consumed. Both are
+   * restoration records and they never describe the same layer.
+   *
+   * Absent means the wrapper declared nothing this element does not already state.
+   *
+   * @since 0.43.0
+   */
+  wrapperStyles?: Styles;
 }
 
 /**

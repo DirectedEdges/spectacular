@@ -21,7 +21,7 @@ type Elements = Record<string, Element>;
 | `themes` | [`Themes`](/schema/themes/) | No | The theme this element selects per token group, keyed by group name and inherited by its descendants (since 0.41.0) |
 | `instanceOf` | `string \| PropBinding \| SubcomponentRef` | No | Component name, binding, or subcomponent ref |
 | `content` | `string \| PropBinding` | No | Text content or glyph name, or a binding to a prop |
-| `$extensions` | `object` | No | Platform extensions. `com.figma` carries capture provenance for a [promoted](/settings/promote-primitives/) element — `promotedPrimitive`, the `styles` the promotion consumed, the `content` a promoted leaf carried, and the hoisted `children` fill a promoted container held (a `SlotContentRef`) |
+| `$extensions` | `object` | No | Platform extensions. `com.figma` carries capture provenance for a [promoted](/settings/promote-primitives/) element — `promotedPrimitive`, the `styles` the promotion consumed, the `content` a promoted leaf carried, and the hoisted `children` fill a promoted container held (a `SlotContentRef`) — plus `wrapperStyles` on a consolidated root (since 0.43.0) |
 
 ## Styles vs. content styles
 
@@ -80,6 +80,31 @@ default:
 `decorativeIcon` carries no `themes` key, so its fill resolves under `root`'s `Dark` selection.
 
 See [Themes](/schema/themes/) for the spelling rules, how selections layer across variants, and what each platform turns one into.
+
+## A consolidated root
+
+A root layer that wraps a single `text`, `glyph` or slot layer is recorded without the wrapper: the child is promoted in its place, so one `elements` entry stands for two Figma layers and `type` is the child's.
+
+`styles` on that entry is read as always — the element's own. What the wrapper declared and the entry cannot carry goes to `$extensions['com.figma'].wrapperStyles`:
+
+```yaml
+default:
+  elements:
+    root:
+      styles:
+        layoutSizingHorizontal: FILL
+        typography: { $token: "DS Type/Body/Medium", $type: typography }
+      $extensions:
+        com.figma:
+          wrapperStyles:
+            layoutMode: HORIZONTAL
+            crossAxisAlignment: CENTER
+            padding: 8
+```
+
+The root here is a text element, which carries no `layoutMode`, alignment or `padding` of its own, so the wrapper's travel separately and are applied to the wrapper when it is rebuilt. Where the child is a slot, which does carry the full container surface, `wrapperStyles` holds only the sizing and arrangement the wrapper declared differently from the slot.
+
+Two cases keep their wrapper rather than consolidate: a text or glyph child that disagrees with its wrapper on a property both can hold, and a child that paints its own surface, carries its own padding, is absolutely positioned, or clips where its wrapper does not.
 
 ## Further Reading
 

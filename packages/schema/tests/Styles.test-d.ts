@@ -786,6 +786,26 @@ const withClipsContentToken: Styles = {
 // @ts-expect-error: clipContent was renamed to clipsContent
 const withOldClipName: Styles = { clipContent: true };
 
+// ─── Styles.strokeIncludedInLayout (boolean Style) ──────────────────────────
+
+// Boolean values
+const withStrokeInLayoutTrue: Styles = { strokeIncludedInLayout: true };
+const withStrokeInLayoutFalse: Styles = { strokeIncludedInLayout: false };
+
+// @ts-expect-error: a boolean style is true or false; an unset key is omitted
+const withStrokeInLayoutNull: Styles = { strokeIncludedInLayout: null };
+
+// Not token-bindable: the value is a structural fact about the element's box,
+// never a variable.
+const withStrokeInLayoutToken: Styles = {
+  // @ts-expect-error: see above
+  strokeIncludedInLayout: { $token: 'Border.InLayout', $type: 'boolean' } satisfies TokenReference,
+};
+
+// Figma's own spelling is plural; the schema's stroke modifiers are singular
+// @ts-expect-error: strokesIncludedInLayout is not a Styles key
+const withFigmaStrokePlural: Styles = { strokesIncludedInLayout: true };
+
 // ─── Styles.wrapAlignment (WrapAlignment | null) ────────────────────────────
 
 // Valid enum values on Styles

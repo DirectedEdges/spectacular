@@ -26,9 +26,10 @@ import { resolveRules } from './css/rules/index.js';
 import { loadExamples } from './examples.js';
 import { analyzeSpec } from './css/analysis/analyzeSpec.js';
 import { slotDirectionResolver } from './css/analysis/slotDirection.js';
+import { instanceRootSizeResolver } from './css/analysis/instanceRootSize.js';
 import { resolveSpecsLayout } from '../utilities/specsLayout.js';
 import { anatomyRoles, anatomyTypes, apiPropsOf } from './css/analysis/readApi.js';
-import { disabledSelectorFor, focusSelectorFor, rootSelector } from './css/sheet/selectors.js';
+import { disabledSelectorFor, focusSelectorFor, rootSelector, hasProxyInput, relocatedSelectorFor } from './css/sheet/selectors.js';
 import { roleResetLines } from './css/sheet/roleResets.js';
 import { defaultBlockLines } from './css/sheet/defaultBlock.js';
 import { variantBlockLines } from './css/sheet/variantBlock.js';
@@ -161,6 +162,13 @@ export class CssTransformer implements Transformer {
       const subClass = toKebab(subComponentKey(componentKey, subKey));
       const subFilePrefix = capitalize(subKey);
       const subTypes = anatomyTypes((apiSubs[subKey] ?? {}) as Record<string, unknown>);
+      // A subcomponent's roles, which this sheet needs for the same reason the
+      // parent's does: a role replaces an element's tag, and what the new tag
+      // brings has to be neutralised. Omitting them left every subcomponent
+      // that a role turns into a <button> wearing the browser's own chrome —
+      // an accordion item and a disclosure trigger drawn as grey system
+      // buttons inside a design of white rows.
+      const subRoles = anatomyRoles((apiSubs[subKey] ?? {}) as Record<string, unknown>);
       const subSheet = (rootAs: RootForm) =>
         buildCssLines({
           componentClass: subClass,
@@ -168,6 +176,7 @@ export class CssTransformer implements Transformer {
           tokensFormat,
           context,
           elemTypes: subTypes,
+          elemRoles: subRoles,
           images: { examples, relPrefix: IMAGES_FROM_SUBCOMPONENT },
           rootAs,
         });
@@ -262,6 +271,7 @@ function buildCssLines(input: SheetInput): string[] {
     variantsYaml,
     elemRoles,
     slotDirectionResolver(resolveSpecsLayout(input.context.specsRoot).dirFor('component')),
+    instanceRootSizeResolver(resolveSpecsLayout(input.context.specsRoot).dirFor('component')),
   );
 
   const base = defaultBlockLines({ componentClass, rootAs, tokensFormat, elemTypes, elemRoles, images, facts, apiProps });
@@ -321,14 +331,21 @@ function buildCssLines(input: SheetInput): string[] {
   };
 
   // A concept's selector, narrowed to what can actually match this target and
-  // this root. Only `disabled` and the focus heuristic differ; every other
-  // concept is target-neutral.
-  const selectorFor = (concept: string): string | undefined =>
-    concept === 'disabled'
+  // this root. `disabled` and the focus heuristic differ by root form; a
+  // proxy-input root relocates a further set onto the control it injects,
+  // where the native spelling is the only one that matches.
+  const proxyInput = hasProxyInput(rootAs, elemRoles.root);
+  const selectorFor = (concept: string): string | undefined => {
+    if (proxyInput) {
+      const relocated = relocatedSelectorFor(concept);
+      if (relocated) return relocated;
+    }
+    return concept === 'disabled'
       ? disabledSelectorFor(rootAs, elemRoles.root)
       : concept === 'focus' || concept === 'focus-visible'
         ? focusSelectorFor(rootAs, elemRoles.root)
         : CONCEPT_TABLE[concept]?.selector;
+  };
 
   lines.push(...variantBlockLines({
     componentClass, rootAs, tokensFormat, elemTypes, elemRoles, images, context, facts, apiProps,

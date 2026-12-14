@@ -281,8 +281,16 @@ export async function runDiff(
     }
 
     const diffed = pairs.filter((p) => p.status === 'diffed');
+    // The spec's own scoring, carried whole: a raised bar is only half the fact,
+    // and the note saying why is the half a reader needs. Without it the report
+    // shows a number held to its own bar and nothing anywhere says what bought
+    // the allowance — which is the difference between a measurement fact and a
+    // hidden bug.
+    const scoring = scoringFor(ignore, kind, key, {});
     const summary = {
-      passPct: scoringFor(ignore, kind, key, {}).passPct,
+      passPct: scoring.passPct,
+      dimTolerancePx: scoring.dimTolerancePx,
+      note: scoring.note,
       variants: pairs.length,
       diffed: diffed.length,
       pass: diffed.filter((p) => p.pass).length,
@@ -329,6 +337,8 @@ export async function runDiff(
         ignored: c.summary.ignored,
         slotHug: c.summary.slotHug,
         passPct: c.summary.passPct,
+        dimTolerancePx: c.summary.dimTolerancePx,
+        note: c.summary.note,
         meanDiffPct: c.summary.meanDiffPct,
         maxDiffPct: c.summary.maxDiffPct,
       }))
@@ -471,10 +481,20 @@ export function writeMarkdown(vw: VisualWorkspace, report: any): string {
     lines.push(`\n> Dependency cycles (no strict order): ${JSON.stringify(report.analysis.cycles)}`);
   }
 
+  /** Shootable variants no pair scored, whatever kept each one out. */
+  const unshot = (s: Record<string, number | null>): number =>
+    (s.deferred ?? 0) + (s.noStory ?? 0) + (s.noBaseline ?? 0) + (s.slotHug ?? 0) + (s.unsupported ?? 0);
+
   const table = (rows: any[], section: Record<string, any>) => {
     lines.push('');
-    lines.push('| spec | depth | pass | fail | fail % | diffed | ignored | mean % | max % | pass at | Δ mean vs prev |');
-    lines.push('|---|---|---|---|---|---|---|---|---|---|---|');
+    // `not shot` is every variant the manifest called shootable that no pair
+    // scored — deferred interactions, slot-hug frames, a missing story. The
+    // counts were in the summary and nowhere a reader looks: a row reading
+    // "9 diffed" said nothing about the 18 more the spec declares, so a
+    // workspace read healthier than it is and a regression in an unshot
+    // variant was invisible.
+    lines.push('| spec | depth | pass | fail | fail % | diffed | not shot | ignored | mean % | max % | pass at | Δ mean vs prev |');
+    lines.push('|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (const row of rows) {
       const c = section[row.key];
       const delta =
@@ -484,7 +504,7 @@ export function writeMarkdown(vw: VisualWorkspace, report: any): string {
       lines.push(
         `| ${displayName(row.key)} | ${row.depth ?? '?'} | ${row.pass} | ${row.fail} | ` +
           `${c.summary.variants ? `${Math.round((row.fail / c.summary.variants) * 100)}%` : '—'} | ` +
-          `${row.diffed} | ${row.ignored || ''} | ` +
+          `${row.diffed} | ${unshot(c.summary) || ''} | ${row.ignored || ''} | ` +
           `${row.meanDiffPct ?? '—'} | ${row.maxDiffPct ?? '—'} | ${row.passPct}% | ${delta} |`,
       );
     }
