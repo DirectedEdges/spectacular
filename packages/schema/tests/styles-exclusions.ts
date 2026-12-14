@@ -37,6 +37,7 @@ export const KEYS_WITHOUT_EXAMPLES = [
   'maxWidth',
   'minHeight',
   'minWidth',
+  'strokeIncludedInLayout',
   'visible',
   'width',
   'wrap',
