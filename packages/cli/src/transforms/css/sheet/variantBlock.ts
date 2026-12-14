@@ -183,7 +183,60 @@ export function variantBlockLines(input: VariantBlockInput): string[] {
       }
     }
 
-    const elemKeys = new Set([...Object.keys(variantElements), ...displayDecls.keys(), ...reverseDecls.keys()]);
+    // A variant that turns its parent from a column into a row changes what the
+    // children's own sizing MEANS without changing what they declare: the same
+    // `layoutSizingHorizontal: FILL` is a cross-axis fill in a column, which a
+    // flex item does for free, and a main-axis fill in a row, which has to be
+    // said as `flex: 1 0 0`. A child whose delta says nothing is therefore not
+    // a child with nothing to emit — it keeps the base rule's `flex-shrink: 0`
+    // and hugs. A horizontal card's content column came out 381.8px wide where
+    // the design fills 358, so its body text wrapped a line later than the
+    // design and the card grew.
+    const reorientedParents = Object.keys(variantElements).filter(key => {
+      const next = (variantElements[key]?.styles ?? {}) as Record<string, unknown>;
+      if (!('layoutMode' in next)) return false;
+      const base = (defaultElements[key]?.styles ?? {}) as Record<string, unknown>;
+      return next.layoutMode !== base.layoutMode;
+    });
+    const reorientedChildren = reorientedParents.length === 0
+      ? []
+      : [...facts.parentOf.entries()]
+        .filter(([, parent]) => reorientedParents.includes(parent))
+        .map(([child]) => child);
+
+    const elemKeys = new Set([
+      ...Object.keys(variantElements),
+      ...displayDecls.keys(),
+      ...reverseDecls.keys(),
+      ...reorientedChildren,
+    ]);
+
+    /**
+     * The sizing the layout pass should read for one element under this variant.
+     *
+     * A delta states what changed, so its own styles are the answer — except for
+     * a child under a reoriented parent, which changed nothing and still needs
+     * its sizing re-stated against the new direction. Only the two sizing keys
+     * are carried over: re-emitting the whole default block here would duplicate
+     * every declaration the base rule already carries.
+     */
+    /** Which axes the element's own default-block rule already sizes. */
+    const baseSizes = (elemKey: string): { width: boolean; height: boolean } => {
+      const base = (defaultElements[elemKey]?.styles ?? {}) as Record<string, unknown>;
+      return { width: base.width !== undefined, height: base.height !== undefined };
+    };
+
+    const AXIS_KEYS = ['layoutSizingHorizontal', 'layoutSizingVertical'] as const;
+    const layoutStyles = (elemKey: string): Record<string, unknown> => {
+      const own = (variantElements[elemKey]?.styles ?? {}) as Record<string, unknown>;
+      if (!reorientedChildren.includes(elemKey)) return own;
+      const base = (defaultElements[elemKey]?.styles ?? {}) as Record<string, unknown>;
+      const carried: Record<string, unknown> = {};
+      for (const key of AXIS_KEYS) {
+        if (!(key in own) && key in base) carried[key] = base[key];
+      }
+      return { ...carried, ...own };
+    };
     for (const elemKey of elemKeys) {
       // A composed instance's delta lands on the component's own root, beside
       // that component's rules, so it needs the same specificity the element's
@@ -213,7 +266,7 @@ export function variantBlockLines(input: VariantBlockInput): string[] {
       }
       const decls = [
         ...revealDecls,
-        ...layoutToCSS(styles, tokensFormat, facts.parentLayoutMode(elemKey, variantElements), false, facts.parentCrossAxisAlignment(elemKey), elemTypes[elemKey] === 'instance', facts.instanceRootSize(elemKey)),
+        ...layoutToCSS(layoutStyles(elemKey), tokensFormat, facts.parentLayoutMode(elemKey, variantElements), false, facts.parentCrossAxisAlignment(elemKey), elemTypes[elemKey] === 'instance', facts.instanceRootSize(elemKey), baseSizes(elemKey)),
         ...styleToCSS(styles, tokensFormat, elemTypes[elemKey], facts.styleOptions(elemKey)),
         ...ratioReleaseDecls(styles, defaultElements[elemKey]),
       ];
