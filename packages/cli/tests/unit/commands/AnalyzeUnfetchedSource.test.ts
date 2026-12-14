@@ -125,7 +125,7 @@ describe('runAnalyze on a tree with no fetched data', () => {
   });
 
   it('stays silent for a source that declares styles and no variables', async () => {
-    // The real de-library foundations source: `file` and `styles`, no variables,
+    // A real foundations source: `file` and `styles`, no variables,
     // because that file carries none. An empty variables universe is correct.
     writeSettings(['file', 'styles']);
     writeStylesPayload();

@@ -17,24 +17,24 @@ import {
 } from '../../../../src/transforms/css/sheet/selectors.js';
 
 const sheet = (rootAs: 'class' | 'host', elemRoles: Record<string, string>) =>
-  roleResetLines('cds-choicetile', rootAs, elemRoles).join('\n');
+  roleResetLines('ds-choicetile', rootAs, elemRoles).join('\n');
 
 describe('a proxy-input role on the component root', () => {
   const css = sheet('class', { root: 'checkbox' });
 
   it('hides the input under the class the scaffold emits', () => {
-    expect(css).toContain('.cds-choicetile-input {');
+    expect(css).toContain('.ds-choicetile-input {');
     expect(css).toContain('clip: rect(0 0 0 0)');
-    expect(css).not.toContain('.cds-choicetile__root-input');
+    expect(css).not.toContain('.ds-choicetile__root-input');
   });
 
   it('puts the click-target cursor on the root block', () => {
-    expect(css).toContain('.cds-choicetile {\n  cursor: pointer;');
-    expect(css).not.toContain('.cds-choicetile__root {');
+    expect(css).toContain('.ds-choicetile {\n  cursor: pointer;');
+    expect(css).not.toContain('.ds-choicetile__root {');
   });
 
   it('draws the focus ring via the adjacent-sibling pair, both halves keyed to the block', () => {
-    expect(css).toContain('.cds-choicetile-input:focus-visible + .cds-choicetile {');
+    expect(css).toContain('.ds-choicetile-input:focus-visible + .ds-choicetile {');
   });
 });
 
@@ -44,9 +44,9 @@ describe('a proxy-input role on a nested element', () => {
   const css = sheet('class', { control: 'switch' });
 
   it('keys both selectors to the element class', () => {
-    expect(css).toContain('.cds-choicetile__control {\n  cursor: pointer;');
-    expect(css).toContain('.cds-choicetile__control-input {');
-    expect(css).toContain('.cds-choicetile__control-input:focus-visible + .cds-choicetile__control {');
+    expect(css).toContain('.ds-choicetile__control {\n  cursor: pointer;');
+    expect(css).toContain('.ds-choicetile__control-input {');
+    expect(css).toContain('.ds-choicetile__control-input:focus-visible + .ds-choicetile__control {');
   });
 });
 
@@ -112,6 +112,6 @@ describe('which element a state concept is keyed to', () => {
   });
 
   it('names the injected control after the element class, matching the scaffold', () => {
-    expect(proxyInputSelector('cds-choicetile')).toBe('.cds-choicetile-input');
+    expect(proxyInputSelector('ds-choicetile')).toBe('.ds-choicetile-input');
   });
 });
