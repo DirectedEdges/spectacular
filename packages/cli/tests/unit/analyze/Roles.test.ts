@@ -53,7 +53,7 @@ describe('RolesAnalyzer', () => {
 
   describe('coverage — the measure a library adopting roles starts from', () => {
     it('reports an unannotated library as fully bare, not as empty', async () => {
-      // The state christine was in: 69 components, no roles anywhere. A report that
+      // The state a library starts in: 69 components, no roles anywhere. A report that
       // returned nothing would read as "measured and clean" rather than "none yet".
       const result = await runAnalyzer({
         checkbox: { anatomy: { root: { type: 'container' }, control: { type: 'container' } } },

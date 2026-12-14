@@ -22,8 +22,8 @@
   },
   "dependencies": {
     "@directededges/react-from-specs": "^0.9.0",
-    "@directededges/specs-from-figma": "^0.42.0",
-    "@directededges/specs-schema": "^0.42.0",
+    "@directededges/specs-from-figma": "file:../../../specs-transforms/packages/specs-from-figma",
+    "@directededges/specs-schema": "file:../../../spectacular/packages/schema",
     "@directededges/specs-schema-core": "^0.1.0",
     "@directededges/webcomponents-from-specs": "^0.9.0",
     "commander": "^11.1.0",

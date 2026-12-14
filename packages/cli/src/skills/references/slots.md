@@ -28,6 +28,22 @@ Step 2 cannot validate before step 3 exists. That is expected, and `rules/slots.
 
 Nothing points between levels in the default-slot form. Which form applies when is `rules/slots.yaml · fills`.
 
+## The default-slot form needs a convention declared
+
+`defaultSlot: true` names the prop in one component. The **`slots.default` convention** in `config/conventions/specs.yaml` names the prop the whole library composes through, and nothing nests a fill as plain children without it:
+
+```yaml
+slots:
+  default:
+    match:
+      - children
+      - items
+```
+
+It ships commented out, while `settings.yaml` ships `defaultSlotContent: true`. So the setting asking for default slot content is on and the convention it reads is off, and a component can declare `defaultSlot: true`, validate clean, and still emit no default content — with nothing saying why. Two workspaces lost a button's label to exactly this.
+
+**Before authoring a `defaultSlot`, read `config/conventions/specs.yaml` and check `slots.default.match` names the prop.** If the block is commented out, say so and stop — raising it is a library-wide decision, not a per-component one.
+
 ## The pointer grammar
 
 | Pointer | Resolves to |

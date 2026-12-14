@@ -456,7 +456,7 @@ describe('Cache', () => {
     const record = (overrides: Partial<{ nodeId: string; name: string; fileKey: string }> = {}) =>
       recordRenderedComponent({
         dataDir, alias: 'library',
-        nodeId: '84021:19488', name: 'egdsLink', fileKey: 'abc123',
+        nodeId: '84021:19488', name: 'dsLink', fileKey: 'abc123',
         ...overrides,
       });
 
@@ -464,7 +464,7 @@ describe('Cache', () => {
       build();
       record();
       const cache = readCacheFile<ComponentsEntry>(dataDir, 'components')!;
-      expect(cache.entries['84021:19488']).toEqual({ name: 'egdsLink', file: 'library', fileKey: 'abc123' });
+      expect(cache.entries['84021:19488']).toEqual({ name: 'dsLink', file: 'library', fileKey: 'abc123' });
     });
 
     it('replaces the component\'s prior row rather than appending a second', () => {
@@ -476,7 +476,7 @@ describe('Cache', () => {
       record({ nodeId: '84061:10375' });
       const cache = readCacheFile<ComponentsEntry>(dataDir, 'components')!;
       expect(cache.entries['84021:19488']).toBeUndefined();
-      expect(cache.entries['84061:10375']).toEqual({ name: 'egdsLink', file: 'library', fileKey: 'abc123' });
+      expect(cache.entries['84061:10375']).toEqual({ name: 'dsLink', file: 'library', fileKey: 'abc123' });
     });
 
     it('prunes the prior row even when the file key changed', () => {
@@ -486,13 +486,13 @@ describe('Cache', () => {
       record();
       record({ nodeId: '84061:10375', fileKey: 'unsaved-second-session' });
       const cache = readCacheFile<ComponentsEntry>(dataDir, 'components')!;
-      expect(Object.keys(cache.entries).filter(id => cache.entries[id].name === 'egdsLink')).toEqual(['84061:10375']);
+      expect(Object.keys(cache.entries).filter(id => cache.entries[id].name === 'dsLink')).toEqual(['84061:10375']);
     });
 
     it('leaves another component\'s rendered row alone', () => {
       build();
       record();
-      record({ nodeId: '84061:8944', name: 'egdsBadge' });
+      record({ nodeId: '84061:8944', name: 'dsBadge' });
       const cache = readCacheFile<ComponentsEntry>(dataDir, 'components')!;
       expect(cache.entries['84021:19488']).toBeDefined();
       expect(cache.entries['84061:8944']).toBeDefined();
@@ -524,7 +524,7 @@ describe('Cache', () => {
     it('records into a cache that does not exist yet', () => {
       record();
       const cache = readCacheFile<ComponentsEntry>(dataDir, 'components')!;
-      expect(cache.entries['84021:19488'].name).toBe('egdsLink');
+      expect(cache.entries['84021:19488'].name).toBe('dsLink');
     });
 
     it('a later render of the same component replaces its entry', () => {

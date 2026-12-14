@@ -10,6 +10,13 @@ import { impliesAbsolute } from '../style/styleToCSS.js';
 import { isGradient, isGradientToken } from '../values/gradients.js';
 import { slotContentStylesOf, type SlotContentStyles } from './contentStylesRead.js';
 import { NO_SLOT_DIRECTION, type SlotDirection, type SlotDirectionResolver } from './slotDirection.js';
+import {
+  NO_INSTANCE_ROOT_SIZE,
+  NO_ROOT_SIZE,
+  rootSizeOf,
+  type InstanceRootSize,
+  type InstanceRootSizeResolver,
+} from './instanceRootSize.js';
 import { parseLayout } from '../style/layoutTree.js';
 import { collectLayoutKeys, collectParents, collectStackingFixes } from './layoutQueries.js';
 import { COLLAPSING_ROLES } from '../../states.js';
@@ -30,8 +37,17 @@ export interface SpecAnalysis {
   gradientStrokeKeys: Set<string>;
   /** Keys declaring their stroke included in layout in any layer. */
   strokeInLayoutKeys: Set<string>;
-  /** The parent's flex direction, for FILL sizing translation. */
-  parentLayoutMode(elemKey: string): string | null;
+  /**
+   * The parent's flex direction, for FILL sizing translation.
+   *
+   * `override` supplies a variant's own elements, so a variant that turns its
+   * parent from a column into a row is read with that direction rather than the
+   * default's. Without it a child's main and cross axes swap silently: a card
+   * whose media is cross-axis FILL in the default read as main-axis FILL under
+   * the horizontal variant and emitted `flex: 1 0 0`, which overrode the fixed
+   * 200px the same variant declared.
+   */
+  parentLayoutMode(elemKey: string, override?: Record<string, Record<string, unknown>>): string | null;
   /** The parent's cross-axis alignment, which decides whether a flex child stretches. */
   parentCrossAxisAlignment(elemKey: string): string | null;
   /** Per-element flags `styleToCSS` needs. */
@@ -51,6 +67,8 @@ export interface SpecAnalysis {
    * slot elements, so the read is cached per element.
    */
   contentStylesOf(elemKey: string): SlotContentStyles;
+  /** Which axes a composed instance's own root pins (see ./instanceRootSize.ts). */
+  instanceRootSize(elemKey: string): InstanceRootSize;
 }
 
 export function analyzeSpec(
@@ -58,6 +76,8 @@ export function analyzeSpec(
   elemRoles: Record<string, string>,
   /** How a composed instance lays its default-slot content out. */
   slotDirection: SlotDirectionResolver = NO_SLOT_DIRECTION,
+  /** Which axes a composed instance's own root pins. */
+  instanceRootSizeOf: InstanceRootSizeResolver = NO_INSTANCE_ROOT_SIZE,
 ): SpecAnalysis {
   // A component's variants document wraps its base state in `default`; a composition has
   // no variants to vary against, so its `elements` and `layout` sit at the top level
@@ -103,11 +123,19 @@ export function analyzeSpec(
    * parent that is a composed instance keeps its direction in its own spec, where
    * the slot element declares it (see ./slotDirection.ts).
    */
-  const parentAxes = (elemKey: string): SlotDirection => {
+  const parentAxes = (
+    elemKey: string,
+    override?: Record<string, Record<string, unknown>>,
+  ): SlotDirection => {
     const parent = parentOf.get(elemKey);
     if (!parent) return {};
     const element = (defaultElements[parent] ?? {}) as Record<string, unknown>;
-    const styles = (element.styles ?? {}) as Record<string, unknown>;
+    // The variant's own styles for the parent win where it states a direction:
+    // a delta that reorients its parent changes which axis is main for every
+    // child under it. Anything the delta does not state falls back to the
+    // default, which is what a delta means.
+    const variantStyles = (override?.[parent]?.styles ?? {}) as Record<string, unknown>;
+    const styles = { ...((element.styles ?? {}) as Record<string, unknown>), ...variantStyles };
     const consumed = ((element.$extensions as Record<string, Record<string, unknown>> | undefined)
       ?.['com.figma']?.styles ?? {}) as Record<string, unknown>;
     const own = (key: 'layoutMode' | 'crossAxisAlignment'): string | undefined => {
@@ -123,7 +151,10 @@ export function analyzeSpec(
       slotDirection(instanceOf, (element.propConfigurations ?? {}) as Record<string, unknown>) ?? {}
     );
   };
-  const parentLayoutMode = (elemKey: string): string | null => parentAxes(elemKey).layoutMode ?? null;
+  const parentLayoutMode = (
+    elemKey: string,
+    override?: Record<string, Record<string, unknown>>,
+  ): string | null => parentAxes(elemKey, override).layoutMode ?? null;
   const parentCrossAxisAlignment = (elemKey: string): string | null =>
     parentAxes(elemKey).crossAxisAlignment ?? null;
   const parentIsAutoLayout = (elemKey: string): boolean => {
@@ -196,6 +227,24 @@ export function analyzeSpec(
     }
     return read;
   };
+  // A reference is spelled two ways. A top-level component is named outright and
+  // lives in its own folder; a subcomponent is a pointer into this same document,
+  // so the answer is already in hand and no file is read for it.
+  const SUBCOMPONENT_REF = '#/subcomponents/';
+  const instanceRootSize = (elemKey: string): InstanceRootSize => {
+    const instanceOf = (defaultElements[elemKey] ?? {}).instanceOf;
+    if (typeof instanceOf === 'string') return instanceRootSizeOf(instanceOf);
+    const ref = (instanceOf as { $ref?: unknown } | undefined)?.$ref;
+    if (typeof ref !== 'string' || !ref.startsWith(SUBCOMPONENT_REF)) return NO_ROOT_SIZE;
+    const subcomponents = (variantsYaml.subcomponents ?? {}) as Record<string, Record<string, unknown>>;
+    const sub = subcomponents[ref.slice(SUBCOMPONENT_REF.length)];
+    const elements = (((sub?.default ?? {}) as Record<string, unknown>).elements ?? {}) as Record<
+      string,
+      Record<string, unknown>
+    >;
+    return rootSizeOf(elements.root?.styles as Record<string, unknown> | undefined);
+  };
+
   const consumedByCollapse = new Map<string, 'value' | 'placeholder'>();
   if (collapseControl) {
     for (const [elemKey, role] of Object.entries(elemRoles)) {
@@ -219,5 +268,6 @@ export function analyzeSpec(
     collapseControl,
     consumedByCollapse,
     contentStylesOf,
+    instanceRootSize,
   };
 }

@@ -26,7 +26,7 @@ import {
 } from '@storybook/addon-docs/blocks';
 
 /**
- * `Components/EGDS Block (Beta)/React` → `EGDS Block (Beta) / React`.
+ * `Components/DS Block (Beta)/React` → `DS Block (Beta) / React`.
  *
  * The section is dropped — it is the branch the reader navigated through, not
  * part of the component's name. A title with no folder above it (a Foundations

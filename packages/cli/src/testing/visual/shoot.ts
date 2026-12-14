@@ -31,6 +31,63 @@ import {
 
 const SETTLE_MS = 150;
 const WORKERS = 8;
+
+/**
+ * The width of a PNG, from its IHDR header, or undefined when the file is
+ * absent or not a PNG. Reads 24 bytes rather than decoding the image.
+ */
+function pngWidth(file: string): number | undefined {
+  let fd: number | undefined;
+  try {
+    fd = fs.openSync(file, 'r');
+    const head = Buffer.alloc(24);
+    if (fs.readSync(fd, head, 0, 24, 0) < 24) return undefined;
+    if (head.readUInt32BE(0) !== 0x89504e47) return undefined;
+    return head.readUInt32BE(16);
+  } catch {
+    return undefined;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
+}
+
+/**
+ * The width to pin the render to: the baseline's own, in CSS pixels.
+ *
+ * The manifest records `absoluteBoundingBox.width`, and for a text node that
+ * auto-resizes, Figma's image export does not come back at that width — in
+ * both directions, by up to 166px on a real library. Pinning the render to the
+ * box while scoring it against the export guarantees a dimension mismatch that
+ * no styling change can close: every overlapping pixel matches and the pair
+ * still fails. Measuring the artifact we actually diff against removes a whole
+ * class of failures that were never about fidelity.
+ *
+ * Falls back to the recorded box when no baseline exists yet — a first shoot
+ * before capture still pins to something sane.
+ */
+function pinnedWidth(
+  baselineFile: string,
+  recorded: number | undefined,
+  scale: number,
+  hasInk: boolean,
+): number | undefined {
+  // An export whose render bounds exceed the node box — a shadow or a blur
+  // bleeding past the edge — is wider than the element will ever be, and the
+  // manifest already records that difference as `ink`. Pinning to the bled
+  // width stretches the render past its own box and fails pairs that passed:
+  // it cost three workspaces around twenty pairs before this guard. The box is
+  // the right pin there, and the diff aligns the two through `ink`.
+  if (hasInk) return recorded;
+  const px = pngWidth(baselineFile);
+  // Rounded, deliberately. A baseline with an odd pixel width at scale 2 came
+  // from a node half a CSS pixel wide, and no pinned width reproduces it: the
+  // screenshot is taken at integer device pixels, so passing the fraction
+  // through just moves the miss from +1 to -1 (measured: 132 pairs off by +1
+  // rounded, 130 off by -1 fractional). What is left is a sub-pixel tolerance
+  // question for `dimTolerancePx`, not something the pin can close.
+  if (px && scale > 0) return Math.round(px / scale);
+  return recorded;
+}
 // Scrollbars are hidden as well as motion frozen: once content exceeds the
 // viewport, headless Chromium's classic scrollbar steals layout width and a
 // 1900px-wide page measures 1892 — a dw the design never had (specs#718).
@@ -85,6 +142,40 @@ interface ShootTask {
   shots: Array<Record<string, unknown>>;
 }
 
+/**
+ * The box enclosing every rendered root child, in page coordinates, or null
+ * when nothing has area. Children with no area are skipped: a visually-hidden
+ * native input is positioned off its own box and would otherwise stretch the
+ * union to the whole viewport.
+ */
+async function unionBox(
+  page: any,
+): Promise<{ x: number; y: number; width: number; height: number } | null> {
+  return page.evaluate(() => {
+    const root = document.querySelector('#storybook-root');
+    if (!root) return null;
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    const hidden = (el: Element): boolean => {
+      const s = getComputedStyle(el);
+      // The screen-reader-only idioms. A clipped 1px box paints nothing, but it
+      // has area and a negative margin, so it drags the union a pixel past the
+      // content on every control whose role injects one.
+      if (s.clip === 'rect(0px, 0px, 0px, 0px)') return true;
+      if (s.clipPath === 'inset(50%)') return true;
+      return s.visibility === 'hidden' || s.opacity === '0';
+    };
+    for (const child of Array.from(root.children)) {
+      const rect = (child as Element).getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      if (hidden(child as Element)) continue;
+      l = Math.min(l, rect.left); t = Math.min(t, rect.top);
+      r = Math.max(r, rect.right); b = Math.max(b, rect.bottom);
+    }
+    if (!Number.isFinite(l)) return null;
+    return { x: l + window.scrollX, y: t + window.scrollY, width: r - l, height: b - t };
+  });
+}
+
 async function shootOne(page: any, task: ShootTask): Promise<void> {
   const { url, dest, width } = task;
   fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -133,7 +224,15 @@ async function shootOne(page: any, task: ShootTask): Promise<void> {
     }
     await page.waitForTimeout(SETTLE_MS);
   }
-  let box = await el.boundingBox({ timeout: 5000 });
+  // The union of every root child, not the first one. A role that injects a
+  // sibling emits a fragment — checkbox and switch put a visually-hidden
+  // native input ahead of the click-target label, and a collapsing textbox
+  // lifts its label and description out beside the control — so `.first()`
+  // measures the hidden input and captures a 2px sliver of a component that
+  // renders correctly. Zero-area children are skipped so a hidden input
+  // cannot drag the box open either.
+  let box = await unionBox(page);
+  if (!box) box = await el.boundingBox({ timeout: 5000 });
   // Content-less overlay roots collapse to zero height and a zero-size
   // screenshot times out. Retry at the authored height — only on collapse.
   if ((!box || box.height === 0) && task.height) {
@@ -254,7 +353,16 @@ export async function runShoot(
       // Variant overlay wins; content resets neutralize instance-example meta
       // args so the comparison renders the variant over the same content the
       // design's variant nodes show.
-      const args = { ...(entry.resets ?? {}), ...resolved.overlay };
+      // A reset exists to neutralize an instance example's meta args. Where the
+      // resolved story already renders that exact value, the reset says nothing
+      // and only costs a trip through the args URL — which is where a value
+      // carrying `:` `;` or `,` is lost. An alert whose body reads "paused from
+      // 02:00 to 04:00" deferred all four of its variants on a reset that
+      // restated the story's own text.
+      const storyArgs = resolved.story.args;
+      const resets = Object.entries(entry.resets ?? {})
+        .filter(([key, value]) => storyArgs[key] !== value);
+      const args = { ...Object.fromEntries(resets), ...resolved.overlay };
       // Storybook's args URL has no escape for its own separators. An overlay
       // carrying one is silently dropped and the story renders its own value —
       // a large diff that says nothing about the transform. Record it as a gap.
@@ -276,9 +384,15 @@ export async function runShoot(
       const url =
         `${host}/iframe.html?id=${resolved.story.id}&viewMode=story` +
         (overlayQs ? `&args=${overlayQs}` : '');
+      const baselineFile = path.join(
+        vw.dirFor('figma', kind, key),
+        `${sanitizeNodeId(variant.nodeId)}.png`,
+      );
       tasks.push({
         url,
-        width: variant.pinWidth ? variant.size?.[0] : undefined,
+        width: variant.pinWidth
+          ? pinnedWidth(baselineFile, variant.size?.[0], manifest.$meta.scale, !!variant.ink)
+          : undefined,
         height: variant.size?.[1],
         pinHeight: variant.pinHeight,
         interaction: variant.interaction,

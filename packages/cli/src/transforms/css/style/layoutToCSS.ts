@@ -72,6 +72,19 @@ export function layoutToCSS(
   parentCrossAxisAlignment?: string | null,
   /** True for a composed instance, which brings sizing of its own to override. */
   isInstance = false,
+  /** Which axes a composed instance's own root pins (see ../analysis/instanceRootSize.ts). */
+  instanceRootSize: { width: boolean; height: boolean } = { width: false, height: false },
+  /**
+   * Which axes a lower-specificity rule for this same element already sizes.
+   *
+   * Only a variant delta has one: the default block's rule stays in force under
+   * every variant selector. Cross-axis FILL normally says nothing because
+   * `align-self: stretch` already does it — but stretch loses to a stated
+   * dimension, so an element the default sized and a variant re-sized to FILL
+   * keeps the old number. A card's media column held the 160px height of its
+   * vertical orientation while the horizontal one filled a 156px row.
+   */
+  baseSizes: { width: boolean; height: boolean } = { width: false, height: false },
 ): string[] {
   const decls: string[] = [];
 
@@ -176,7 +189,7 @@ export function layoutToCSS(
   // `overflow` is not `visible` has an automatic minimum size of zero instead, so
   // `per night` — clipped to one line — came out 0px wide without it.
   // Nor on a composed instance, for the same reason: the component's own root need
-  // not be content-sized, and suppressing `fit-content` let a promoted EgdsText fill
+  // not be content-sized, and suppressing `fit-content` let a promoted DsText fill
   // its row, leaving the sibling that was meant to fill it 0px wide.
   const mainHugs =
     !isInstance && styles.clipsContent !== true && styles.maxLines === undefined;
@@ -186,20 +199,25 @@ export function layoutToCSS(
   if ('layoutSizingHorizontal' in styles) {
     const v = styles.layoutSizingHorizontal as string | undefined;
     if (v === 'HUG') {
-      if (!(mainIsHorizontal && mainHugs)) decls.push('width: fit-content');
+      if (!instanceRootSize.width && !(mainIsHorizontal && mainHugs)) decls.push('width: fit-content');
     } else if (v === 'FILL') {
       if (mainIsHorizontal) decls.push('flex: 1 0 0');
       else if (!(mainIsVertical && crossStretches)) decls.push('width: 100%');
+      // Stretch is doing the work, but a width the base rule states outranks it.
+      // Cancelling that width is the whole declaration — restating `100%` would
+      // resolve against a parent that may itself be content-sized.
+      else if (baseSizes.width) decls.push('width: auto');
     }
   }
 
   if ('layoutSizingVertical' in styles) {
     const v = styles.layoutSizingVertical as string | undefined;
     if (v === 'HUG') {
-      if (!(mainIsVertical && mainHugs)) decls.push('height: fit-content');
+      if (!instanceRootSize.height && !(mainIsVertical && mainHugs)) decls.push('height: fit-content');
     } else if (v === 'FILL') {
       if (mainIsVertical) decls.push('flex: 1 0 0');
       else if (!(mainIsHorizontal && crossStretches)) decls.push('height: 100%');
+      else if (baseSizes.height) decls.push('height: auto');
     }
   }
 
