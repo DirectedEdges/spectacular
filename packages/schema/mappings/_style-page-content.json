@@ -515,7 +515,7 @@
         }
       ],
       "figmaKeyNote": "Reads from `strokesIncludedInLayout`. See [ADR 134 — Stroke Layout](https://github.com/DirectedEdges/specs/blob/main/adr/134-stroke-layout.md).",
-      "intro": "Whether the stroke's weight counts toward the element's own size, so padding is measured inside it rather than outside."
+      "intro": "Whether the stroke's weight counts toward the element's own size, on an element that lays out its children. Where it does, padding is measured inside the stroke and the element grows by it on both axes."
     },
     "strokeWeight": {
       "typeExamples": [

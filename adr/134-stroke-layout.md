@@ -147,7 +147,7 @@ The member is emitted on `container` and `slot`, and only where the element both
 # Declared in schema/styles.schema.json
 strokeIncludedInLayout:
   $ref: "#/definitions/BooleanStyleValue"
-  description: "Whether the stroke's thickness is charged to the element's own box."
+  description: "Whether the stroke's weight counts toward the element's own size, on an element that lays out its children."
   default: false
 ```
 
@@ -213,7 +213,7 @@ No new exported type is introduced. The member reuses `boolean`, as `clipsConten
 # New property under #/definitions/Styles/properties
 strokeIncludedInLayout:
   $ref: "#/definitions/BooleanStyleValue"
-  description: "Whether the stroke's thickness is charged to the element's own box."
+  description: "Whether the stroke's weight counts toward the element's own size, on an element that lays out its children."
   default: false
   # not in required[] — optional member
 ```
