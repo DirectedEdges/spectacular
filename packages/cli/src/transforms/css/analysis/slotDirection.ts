@@ -8,10 +8,10 @@
 //
 // Three things decide the answer, and the first two are easy to get wrong:
 //
-// - **The slot element, not the root.** `egdsSectionBeta` binds its default slot on
-//   `root`, so root's `layoutMode` governs. `egdsCard` has a separate `children`
+// - **The slot element, not the root.** `dsSectionBeta` binds its default slot on
+//   `root`, so root's `layoutMode` governs. `dsCard` has a separate `children`
 //   element with its own. The element to read is whichever one binds the slot.
-// - **The variant, not the default.** `egdsSectionBeta` restates `layoutMode:
+// - **The variant, not the default.** `dsSectionBeta` restates `layoutMode:
 //   HORIZONTAL` under `configuration: { direction: Horizontal }`. The governing
 //   variant is the one the composed instance's own propConfigurations satisfy.
 // - **`layoutMode`, never the prop.** That same component has a `direction` prop

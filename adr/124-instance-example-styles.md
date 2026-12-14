@@ -104,7 +104,7 @@ instanceExamples:
       width: 354
     propConfigurations:
       children:
-        $slotContent: "#/components/egdsCardBeta/slotContentExamples/card5__children"
+        $slotContent: "#/components/dsCardBeta/slotContentExamples/card5__children"
 ```
 
 ---

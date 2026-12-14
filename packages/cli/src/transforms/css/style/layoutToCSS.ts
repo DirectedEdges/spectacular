@@ -189,7 +189,7 @@ export function layoutToCSS(
   // `overflow` is not `visible` has an automatic minimum size of zero instead, so
   // `per night` — clipped to one line — came out 0px wide without it.
   // Nor on a composed instance, for the same reason: the component's own root need
-  // not be content-sized, and suppressing `fit-content` let a promoted EgdsText fill
+  // not be content-sized, and suppressing `fit-content` let a promoted DsText fill
   // its row, leaving the sibling that was meant to fill it 0px wide.
   const mainHugs =
     !isInstance && styles.clipsContent !== true && styles.maxLines === undefined;
