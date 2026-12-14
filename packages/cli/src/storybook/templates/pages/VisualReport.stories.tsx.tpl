@@ -21,6 +21,8 @@ type Entry = {
   priority: { depth: number | null; leaf: boolean | null };
   summary: {
     passPct: number;
+    dimTolerancePx?: number;
+    note?: string | null;
     variants: number;
     diffed: number;
     pass: number;
@@ -258,6 +260,51 @@ function Section({
           })}
         </tbody>
       </table>
+      <Allowances ranking={ranking} entries={entries} defaultPassPct={defaultPassPct} />
+    </div>
+  );
+}
+
+/**
+ * Every spec scored against something other than the workspace default, and the
+ * note that bought it.
+ *
+ * The table says a spec passes; only this says one of them passes at a bar
+ * somebody raised, and why. Keeping the two apart lets the table stay scannable
+ * while the judgments stay in the open — a reviewed allowance and a hidden bug
+ * look identical without the note beside the number.
+ */
+function Allowances({
+  ranking,
+  entries,
+  defaultPassPct,
+}: {
+  ranking: { key: string }[];
+  entries: Record<string, Entry>;
+  defaultPassPct: number;
+}) {
+  const rows = ranking
+    .map((r) => ({ key: r.key, s: entries[r.key]?.summary }))
+    .filter((r) => r.s && (r.s.passPct !== defaultPassPct || r.s.note));
+  if (rows.length === 0) return null;
+
+  return (
+    <div style={{ margin: '16px 0 0', fontSize: 12, color: '#555', lineHeight: 1.5 }}>
+      <div style={{ fontWeight: 600, color: '#333', marginBottom: 6 }}>
+        Scored against its own bar ({rows.length})
+      </div>
+      <ol style={{ margin: 0, paddingLeft: 18 }}>
+        {rows.map(({ key, s }) => (
+          <li key={key} style={{ marginBottom: 4 }}>
+            <code style={{ color: '#b26a00' }}>{key}</code>{' '}
+            <span style={{ color: '#888' }}>
+              pass at {s!.passPct}%
+              {s!.dimTolerancePx ? `, dimensions ±${s!.dimTolerancePx}px` : ''}
+            </span>
+            {s!.note ? <> — {s!.note}</> : <em style={{ color: '#b00' }}> — no note</em>}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

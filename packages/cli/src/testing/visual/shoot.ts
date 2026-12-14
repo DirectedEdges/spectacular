@@ -353,7 +353,16 @@ export async function runShoot(
       // Variant overlay wins; content resets neutralize instance-example meta
       // args so the comparison renders the variant over the same content the
       // design's variant nodes show.
-      const args = { ...(entry.resets ?? {}), ...resolved.overlay };
+      // A reset exists to neutralize an instance example's meta args. Where the
+      // resolved story already renders that exact value, the reset says nothing
+      // and only costs a trip through the args URL — which is where a value
+      // carrying `:` `;` or `,` is lost. An alert whose body reads "paused from
+      // 02:00 to 04:00" deferred all four of its variants on a reset that
+      // restated the story's own text.
+      const storyArgs = resolved.story.args;
+      const resets = Object.entries(entry.resets ?? {})
+        .filter(([key, value]) => storyArgs[key] !== value);
+      const args = { ...Object.fromEntries(resets), ...resolved.overlay };
       // Storybook's args URL has no escape for its own separators. An overlay
       // carrying one is silently dropped and the story renders its own value —
       // a large diff that says nothing about the transform. Record it as a gap.

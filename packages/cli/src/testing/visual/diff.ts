@@ -281,8 +281,16 @@ export async function runDiff(
     }
 
     const diffed = pairs.filter((p) => p.status === 'diffed');
+    // The spec's own scoring, carried whole: a raised bar is only half the fact,
+    // and the note saying why is the half a reader needs. Without it the report
+    // shows a number held to its own bar and nothing anywhere says what bought
+    // the allowance — which is the difference between a measurement fact and a
+    // hidden bug.
+    const scoring = scoringFor(ignore, kind, key, {});
     const summary = {
-      passPct: scoringFor(ignore, kind, key, {}).passPct,
+      passPct: scoring.passPct,
+      dimTolerancePx: scoring.dimTolerancePx,
+      note: scoring.note,
       variants: pairs.length,
       diffed: diffed.length,
       pass: diffed.filter((p) => p.pass).length,
@@ -329,6 +337,8 @@ export async function runDiff(
         ignored: c.summary.ignored,
         slotHug: c.summary.slotHug,
         passPct: c.summary.passPct,
+        dimTolerancePx: c.summary.dimTolerancePx,
+        note: c.summary.note,
         meanDiffPct: c.summary.meanDiffPct,
         maxDiffPct: c.summary.maxDiffPct,
       }))
