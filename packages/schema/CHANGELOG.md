@@ -5,6 +5,15 @@ All notable changes to the Specs schema will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.44.0] - Unreleased
+
+### Added
+
+### Changed
+
+### Removed
+
+
 ## [0.43.0] - 2026-12-14
 
 **A promoted element now renders back to Figma as the component it came from.** The library's own primitives table is what decides this, so an element promoted for its content alone, one matched without a value map, and one an author pinned by hand all survive the round trip. **A primitives entry only claims the layers it named**, so editing the table no longer sweeps in elements the entry never mentioned, and a mismatch is reported rather than silently absorbed. **A spec also states two layout facts it previously lost** — whether a stroke's weight counts toward an element's size, and what layout a collapsed wrapper was carrying — so a rebuilt element occupies the space the design gave it.
