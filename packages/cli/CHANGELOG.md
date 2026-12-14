@@ -7,36 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.42.0] - Unreleased
 
-### Added
+### Specs from Figma
 
-- **Color styles in the foundations analysis resolve to their hex value**, sampled from a node using the style — the same answer variables already carried. Gradients and multi-paint stacks still state no single value.
-- **Every component's Storybook folder opens with an interactive Overview page** — the rendered component driven by its props, the anatomy tree for the current variant, per-element styling with layered overrides, and its dependency diagram linking to neighbouring components.
-- **Storybook's Dependencies page opens as a four-column catalogue of every component**, filterable by All, Roots, Leaves, Isolated, or External, with each row opening an egocentric diagram centred on that component.
-- **`specs analyze dependencies` now reports what each node is** — component, composition, subcomponent, or external to the library — with the declaring parent for subcomponents and an origin (slot fill or documented usage) on example edges.
+- **Fixed**: **A token duplicated by name keeps its resolved value in the foundations analysis.** When a library holds twin variables under one path and only one resolves, the resolving twin's value wins instead of whichever was read first.
+- **Fixed**: **`specs scan` reports component names used by more than one component.** A spec names a target by `instanceOf`, which is the component's name formatted, so two components sharing a name collapse to one key and a render resolves it to whichever the manifest holds. Scan is the one place the whole component list is in hand; capture sees a single instance's main component and cannot know a second claims its name.
+- **Fixed**: **A style's publishing key reaches the generator, so a spec names a style the same way whichever runtime read it.** The key was already in hand when foundations were loaded but was never recorded on the style, leaving `specs generate` to fall back to a node id that resolves only in the file it came from.
+- **Fixed**: **Every spec `specs generate` writes carries its styling and themes documents**, alongside api, variants and examples — the same five files a workspace spec folder holds, whether the run came from a Figma file or from a bridge capture.
+
+### React and Web Components
+
+- **Changed**: **A stroke emits as a border when the spec says it occupies layout space**, and as an outline with a negative offset when it does not, read from `strokeIncludedInLayout` per element so one mechanism holds across every variant (ADR-134). A per-side weight stays a border, since an outline carries one width.
+- **Changed**: **A variant that turns its parent from a column into a row re-states what its children's sizing means**, since the same `layoutSizingHorizontal: FILL` is a cross-axis fill in a column and a main-axis fill in a row.
+  - Cross-axis FILL now cancels a dimension the element's own default rule states, because the stretch that does the filling loses to a stated size.
+- **Fixed**: **An element the spec declares `visible: false` stays hidden when a variant's layout lists it.** Appearing in a variant layout is not a claim that the element is visible, so an element carrying text for something other than the eye — an accessible name is the common case — no longer has that text painted into the component. A variant that restates `visible: true` still reveals it.
+- **Fixed**: **A composed instance that declares its own size keeps it when its parent hugs.** HUG on an instance means the component's natural size, so the parent now says nothing about an axis the target's own root pins — a glyph-painting element has no DOM content for `fit-content` to measure, and the parent's doubled class outranks the target's own rule.
+- **Fixed**: **Checkbox and switch role components render their variants correctly in React**, with each state—hover, pressed, error, disabled, selected—displaying distinctly; hidden controls stay hidden and disabled cursor affordance matches.
+
+### Analysis
+
+- **Added**: **Color styles in the foundations analysis resolve to their hex value**, sampled from a node using the style — the same answer variables already carried. Gradients and multi-paint stacks still state no single value.
+- **Added**: **`specs analyze dependencies` now reports what each node is** — component, composition, subcomponent, or external to the library — with the declaring parent for subcomponents and an origin (slot fill or documented usage) on example edges.
   - Dependencies declared inside a subcomponent's anatomy now belong to that subcomponent — a badge placed in a card's reviews block shows as the reviews depending on the badge, while the card itself only records composing its reviews block.
 
-### Removed
+### Storybook
 
-- **Unbuilt analyses no longer appear in Storybook's sidebar as raw YAML under an empty Report tab.** They return once each gets a designed report page; Dependencies, Props, and Styling remain.
+- **Added**: **Every component's Storybook folder opens with an interactive Overview page** — the rendered component driven by its props, the anatomy tree for the current variant, per-element styling with layered overrides, and its dependency diagram linking to neighbouring components.
+- **Added**: **Storybook's Dependencies page opens as a four-column catalogue of every component**, filterable by All, Roots, Leaves, Isolated, or External, with each row opening an egocentric diagram centred on that component.
+- **Changed**: **Report pages in the published Storybook draw their shared pieces from one source written once at publish** — dependency diagram, report table, chips and pills, color and text styles — with filter chips and tab pills now sharing one style.
+- **Removed**: **Unbuilt analyses no longer appear in Storybook's sidebar as raw YAML under an empty Report tab.** They return once each gets a designed report page; Dependencies, Props, and Styling remain.
 
-### Fixed
+### Testing
 
-- **A token duplicated by name keeps its resolved value in the foundations analysis.** When a library holds twin variables under one path and only one resolves, the resolving twin's value wins instead of whichever was read first.
-- **`specs scan` reports component names used by more than one component.** A spec names a target by `instanceOf`, which is the component's name formatted, so two components sharing a name collapse to one key and a render resolves it to whichever the manifest holds. Scan is the one place the whole component list is in hand; capture sees a single instance's main component and cannot know a second claims its name.
-- **A style's publishing key reaches the generator, so a spec names a style the same way whichever runtime read it.** The key was already in hand when foundations were loaded but was never recorded on the style, leaving `specs generate` to fall back to a node id that resolves only in the file it came from.
-- **Every spec `specs generate` writes carries its styling and themes documents**, alongside api, variants and examples — the same five files a workspace spec folder holds, whether the run came from a Figma file or from a bridge capture.
-- **Checkbox and switch role components render their variants correctly in React**, with each state—hover, pressed, error, disabled, selected—displaying distinctly; hidden controls stay hidden and disabled cursor affordance matches.
-- **The authoring skills now raise the `slots.default` convention where default slot content is wanted.** Workspace setup offers naming the prop the library composes through as a sixth improvement pass, and the component author skill checks the convention before writing `defaultSlot: true` — the convention ships commented out while `defaultSlotContent` ships on, so a component could validate clean and emit no default content.
-- **An element the spec declares `visible: false` stays hidden when a variant's layout lists it.** Appearing in a variant layout is not a claim that the element is visible, so an element carrying text for something other than the eye — an accessible name is the common case — no longer has that text painted into the component. A variant that restates `visible: true` still reveals it.
-- **A composed instance that declares its own size keeps it when its parent hugs.** HUG on an instance means the component's natural size, so the parent now says nothing about an axis the target's own root pins — a glyph-painting element has no DOM content for `fit-content` to measure, and the parent's doubled class outranks the target's own rule.
+- **Added**: **The fidelity report lists every spec scored against something other than the workspace default**, with the bar it was held to and the note that bought it, beneath the table. A raised bar carrying no note reads as "no note" rather than passing silently.
+- **Fixed**: **A variant is no longer deferred over a value its story already renders.** Content resets that restate the resolved story's own arguments are dropped before the args URL is built, so a value carrying one of that URL's separators costs nothing.
 
-### Changed
+### Skills and Rules
 
-- **A stroke emits as a border when the spec says it occupies layout space**, and as an outline with a negative offset when it does not, read from `strokeIncludedInLayout` per element so one mechanism holds across every variant (ADR-134). A per-side weight stays a border, since an outline carries one width.
-- **The authoring rules state how a collapsed primitive root carries its styles** — a `slot` root takes the whole container surface, a `text` or `glyph` root neither container layout nor a painted one, and a `text` root sizes `HUG` or `FILL` on both axes where a `glyph` root may be fixed. What the wrapper declared and the element's type cannot hold is the generator's to record, never an author's to write.
-- **Report pages in the published Storybook draw their shared pieces from one source written once at publish** — dependency diagram, report table, chips and pills, color and text styles — with filter chips and tab pills now sharing one style.
+- **Changed**: **The authoring rules state how a collapsed primitive root carries its styles** — a `slot` root takes the whole container surface, a `text` or `glyph` root neither container layout nor a painted one, and a `text` root sizes `HUG` or `FILL` on both axes where a `glyph` root may be fixed. What the wrapper declared and the element's type cannot hold is the generator's to record, never an author's to write.
+- **Fixed**: **The authoring skills raise the `slots.default` convention where default slot content is wanted.** Workspace setup offers naming the prop the library composes through as a sixth improvement pass, and the component author skill checks the convention before writing `defaultSlot: true` — the convention ships commented out while `defaultSlotContent` ships on, so a component could validate clean and emit no default content.
 
-### Removed
 
 
 ## [0.41.0] - 2026-12-02
