@@ -5,6 +5,15 @@ All notable changes to `@directededges/specs-cli` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.43.0] - Unreleased
+
+### Added
+
+### Changed
+
+### Removed
+
+
 ## [0.42.0] - 2026-12-14
 
 **Every component's Storybook folder opens with an interactive Overview page** — the rendered component driven by its props, its anatomy tree, per-element styling, and its dependency diagram — and a new Dependencies catalogue lists the whole library, filterable and centred on any component you pick. **A component now survives the trip to Figma and back whole.** Six cards sharing layer names keep all six interiors, content nested inside a slot comes back rather than going missing, cached colours stay their own colour, and a theme an element pins carries its own values through a fetch. **A text-heavy component renders in seconds rather than minutes**, so components that previously could not be rendered at all now complete in under three.
