@@ -35,6 +35,8 @@ export interface SpecAnalysis {
   parentOf: Map<string, string>;
   /** Keys whose strokes are a gradient in any layer. */
   gradientStrokeKeys: Set<string>;
+  /** Keys declaring their stroke included in layout in any layer. */
+  strokeInLayoutKeys: Set<string>;
   /**
    * The parent's flex direction, for FILL sizing translation.
    *
@@ -49,7 +51,7 @@ export interface SpecAnalysis {
   /** The parent's cross-axis alignment, which decides whether a flex child stretches. */
   parentCrossAxisAlignment(elemKey: string): string | null;
   /** Per-element flags `styleToCSS` needs. */
-  styleOptions(elemKey: string): { inferAbsolute: boolean; resetBorderImage: boolean; gradientStroke: boolean };
+  styleOptions(elemKey: string): { inferAbsolute: boolean; resetBorderImage: boolean; gradientStroke: boolean; strokeIncludedInLayout: boolean };
   /**
    * The one collapsing control, where the component declares exactly one.
    *
@@ -187,10 +189,24 @@ export function analyzeSpec(
   // containing block or it would size itself against some ancestor instead.
   for (const k of gradientStrokeKeys) needsRelative.add(k);
 
+  // Which elements charge their stroke to their own box (ADR-134). Read per
+  // element rather than per declaration set for the same reason as the gradient
+  // above: a variant restating only `strokeWeight` does not restate this key, so
+  // it cannot tell which mechanism its width belongs on. The union across layers
+  // is deliberate — a border and an outline cannot override one another, so one
+  // mechanism has to hold for every declaration set this element emits.
+  const strokeInLayoutKeys = new Set<string>();
+  for (const elements of [defaultElements, ...variantList.map(v => (v.elements ?? {}) as Record<string, Record<string, unknown>>)]) {
+    for (const [k, elem] of Object.entries(elements)) {
+      if (((elem.styles ?? {}) as Record<string, unknown>).strokeIncludedInLayout === true) strokeInLayoutKeys.add(k);
+    }
+  }
+
   const styleOptions = (elemKey: string) => ({
     inferAbsolute: inferAbsolute(elemKey),
     resetBorderImage: gradientStrokeKeys.has(elemKey),
     gradientStroke: gradientStrokeKeys.has(elemKey),
+    strokeIncludedInLayout: strokeInLayoutKeys.has(elemKey),
   });
 
   // A collapsing role consumes its `value` and `placeholder` parts into the
@@ -245,6 +261,7 @@ export function analyzeSpec(
     needsRelative,
     parentOf,
     gradientStrokeKeys,
+    strokeInLayoutKeys,
     parentLayoutMode,
     parentCrossAxisAlignment,
     styleOptions,

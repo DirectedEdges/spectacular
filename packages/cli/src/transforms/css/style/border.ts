@@ -45,11 +45,16 @@ function negate(length: string): string {
 /**
  * Whether a stroke is drawn as an outline rather than a border.
  *
- * Everything but a per-side weight, which an outline has no way to express.
- * `strokeAlign` does not enter into it: no alignment should cost layout space,
- * and undefined reads as INSIDE, Figma's own default when none is recorded.
+ * A border occupies the element's box and an outline costs no layout, so the
+ * question is which the design declared (ADR-134): `strokeIncludedInLayout`
+ * answers it, and absent reads as false, the schema's own default.
+ *
+ * A per-side weight is a border either way, because an outline has no way to
+ * express four widths. `strokeAlign` does not enter into it — it says where the
+ * stroke paints, not whether its thickness is charged to the box.
  */
-function asOutline(strokeWeight: unknown): boolean {
+function asOutline(strokeWeight: unknown, includedInLayout: boolean): boolean {
+  if (includedInLayout) return false;
   return !(typeof strokeWeight === 'object' && strokeWeight !== null && !isTokenRef(strokeWeight));
 }
 
@@ -70,6 +75,11 @@ export function borderDecls(
   // strokes with a gradient.
   const gradientStroke =
     isGradient(styles.strokes) || isGradientToken(styles.strokes) || options.gradientStroke === true;
+  // Read from this declaration set where it states the key, and from the caller
+  // otherwise — the caller reports whether any layer of this element declares it,
+  // which is what a variant restating only `strokeWeight` has to go on.
+  const includedInLayout =
+    styles.strokeIncludedInLayout === true || options.strokeIncludedInLayout === true;
 
   if (hasStrokes) {
     const strokesVal = styles.strokes;
@@ -108,7 +118,7 @@ export function borderDecls(
       }
       const v = colorValue(topOfStack ?? strokesVal, tokensFormat);
       if (v) {
-        if (asOutline(styles.strokeWeight)) {
+        if (asOutline(styles.strokeWeight, includedInLayout)) {
           decls.push(`outline-color: ${v}`);
           decls.push('outline-style: solid');
           // A gradient stroke still paints through border-image, so a solid
@@ -138,7 +148,7 @@ export function borderDecls(
           // The ring's thickness lives on the ::before rule; the host draws
           // no stroke of its own, and giving it a border would cost layout
           // that a Figma stroke never costs.
-        } else if (asOutline(v)) {
+        } else if (asOutline(v, includedInLayout)) {
           decls.push(`outline-width: ${d}`);
           // Centre and outside sit where the outline naturally falls; only an
           // inside stroke is pulled back over the element's own edge.

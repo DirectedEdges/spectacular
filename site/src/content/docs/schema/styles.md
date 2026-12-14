@@ -59,6 +59,7 @@ The Default column is the value a property is treated as having when absent — 
 | [`start`](/schema/styles/start/) | `PositionOffset` | `x` and constraints <small>[ADR 041](https://github.com/DirectedEdges/specs/blob/main/adr/041-layout-positioning.md)</small> | `null` |
 | [`strokeAlign`](/schema/styles/stroke-align/) | `Style` | — | `"INSIDE"` |
 | [`strokeDashPattern`](/schema/styles/stroke-dash-pattern/) | `StrokeDashPattern` | `strokeDashes` <small>[ADR 059](https://github.com/DirectedEdges/specs/blob/main/adr/059-border-style.md)</small> | `null` |
+| [`strokeIncludedInLayout`](/schema/styles/stroke-included-in-layout/) | `boolean` | `strokesIncludedInLayout` <small>[ADR 134](https://github.com/DirectedEdges/specs/blob/main/adr/134-stroke-layout.md)</small> | `false` |
 | [`strokeWeight`](/schema/styles/stroke-weight/) | `Style`<br>`Sides` | — | `0` |
 | [`strokes`](/schema/styles/strokes/) | `ColorStyle` | — | `null` |
 | [`textAlignHorizontal`](/schema/styles/text-align-horizontal/) | `TextAlignHorizontal` | `textAlignHorizontal` (remapped) <small>[ADR 064](https://github.com/DirectedEdges/specs/blob/main/adr/064-text-align-horizontal.md)</small> | `"START"` |

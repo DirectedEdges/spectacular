@@ -25,6 +25,7 @@
 
 | # | Title | Highlights |
 |---|-------|------------|
+| 134 | Whether a Stroke Occupies Layout Space Is a Declared Fact | `strokeIncludedInLayout` joins paint, alignment and weight; absence means excluded, and render writes that default because Figma's is the opposite |
 | 133 | A Declared `match` Is a Precondition, Not a Second Door | A primitives entry with `match` is selected by name or not at all; matchless entries score `values` rules only (DSPEC-90..92) |
 | 132 | The Conventions Table Governs Rendering a Promoted Primitive Back | `render: 'instance'` opt-out; restoration authority moves to `conventions.primitives` — `elementType` kind, reversed `map` values, record as cache |
 | 129 | Wrapper Collapse Eligibility and the Wrapper's Displaced Layout | `wrapperStyles` records what a consolidated root's own type cannot hold; eligibility decided per child type (DSPEC-93..95) |

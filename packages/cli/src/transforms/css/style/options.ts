@@ -22,6 +22,13 @@ export interface StyleToCSSOptions {
    */
   gradientStroke?: boolean;
   /**
+   * Whether any layer of this element declares its stroke included in layout. A
+   * stroke that occupies the box is a border, and one mechanism has to hold for
+   * the whole element: a variant restating only the weight cannot tell on its
+   * own, and a border and an outline cannot override one another.
+   */
+  strokeIncludedInLayout?: boolean;
+  /**
    * Emit `border-image: none` alongside solid stroke colors. Set when another
    * layer of the same element uses a gradient stroke (border-image) — without
    * the reset, an earlier variant's border-image outranks a later border-color.

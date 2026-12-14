@@ -507,6 +507,16 @@
       "figmaKeyNote": "Reads from `strokeDashes`. See [ADR 059 — Border Style](https://github.com/DirectedEdges/specs/blob/main/adr/059-border-style.md).",
       "intro": "Dash geometry for a dashed stroke. Presence signals a dashed stroke; null or absent signals solid."
     },
+    "strokeIncludedInLayout": {
+      "typeExamples": [
+        {
+          "type": "`boolean`",
+          "example": "`true`"
+        }
+      ],
+      "figmaKeyNote": "Reads from `strokesIncludedInLayout`. See [ADR 134 — Stroke Layout](https://github.com/DirectedEdges/specs/blob/main/adr/134-stroke-layout.md).",
+      "intro": "Whether the stroke's weight counts toward the element's own size, on an element that lays out its children. Where it does, padding is measured inside the stroke and the element grows by it on both axes."
+    },
     "strokeWeight": {
       "typeExamples": [
         {
