@@ -5,7 +5,9 @@ All notable changes to `@directededges/specs-cli` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.42.0] - Unreleased
+## [0.42.0] - 2026-12-14
+
+**Every component's Storybook folder opens with an interactive Overview page** — the rendered component driven by its props, its anatomy tree, per-element styling, and its dependency diagram — and a new Dependencies catalogue lists the whole library, filterable and centred on any component you pick. **A component now survives the trip to Figma and back whole.** Six cards sharing layer names keep all six interiors, content nested inside a slot comes back rather than going missing, cached colours stay their own colour, and a theme an element pins carries its own values through a fetch. **A text-heavy component renders in seconds rather than minutes**, so components that previously could not be rendered at all now complete in under three.
 
 ### Specs from Figma
 
@@ -13,6 +15,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Fixed**: **`specs scan` reports component names used by more than one component.** A spec names a target by `instanceOf`, which is the component's name formatted, so two components sharing a name collapse to one key and a render resolves it to whichever the manifest holds. Scan is the one place the whole component list is in hand; capture sees a single instance's main component and cannot know a second claims its name.
 - **Fixed**: **A style's publishing key reaches the generator, so a spec names a style the same way whichever runtime read it.** The key was already in hand when foundations were loaded but was never recorded on the style, leaving `specs generate` to fall back to a node id that resolves only in the file it came from.
 - **Fixed**: **Every spec `specs generate` writes carries its styling and themes documents**, alongside api, variants and examples — the same five files a workspace spec folder holds, whether the run came from a Figma file or from a bridge capture.
+- **Added**: **A spec records whether a stacking container's stroke occupies layout space**, on the component, frame and slot types, wherever the frame stacks and carries a visible stroke (ADR-134).
+- **Added**: **A collapsed primitive root records the layout its wrapper declared**, so sizing, padding and arrangement the element's own type cannot hold survive the collapse (ADR-129).
+- **Changed**: **The `conventions.primitives` table decides whether a promoted element can be restored**, replacing the flag a spec used to carry. A promotion that consumes nothing records nothing (ADR-132).
+- **Changed**: **A primitives entry declaring `match` claims only the layers it names**, and capture warns — naming the layer and the entry — when that exclusion left resolving rules unused (ADR-133).
+- **Fixed**: **Every layer in a component's own space gets its own anatomy entry, including siblings sharing a layer name.** Six cards each contributing an `Image` now record six, where five were lost at capture. A component with repeated sibling names gains entries on its next generate.
+- **Fixed**: **A slot inside a second instance of a component already crossed is detected**, so composed content beneath nested layout — a screen built from nested layout primitives — no longer goes missing.
+- **Fixed**: **A theme an element pins survives a `specs fetch` over the REST path**, so a component selecting a dark mode carries its dark values rather than its light ones.
+- **Fixed**: **A shape carrying a fill of its own keeps that colour** in a library declaring its glyphs are coloured by strokes; only a glyph or a fill-less element reads from strokes (ADR-131).
+- **Fixed**: **An aspect ratio is recorded in lowest terms**, so a square lock reads `1:1` whichever size it was taken at and the same ratio no longer returns under new numbers each round trip.
+- **Fixed**: **A filled default slot is recorded as slot content when the anatomy walk does not claim it**, so an instance's fill can no longer fall between the two walks unreported.
+- **Fixed**: **A conditional `visible` is decided from the element's own reference**, so variants evaluated concurrently no longer emit a conditional naming another element's content prop.
+- **Fixed**: **A component with one unreadable layer still resolves its other image fills**, rather than abandoning the search and leaving the image registry empty.
+- **Fixed**: **A promotion decided only by authored order says so**, where two entries resolve the same number of rules against a layer and which one wins says nothing about it.
+
+### Figma from Specs
+
+- **Added**: **An author pins an element to render as its component instance** with `render: instance`, overriding the primitives table and any capture record (ADR-132).
+- **Added**: **A stroke is written back occupying layout space where the spec says so**, applied after the layout mode and skipped on a frame that does not stack (ADR-134).
+- **Changed**: **The `conventions.primitives` table states whether a composed instance renders back as a primitive**, its entry naming the layer kind and supplying values, with the capture record as the value cache for what the table cannot reverse (ADR-132).
+- **Fixed**: **A text-heavy component renders in seconds rather than minutes.** A font loads once per plugin session instead of once per text write — a five-variant text input went from 204 seconds to 2.6, and three components that could not render at all now complete in under three seconds.
+- **Fixed**: **A paint bound to a token carries the token's cached colour rather than black**, so a round trip no longer replaces every cached colour with black and a file that cannot bind the variable still paints the right colour.
+- **Fixed**: **A slot reached through an instance is filled in place**, so a nested slot's subtree and the image fills on its layers survive into the re-capture.
+- **Fixed**: **A single-variant component is built onto the render's target page**, so a subcomponent's parts and the component itself land together and capture still finds them.
+- **Fixed**: **Every place a layout names an element gets its own node**, so six product cards sharing `image` and `content` layer names round-trip with all six interiors intact.
+- **Fixed**: **A demoted layer keeps the record of how it diverges from the style it names**, so a struck-through price inside slot content stays struck through.
+- **Fixed**: **A refused sizing or text setter names the layer, its layout mode, and its parent's** — one warning per failing layer, where identical failures used to collapse into one.
 
 ### React and Web Components
 
