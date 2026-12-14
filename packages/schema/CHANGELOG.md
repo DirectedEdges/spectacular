@@ -5,7 +5,9 @@ All notable changes to the Specs schema will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.43.0] - Unreleased
+## [0.43.0] - 2026-12-14
+
+**A promoted element now renders back to Figma as the component it came from.** The library's own primitives table is what decides this, so an element promoted for its content alone, one matched without a value map, and one an author pinned by hand all survive the round trip. **A primitives entry only claims the layers it named**, so editing the table no longer sweeps in elements the entry never mentioned, and a mismatch is reported rather than silently absorbed. **A spec also states two layout facts it previously lost** — whether a stroke's weight counts toward an element's size, and what layout a collapsed wrapper was carrying — so a rebuilt element occupies the space the design gave it.
 
 ### Added
 
@@ -20,8 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A primitives entry declaring `match` is selected by name or not at all**, and a matchless entry is selected by its `values` rules alone — a table edit can no longer claim layers an entry never named (ADR-133)
 - DSPEC-90 through DSPEC-92 — a producer honours `match` as a precondition, counts only `values`-form resolutions as selection evidence, and warns when a declared `match` excluded a layer whose rules resolved (ADR-133)
 
-### Removed
+### ADRs
 
+#### Accepted
+
+- [129](../../adr/129-consolidated-root-child-styles.md) — Wrapper Collapse Eligibility and the Wrapper's Displaced Layout
+- [132](../../adr/132-primitive-render-authority.md) — The Conventions Table Governs Rendering a Promoted Primitive Back
+- [133](../../adr/133-match-is-a-precondition.md) — A Declared `match` Is a Precondition, Not a Second Door
+- [134](../../adr/134-stroke-layout.md) — Whether a Stroke Occupies Layout Space Is a Declared Fact
 
 ## [0.42.0] - 2026-12-02
 
