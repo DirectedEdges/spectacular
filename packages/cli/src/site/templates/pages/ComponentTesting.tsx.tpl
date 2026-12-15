@@ -117,9 +117,9 @@ function ComponentTestingPage() {
       <TabBar
         tabs={[
           ...(OVERVIEW_HREF ? [{ label: 'Overview', href: OVERVIEW_HREF }] : []),
-          { label: 'Visual Test Cases', active: true },
-          { label: 'Supplemental', disabled: true },
           { label: 'Guidelines', disabled: true },
+          { label: 'Supplemental', disabled: true },
+          { label: 'Test Cases', active: true },
         ]}
       />
     </>

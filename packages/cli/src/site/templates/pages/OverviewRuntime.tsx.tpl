@@ -1521,9 +1521,9 @@ function OverviewPage() {
       <TabBar
         tabs={[
           { label: 'Overview', active: tab === 'Overview', onClick: () => setTab('Overview') },
-          ...(visualTestsHref ? [{ label: 'Visual Test Cases', href: visualTestsHref }] : []),
-          { label: 'Supplemental', disabled: true },
           { label: 'Guidelines', disabled: true },
+          { label: 'Supplemental', disabled: true },
+          ...(visualTestsHref ? [{ label: 'Test Cases', href: visualTestsHref }] : []),
         ]}
       />
       {/* The engine's panel stays mounted across tab switches — its prop and
