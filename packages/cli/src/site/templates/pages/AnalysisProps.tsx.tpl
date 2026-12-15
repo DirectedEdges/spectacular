@@ -154,16 +154,16 @@ const enumDiscComps = new Set(DATA.enumDiscordance.flatMap((d) => d.valueSets.fl
 
 /* The type census row: every effective type (zeros included), plus the two
    discordance tiles. One tile filters at a time; the active tile reverses. */
-function FilterTiles({ filter, onToggle }: { filter: string | null; onToggle: (key: string) => void }) {
+function FilterTiles({ filter, onToggle, countFor }: { filter: string | null; onToggle: (key: string) => void; countFor: (key: string) => number }) {
   const tiles: { key: string; count: number; label: string; color: string; square?: boolean }[] = [
-    ...TYPE_ORDER.map((t) => ({ key: t, count: DATA.summary.typeDistribution[t] || 0, label: t, color: typeColor(t) })),
-    { key: 'typeDisc', count: DATA.typeDiscordance.length, label: 'type discordance', color: SEVERITY.critical, square: true },
-    { key: 'enumDisc', count: enumDiscByName.size, label: 'enum discordance', color: SEVERITY.serious, square: true },
+    ...TYPE_ORDER.map((t) => ({ key: t, count: countFor(t), label: t, color: typeColor(t) })),
+    { key: 'typeDisc', count: countFor('typeDisc'), label: 'type discordance', color: SEVERITY.critical, square: true },
+    { key: 'enumDisc', count: countFor('enumDisc'), label: 'enum discordance', color: SEVERITY.serious, square: true },
   ];
   return (
     <div className="tile-row">
       {tiles.map((t) => {
-        const zero = t.count === 0;
+        const zero = t.count === 0 && filter !== t.key;
         const on = filter === t.key;
         return (
           <React.Fragment key={t.key}>
@@ -280,15 +280,24 @@ function PropsPage() {
   const sort = state.sort;
   const q = search.toLowerCase();
 
+  // The search narrows first; the tiles count what each one would keep of
+  // the searched rows, so their figures shrink with the filter text.
+  const qName = DATA.propNameFrequency.filter((f) => !q || f.name.toLowerCase().includes(q));
+  const qComp = DATA.apiSurface.filter((c) => !q || c.component.toLowerCase().includes(q));
+  const tileCount = (key: string): number =>
+    isName
+      ? qName.filter((f) => matchesFilter(key, true, f.name, f)).length
+      : qComp.filter((c) => matchesFilter(key, false, c.component)).length;
+
   let nameRows: FreqEntry[] = [];
   let compRows: SurfaceEntry[] = [];
   if (isName) {
-    nameRows = DATA.propNameFrequency
-      .filter((f) => (!q || f.name.toLowerCase().includes(q)) && matchesFilter(filter, true, f.name, f))
+    nameRows = qName
+      .filter((f) => matchesFilter(filter, true, f.name, f))
       .sort((a, b) => sort.key === 'name' ? text(a.name, b.name) : num(a.occurrences, b.occurrences));
   } else {
-    compRows = DATA.apiSurface
-      .filter((c) => (!q || c.component.toLowerCase().includes(q)) && matchesFilter(filter, false, c.component))
+    compRows = qComp
+      .filter((c) => matchesFilter(filter, false, c.component))
       .sort((a, b) => sort.key === 'component'
         ? text(a.component, b.component)
         : num((a as never as Record<string, number>)[sort.key], (b as never as Record<string, number>)[sort.key]));
@@ -309,7 +318,7 @@ function PropsPage() {
           value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
-      <FilterTiles filter={filter} onToggle={(key) => setFilter((f) => f === key ? null : key)} />
+      <FilterTiles filter={filter} onToggle={(key) => setFilter((f) => f === key ? null : key)} countFor={tileCount} />
       {DATA.summary.typeDistribution.boolean ? (
         <p className="fact">
           {bp.bare === DATA.summary.typeDistribution.boolean
