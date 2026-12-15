@@ -7,7 +7,11 @@
 import * as React from 'react';
 import { PageTitle, TabBar, PAGE_MAX_WIDTH } from '../../lib/page';
 import { CodeBlock } from '../../lib/code';
-import { FONT_BODY } from '../../lib/styles/text';
+import { FilterChip, FILTER_CHIP_CSS } from '../../lib/FilterChip';
+import { COLOR_CSS } from '../../lib/styles/colors';
+import { TEXT_CSS, FONT_BODY } from '../../lib/styles/text';
+
+const LIB_CSS = [COLOR_CSS, TEXT_CSS, FILTER_CHIP_CSS].join('\n');
 
 const TABS: any[] = {{TABS}};
 const DOCS = ['api', 'variants', 'examples'] as const;
@@ -32,12 +36,17 @@ function SpecsPage() {
 
   const text = texts[doc];
   return (
-    <div style={{ fontFamily: FONT_BODY, fontSize: 14, lineHeight: 1.45, maxWidth: PAGE_MAX_WIDTH, margin: '0 auto' }}>
+    <div className="sx-lib sb-unstyled" style={{ fontFamily: FONT_BODY, fontSize: 14, lineHeight: 1.45, maxWidth: PAGE_MAX_WIDTH, margin: '0 auto' }}>
+      <style>{LIB_CSS}</style>
       <PageTitle>{ {{PAGE_HEADING}} }</PageTitle>
       <TabBar tabs={TABS} />
-      <TabBar
-        tabs={DOCS.map((name) => ({ label: `${name}.yaml`, active: doc === name, onClick: () => setDoc(name) }))}
-      />
+      {/* The documents are a picker, not another tab row — pills keep the two
+          levels visually distinct. */}
+      <div style={{ display: 'flex', gap: 6, margin: '0 0 20px' }}>
+        {DOCS.map((name) => (
+          <FilterChip key={name} label={name + '.yaml'} active={doc === name} onClick={() => setDoc(name)} />
+        ))}
+      </div>
       {text === undefined ? (
         <p style={{ opacity: 0.7 }}>Loading…</p>
       ) : text === null ? (

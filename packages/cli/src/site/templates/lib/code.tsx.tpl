@@ -21,12 +21,19 @@ export async function highlight(code: string, lang: CodeLang): Promise<string | 
 }
 
 const PANEL: React.CSSProperties = { background: '#1e1e1e', borderRadius: 6, overflow: 'hidden' };
+
+// Shiki's own <pre> ships without padding — the block supplies the inset the
+// plain fallback already has, and wraps long lines instead of scrolling.
+const PANEL_CSS = `
+.sx-codeblock pre { margin: 0; padding: 14px 16px; overflow-x: hidden; white-space: pre-wrap; word-break: break-word; }
+`;
 const PLAIN: React.CSSProperties = {
   margin: 0,
   padding: '14px 16px',
   color: '#d4d4d4',
   font: '12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace',
-  whiteSpace: 'pre',
+  whiteSpace: 'pre-wrap',
+  wordBreak: 'break-word',
   overflow: 'auto',
 };
 
@@ -43,8 +50,13 @@ export function CodeBlock({ code, lang }: { code: string; lang: CodeLang }) {
     };
   }, [code, lang]);
   if (html) {
-    // Shiki's own <pre> carries the theme background; the wrapper only rounds it.
-    return <div style={PANEL} dangerouslySetInnerHTML={{ __html: html }} />;
+    // Shiki's own <pre> carries the theme background; the wrapper rounds and insets it.
+    return (
+      <div className="sx-codeblock" style={PANEL}>
+        <style>{PANEL_CSS}</style>
+        <div dangerouslySetInnerHTML={{ __html: html }} />
+      </div>
+    );
   }
   return (
     <div style={PANEL}>

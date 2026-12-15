@@ -30,6 +30,7 @@ const LIB_FILES = [
   'code.tsx',
   'markdown.tsx',
   'csf.ts',
+  'jsx.ts',
   'docblocks.tsx',
   'Dot.tsx',
   'Swatch.tsx',
@@ -387,6 +388,12 @@ function viewPages(ws: Workspace): BuiltFile[] {
     // the real component through it.
     const storiesFile = path.join(ws.root, 'react', 'src', kindDir, toPascalCase(spec.key), 'stories.tsx');
     const hasStories = ws.hasReact && fs.existsSync(storiesFile);
+    // Module namespaces enumerate alphabetically, so the page cannot read the
+    // source order off the import — bake it from the file, the way the story
+    // index does.
+    const storyOrder = hasStories
+      ? [...fs.readFileSync(storiesFile, 'utf-8').matchAll(/^export const (\w+): Story\b/gm)].map((m) => m[1])
+      : [];
     const pageDir = path.join(ws.siteDir, 'content', 'components', dir);
     const reactImport = hasStories
       ? `import * as reactStories from '${path.relative(pageDir, storiesFile).replace(/\\/g, '/').replace(/\.tsx$/, '')}';`
@@ -483,6 +490,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
         content: renderTemplate(storiesTemplate, {
           PAGE_HEADING: JSON.stringify(displayName),
           REACT_STORIES_IMPORT: reactImport,
+          STORY_ORDER: JSON.stringify(storyOrder),
           TABS: tabsFor('stories'),
         }),
         route: {
