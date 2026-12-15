@@ -281,6 +281,9 @@ function Rail({ section }: { section: Section }) {
 function LeftNav({ pathname }: { pathname: string }) {
   const section = sectionOf(pathname);
   if (section === 'home') return null;
+  // The components home is the card directory — the whole catalogue is the
+  // page, so the section nav only appears once the reader is inside it.
+  if (pathname.replace(/\/+$/, '') === '/components') return null;
   const active = (href: string) => pathname === href;
   const link = (entry: NavLink, indent = 0) => (
     <a
