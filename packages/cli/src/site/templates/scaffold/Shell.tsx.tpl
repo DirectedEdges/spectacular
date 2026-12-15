@@ -138,8 +138,11 @@ function LeftNav({ pathname }: { pathname: string }) {
       );
       for (const entry of NAV.components) {
         items.push(link({ label: entry.title, href: entry.href }));
-        // Subcomponents sit indented under their component, by leaf name.
-        items.push(...entry.subs.map((sub) => link({ label: sub.title, href: sub.href }, 1)));
+        // Subcomponents sit indented under their component, by their own title,
+        // and only while the reader is on the component or one of its subpages.
+        if (pathname === entry.href || pathname.startsWith(entry.href)) {
+          items.push(...entry.subs.map((sub) => link({ label: sub.title, href: sub.href }, 1)));
+        }
       }
     }
     if (NAV.compositions.length) {

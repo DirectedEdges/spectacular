@@ -259,6 +259,18 @@ function reportHasSpec(ws: Workspace, candidates: string[], kindDir: string, key
   return false;
 }
 
+/**
+ * A subcomponent's own name: the leaf of its declared title — libraries title
+ * subs with the parent's full path (`DE Action list / Group`), and the nav,
+ * the slug, and the page heading all want `Group`. Segments that sanitize to
+ * nothing are dropped the way specNavFolder drops them; the raw block name is
+ * the fallback.
+ */
+function subLeafTitle(sub: { name: string; title: string }): string {
+  const segments = sub.title.split('/').map((s) => s.trim()).filter((s) => navSlug(s).length > 0);
+  return segments.pop() ?? sub.name;
+}
+
 /** A unique slug per spec page: the display name's slug, numbered on collision. */
 function slugFor(taken: Map<string, string>, specKey: string, displayName: string): string {
   const base = navSlug(displayName) || navSlug(specKey) || specKey.toLowerCase();
@@ -309,7 +321,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
       // top level beside real components. Component entries come second so a
       // folder spec's nav always wins.
       ...subSpecs.flatMap(({ parent, subs }) =>
-        subs.map((sub) => [sub.key, `${parent.navFolder}/${sub.name}`] as [string, string])),
+        subs.map((sub) => [sub.key, [parent.navFolder, subLeafTitle(sub)].join('/')] as [string, string])),
       ...componentSpecs.map((s) => [s.key, s.navFolder] as [string, string]),
     ]),
   };
@@ -365,7 +377,9 @@ function viewPages(ws: Workspace): BuiltFile[] {
         if (!subData) continue;
         const subNav = overviewCtx.navFolders.get(sub.key)!;
         const subDirName = toPascalCase(sub.name);
-        const subSlug = navSlug(sub.name);
+        // The sub's declared title drives the slug and the nav label, so the
+        // formatted name appears everywhere; it falls back to the raw name.
+        const subSlug = navSlug(subLeafTitle(sub));
         const subStories = path.join(ws.root, 'react', 'src', 'components', toPascalCase(spec.key), subDirName, 'stories.tsx');
         const subPageDir = path.join(ws.siteDir, 'content', 'components', dir, subDirName);
         const subReactImport = fs.existsSync(subStories)
@@ -387,7 +401,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
             component: {
               kind: spec.kind,
               specKey: sub.key,
-              title: sub.name,
+              title: subLeafTitle(sub),
               slug,
               subSlug,
               parentSlug: slug,
