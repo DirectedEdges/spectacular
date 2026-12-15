@@ -1455,7 +1455,8 @@ function OverviewPage() {
   return (
     <>
       <style>{CSS}</style>
-      <h1>{pageHeading}</h1>
+      {/* One heading style across the component's tabs — ComponentTesting.tsx.tpl carries the same declaration. */}
+      <h1 style={{ font: '700 28px/1.2 system-ui, sans-serif', margin: '8px 0 0' }}>{pageHeading}</h1>
       <div className="sxov sb-unstyled">
         <div className="pivot-tabs" role="tablist">
           <button className="ptab" role="tab" aria-selected={tab === 'Overview'}
@@ -1463,6 +1464,8 @@ function OverviewPage() {
           {visualTestsHref ? (
             <a className="ptab" style={{ textDecoration: 'none' }} href={visualTestsHref}>Visual Test Cases</a>
           ) : null}
+          <button className="ptab" disabled title="Coming soon">Supplemental</button>
+          <button className="ptab" disabled title="Coming soon">Guidelines</button>
         </div>
       </div>
       {/* The engine's panel stays mounted across tab switches — its prop and

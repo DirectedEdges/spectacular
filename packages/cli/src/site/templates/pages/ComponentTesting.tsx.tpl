@@ -113,10 +113,13 @@ function ComponentTestingPage() {
   const tabStyle: React.CSSProperties = { padding: '10px 18px', font: 'inherit', fontSize: 15, fontWeight: 600, border: 'none', background: 'none', borderBottom: '2px solid transparent', marginBottom: -1, color: 'inherit', textDecoration: 'none' };
   const heading = (
     <>
-      <h1>{ {{PAGE_HEADING}} }</h1>
-      <div style={{ display: 'flex', gap: 6, borderBottom: '1px solid rgba(128,128,128,0.35)', marginBottom: 16 }}>
+      {/* One heading style across the component's tabs — OverviewRuntime.tsx.tpl carries the same declaration. */}
+      <h1 style={{ font: '700 28px/1.2 system-ui, sans-serif', margin: '8px 0 0' }}>{ {{PAGE_HEADING}} }</h1>
+      <div style={{ display: 'flex', gap: 6, borderBottom: '1px solid rgba(128,128,128,0.35)', marginBottom: 16, marginTop: 4 }}>
         {OVERVIEW_HREF ? <a href={OVERVIEW_HREF} style={{ ...tabStyle, opacity: 0.75 }}>Overview</a> : null}
         <span style={{ ...tabStyle, borderBottomColor: 'currentColor' }}>Visual Test Cases</span>
+        <span title="Coming soon" style={{ ...tabStyle, opacity: 0.45, cursor: 'not-allowed' }}>Supplemental</span>
+        <span title="Coming soon" style={{ ...tabStyle, opacity: 0.45, cursor: 'not-allowed' }}>Guidelines</span>
       </div>
     </>
   );
