@@ -33,17 +33,18 @@ const CSS = `
   max-height:500px; overflow-y:auto; }
 .sxov .stage-inner { position:relative; width:100%; display:flex; justify-content:center; margin:auto 0; }
 .sxov .section { position:relative; }
-.sxov .space-toggle { position:absolute; top:10px; right:10px; z-index:6; font:inherit; font-size:12px; font-weight:600; color:var(--ink-2);
+.sxov .stage-actions { position:absolute; bottom:10px; right:10px; z-index:6; display:flex; gap:6px; }
+.sxov .space-toggle { font:inherit; font-size:12px; font-weight:600; color:var(--ink-2);
   background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; }
 .sxov .space-toggle:hover { color:var(--ink); }
 .sxov .stage-wrap { position:relative; }
-.sxov .code-toggle { position:absolute; bottom:10px; right:10px; z-index:6; font:inherit; font-size:12px; font-weight:600; color:var(--ink-2);
+.sxov .code-toggle { font:inherit; font-size:12px; font-weight:600; color:var(--ink-2);
   background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; }
 .sxov .code-toggle:hover { color:var(--ink); }
 .sxov .code-panel { border-top:1px solid var(--border); background:#1e1e1e; }
-.sxov .code-panel pre { margin:0; padding:14px 16px; overflow:auto; font-size:12.5px; line-height:1.55; background:transparent !important; }
+.sxov .code-panel pre { margin:0; padding:14px 16px; overflow-x:hidden; white-space:pre-wrap; word-break:break-word; font-size:12.5px; line-height:1.55; background:transparent !important; }
 .sxov .code-panel code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
-.sxov .code-panel.sx-plain { color:#d4d4d4; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; line-height:1.55; padding:14px 16px; white-space:pre; overflow:auto; }
+.sxov .code-panel.sx-plain { color:#d4d4d4; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; line-height:1.55; padding:14px 16px; white-space:pre-wrap; word-break:break-word; overflow-x:hidden; }
 .sxov .space-toggle[aria-pressed="true"] { background:var(--bar); border-color:var(--bar); color:#fff; }
 .sxov .space-layer { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
 /* Chrome-inspector hatching for padding and flex-gap regions. Blocks take the
@@ -234,7 +235,6 @@ const CSS = `
 
 const MARKUP = `
 <div class="section">
-  <button class="space-toggle" type="button" aria-pressed="false">Spacing</button>
   <div class="stage-wrap">
     <div class="stage">
       <div class="stage-inner">
@@ -244,7 +244,10 @@ const MARKUP = `
         <div class="anno-layer"></div>
       </div>
     </div>
-    <button class="code-toggle" type="button">Show code</button>
+    <div class="stage-actions">
+      <button class="space-toggle" type="button" aria-pressed="false">Spacing</button>
+      <button class="code-toggle" type="button">Show code</button>
+    </div>
   </div>
   <div class="code-panel" hidden></div>
   <div class="split">
