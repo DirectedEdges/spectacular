@@ -17,9 +17,13 @@ import { highlight } from './lib/code';
 // Parked with the token picker — restore the ./tokenCatalog.json import to re-enable.
 const TOKEN_CATALOG: any = {};
 
-export function makeOverviewPage(pageHeading: string, DATA: any, reactStories: any, GLYPHS: any[] = [], tabs: any[] = []) {
+export function makeOverviewPage(pageHeading: string, DATA: any, reactStories: any, GLYPHS: any[] = [], tabs: any[] = [], options: any = {}) {
 const COMPOSED: any = reactStories ? composeAll(reactStories as any) : null;
 const DefaultStory: any = COMPOSED ? (COMPOSED.Default ?? Object.values(COMPOSED)[0]) : null;
+// Composition mode: the left column is the toggles over the anatomy tree, the
+// right two thirds the stage — a whole page, so it renders scaled down.
+const isComposition = !!options.composition;
+const STAGE_SCALE = isComposition ? 0.5 : 1;
 const CSS = `
 .sxov { --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
   --grid:#e1e0d9; --border:rgba(11,11,11,0.10); --wash:rgba(11,11,11,0.04);
@@ -233,6 +237,24 @@ const CSS = `
   display:inline-flex; align-items:center; justify-content:center; padding:2px 6px; min-width:20px; min-height:16px; }
 `;
 
+// Composition layout: toggles and anatomy in the left third, the stage (or
+// the code panel, while open) in the right two thirds. Scoped to .sxov-comp,
+// which only the engine root carries in composition mode.
+const COMP_CSS = `
+.sxov.sxov-comp .section { display:grid; grid-template-columns:minmax(260px,1fr) 2fr; align-items:stretch; }
+.sxov.sxov-comp .split { grid-column:1; grid-row:1; display:block; border-top:none; border-right:1px solid var(--grid); min-width:0; }
+.sxov.sxov-comp .split-handle { display:none; }
+.sxov.sxov-comp .pane-detail { display:none; }
+.sxov.sxov-comp .pane-left { border-right:none; overflow:auto; max-height:80vh; }
+.sxov.sxov-comp .stage-wrap { grid-column:2; grid-row:1; min-width:0; }
+.sxov.sxov-comp .code-panel { grid-column:2; grid-row:1; min-width:0; border-top:none; border-radius:0 8px 8px 0; max-height:80vh; overflow:auto; }
+.sxov.sxov-comp .stage { border-radius:0 8px 8px 0; height:100%; max-height:80vh; padding:24px; align-items:flex-start; justify-content:flex-start; overflow:auto; }
+.sxov.sxov-comp .stage-inner { justify-content:flex-start; margin:0; }
+.sxov.sxov-comp .render-host { max-width:none; }
+.sxov.sxov-comp .stage-actions { position:static; display:flex; gap:8px; margin:0 0 14px; }
+.sxov.sxov-comp.code-open .stage-wrap { display:none; }
+`;
+
 const MARKUP = `
 <div class="section">
   <div class="stage-wrap">
@@ -307,6 +329,18 @@ const ELEMENT_ICON_PATHS: any = {
 
 function engine(root: HTMLElement): void {
   const q = (sel: string): any => root.querySelector(sel);
+
+  if (isComposition) {
+    // The toggles live at the top of the left rail, above the anatomy tree.
+    const paneLeft = q(".pane-left");
+    paneLeft.insertBefore(q(".stage-actions"), paneLeft.firstChild);
+    // The stage shows the whole composition scaled down. Overlay math stays
+    // correct because every measurement is a screen-pixel delta against the
+    // unscaled stage-inner, and the overlay layers are unscaled siblings.
+    const host = q(".render-host");
+    host.style.transform = `scale(${STAGE_SCALE})`;
+    host.style.transformOrigin = "top left";
+  }
 
   const escapeHtml = (s: any) => String(s).replace(/[&<>"]/g, (c: string) => (({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } as any)[c]));
   const tok = (name: string) => DATA.tokens[name];
@@ -1038,6 +1072,14 @@ function engine(root: HTMLElement): void {
 
   function drawAnnotations(): void {
     const inner = q(".stage-inner"), svg = q(".anno-svg"), layer = q(".anno-layer"), host = q(".render-host");
+    // A transform scales the paint, not the layout box — pull the flow box in
+    // to the visual size so the stage doesn't scroll into empty space.
+    if (STAGE_SCALE !== 1) {
+      const mr = `${-Math.round(host.offsetWidth * (1 - STAGE_SCALE))}px`;
+      const mb = `${-Math.round(host.offsetHeight * (1 - STAGE_SCALE))}px`;
+      if (host.style.marginRight !== mr) host.style.marginRight = mr;
+      if (host.style.marginBottom !== mb) host.style.marginBottom = mb;
+    }
     const base = inner.getBoundingClientRect();
     const boxRect = host.getBoundingClientRect();
     const box = { left: boxRect.left - base.left, right: boxRect.right - base.left, top: boxRect.top - base.top, bottom: boxRect.bottom - base.top };
@@ -1289,6 +1331,8 @@ function engine(root: HTMLElement): void {
   codeToggle.addEventListener("click", () => {
     codeOn = !codeOn;
     codePanel.hidden = !codeOn;
+    // In composition mode the code panel takes the stage's place.
+    root.classList.toggle("code-open", codeOn);
     codeToggle.textContent = codeOn ? "Hide code" : "Show code";
     void refreshCode();
   });
@@ -1564,11 +1608,11 @@ function OverviewPage() {
   }, []);
   return (
     <div style={{ maxWidth: PAGE_MAX_WIDTH, margin: '0 auto' }}>
-      <style>{CSS}</style>
+      <style>{isComposition ? CSS + COMP_CSS : CSS}</style>
       <PageTitle>{pageHeading}</PageTitle>
       <TabBar tabs={tabs} />
       <div>
-        <div className="sxov sb-unstyled" ref={ref} />
+        <div className={isComposition ? 'sxov sxov-comp sb-unstyled' : 'sxov sb-unstyled'} ref={ref} />
         <div className="sxov sb-unstyled">
           <div className="section">
             <h2 className="dep-head">Graph</h2>

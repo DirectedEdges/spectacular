@@ -457,7 +457,13 @@ export function buildOverviewData(
     return null;
   };
   const api = read('api');
-  const variantsDoc = read('variants') as { default?: Dict; variants?: Dict[] } | null;
+  let variantsDoc = read('variants') as { default?: Dict; variants?: Dict[] } | null;
+  // A composition's variants document is flat — one configuration, top-level
+  // layout and elements, no `default` wrapper — so lift it into one.
+  if (variantsDoc && !variantsDoc.default && (variantsDoc as Dict).elements) {
+    const flat = variantsDoc as Dict;
+    variantsDoc = { default: { layout: flat.layout, elements: flat.elements }, variants: [] };
+  }
   if (!api || !variantsDoc?.default) return null;
 
   const elementsDefault: Dict = {};

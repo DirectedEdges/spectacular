@@ -14,6 +14,6 @@ import * as React from 'react';
 
 const DATA: any = {{OVERVIEW_DATA}};
 
-const OverviewPage = makeOverviewPage({{PAGE_HEADING}}, DATA, reactStories, GLYPHS, {{TABS}});
+const OverviewPage = makeOverviewPage({{PAGE_HEADING}}, DATA, reactStories, GLYPHS, {{TABS}}, {{OPTIONS}});
 
 export default OverviewPage;

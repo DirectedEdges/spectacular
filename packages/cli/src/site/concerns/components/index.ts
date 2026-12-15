@@ -402,7 +402,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
       ? `import * as reactStories from '${path.relative(pageDir, storiesFile).replace(/\\/g, '/').replace(/\.tsx$/, '')}';`
       : 'const reactStories: any = null;';
 
-    const data = spec.kind === 'component' ? buildOverviewData(spec.key, spec.folder, overviewCtx) : null;
+    const data = buildOverviewData(spec.key, spec.folder, overviewCtx);
     const hasOverview = data !== null && data !== undefined;
 
     if (!parentSlug) {
@@ -445,6 +445,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
           REACT_STORIES_IMPORT: reactImport,
           RUNTIME_IMPORT: "import { makeOverviewPage } from '../../overviewRuntime';\nimport GLYPHS from '../../glyphs.json';",
           TABS: tabsFor('overview'),
+          OPTIONS: JSON.stringify({ composition: spec.kind === 'composition' }),
         }),
         route: {
           urlPath: routeBase,
@@ -483,6 +484,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
               { label: 'Guidelines', disabled: true },
               { label: 'Supplemental', disabled: true },
             ]),
+            OPTIONS: '{}',
           }),
           route: {
             urlPath: `${routeBase}/${subSlug}`,
