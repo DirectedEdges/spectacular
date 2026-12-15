@@ -237,14 +237,35 @@ export function variantBlockLines(input: VariantBlockInput): string[] {
       }
       return { ...carried, ...own };
     };
+    // A qualified element rule written with a descendant combinator leaks into
+    // nested instances of the same component: `.de-layout[data-direction=
+    // "horizontal"] .de-layout__children` restyles every DeLayout nested under
+    // a horizontal one, whatever its own direction says. The element's DOM
+    // nesting follows the layout tree, so the rule chains child combinators
+    // through the element's ancestors instead — each hop stops the selector at
+    // this instance's own boundary. An element the parent map cannot walk to
+    // the root keeps the descendant form rather than emitting a dead selector.
+    const elemPath = (elemKey: string): string => {
+      const chain: string[] = [];
+      let cur: string | undefined = elemKey;
+      for (let hops = 0; cur && cur !== 'root' && hops < 32; hops++) {
+        chain.unshift(cur);
+        cur = facts.parentOf.get(cur);
+      }
+      if (cur !== 'root') return ` ${composedSelector(elemSelector(componentClass, elemKey), elemTypes[elemKey])}`;
+      const segments = chain.map((key, i) =>
+        i === chain.length - 1
+          ? composedSelector(elemSelector(componentClass, key), elemTypes[key])
+          : elemSelector(componentClass, key),
+      );
+      return ` > ${segments.join(' > ')}`;
+    };
     for (const elemKey of elemKeys) {
       // A composed instance's delta lands on the component's own root, beside
       // that component's rules, so it needs the same specificity the element's
       // base rule uses. The root's own deltas carry the variant's qualifiers and
       // already outrank a bare class.
-      const elemSuffix = elemKey === 'root'
-        ? ''
-        : ` ${composedSelector(elemSelector(componentClass, elemKey), elemTypes[elemKey])}`;
+      const elemSuffix = elemKey === 'root' ? '' : elemPath(elemKey);
       const selector = rootSelectors.map(s => `${s}${elemSuffix}`).join(',\n');
 
       const styles = (variantElements[elemKey]?.styles ?? {}) as Record<string, unknown>;

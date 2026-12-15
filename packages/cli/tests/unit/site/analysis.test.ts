@@ -102,7 +102,7 @@ describe('analysis concern build', () => {
     expect(page!.content).toContain('"totalProps":0');
   });
 
-  it('bakes both dependency documents into the Graph page, the Components home', async () => {
+  it('bakes both dependency documents into the Graph page, routed beside the Components home', async () => {
     const analysis = path.join(dir, 'analysis');
     fs.mkdirSync(analysis, { recursive: true });
     fs.writeFileSync(path.join(analysis, 'dependencies.graph.yaml'), [
@@ -135,7 +135,7 @@ describe('analysis concern build', () => {
     expect(page!.content).toContain('"kind":"component"');
     expect(page!.content).toContain('"directDependencies":["dsBadge"]');
     expect(page!.content).not.toContain('fetch(');
-    expect(page!.route).toMatchObject({ urlPath: 'components', nav: { area: 'components', label: 'Graph' } });
+    expect(page!.route).toMatchObject({ urlPath: 'components/graph', nav: { area: 'components', label: 'Graph' } });
   });
 
   it('publishes no Graph page when only one of the two documents is present', async () => {
