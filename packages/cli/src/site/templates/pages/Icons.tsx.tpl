@@ -2,7 +2,7 @@
 // of this page, copy it to content-overrides/foundations/Icons.tsx and
 // edit the copy; it then always wins and publish never touches it.
 import * as React from 'react';
-import { PageTitle } from '../components/lib/page';
+import { PageBody, PageTitle } from '../components/lib/page';
 import { IconGallery, IconItem } from '../components/lib/docblocks';
 // Via the workspace-anchored path (not './data/…') so a copy of this file in
 // content-overrides/foundations/ keeps reading the published data.
@@ -16,7 +16,7 @@ const icons = data as {
 
 function IconsPage() {
   return (
-    <>
+    <PageBody>
       <PageTitle>Icons</PageTitle>
 
       {icons.missing.length > 0 && (
@@ -56,7 +56,7 @@ function IconsPage() {
           </IconItem>
         ))}
       </IconGallery>
-    </>
+    </PageBody>
   );
 }
 

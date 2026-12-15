@@ -80,3 +80,8 @@ export function TabBar({ tabs }: { tabs: TabSpec[] }) {
     </div>
   );
 }
+
+/** The shared body text treatment — what the report pages set on their roots. */
+export function PageBody({ children }: { children: React.ReactNode }) {
+  return <div style={{ font: '14px/1.45 system-ui, sans-serif' }}>{children}</div>;
+}

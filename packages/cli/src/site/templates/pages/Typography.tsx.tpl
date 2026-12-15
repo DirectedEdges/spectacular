@@ -2,7 +2,7 @@
 // of this page, copy it to content-overrides/foundations/Typography.tsx
 // and edit the copy; it then always wins and publish never touches it.
 import * as React from 'react';
-import { PageTitle } from '../components/lib/page';
+import { PageBody, PageTitle } from '../components/lib/page';
 import { Typeset } from '../components/lib/docblocks';
 // Via the workspace-anchored path (not './data/…') so a copy of this file in
 // content-overrides/foundations/ keeps reading the published data.
@@ -82,7 +82,7 @@ function families(): string[] {
 
 function TypographyPage() {
   return (
-    <>
+    <PageBody>
       <PageTitle>Typography</PageTitle>
       <p>
         Every text style the file declares, with its full property set — letter spacing,
@@ -160,7 +160,7 @@ function TypographyPage() {
           })}
         </div>
       ))}
-    </>
+    </PageBody>
   );
 }
 

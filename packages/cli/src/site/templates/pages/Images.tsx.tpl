@@ -2,7 +2,7 @@
 // of this page, copy it to content-overrides/foundations/Images.tsx and
 // edit the copy; it then always wins and publish never touches it.
 import * as React from 'react';
-import { PageTitle } from '../components/lib/page';
+import { PageBody, PageTitle } from '../components/lib/page';
 // Via the workspace-anchored path (not './data/…') so a copy of this file in
 // content-overrides/foundations/ keeps reading the published data.
 import data from '../../content/foundations/data/images.json';
@@ -45,7 +45,7 @@ function ImagesPage() {
   const unaccounted = images.present.filter((i) => i.origin.length === 0).length;
 
   return (
-    <>
+    <PageBody>
       <PageTitle>Images</PageTitle>
 
       {images.missing.length > 0 && (
@@ -138,7 +138,7 @@ function ImagesPage() {
           </figure>
         ))}
       </div>
-    </>
+    </PageBody>
   );
 }
 
