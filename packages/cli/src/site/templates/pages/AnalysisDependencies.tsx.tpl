@@ -104,7 +104,7 @@ const CSS = `
 }
 .deps-report .mono, .deps-report code { font-family: ${FONT_MONO}; font-size: 0.93em; }
 .deps-report .lib { font-size: 12px; opacity: 0.7; }
-.deps-report .tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+.deps-report .tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 16px; }
 .deps-report .tab-note { margin: 0; font-size: 12px; opacity: 0.7; }
 
 /* Catalogue view: the whole roster at once, four columns of alphabetical rows. */
@@ -240,7 +240,7 @@ function DependenciesPage() {
 function ReportPage() {
   return (
     <>
-      <PageTitle>Inventory</PageTitle>
+      <PageTitle>Graph</PageTitle>
       <DependenciesPage />
     </>
   );

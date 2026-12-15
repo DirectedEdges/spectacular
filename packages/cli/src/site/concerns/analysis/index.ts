@@ -2,7 +2,7 @@
 // found in `specs/analysis/` (ADR-096). `specs analyze` writing a report's
 // files is what makes its page exist. Where each page sits is the site's nav
 // vocabulary, not the analyzer's: styling reads as **Tokens** and props as
-// **Props** under Foundations; dependencies reads as **Inventory**, the
+// **Props** under Foundations; dependencies reads as **Graph**, the
 // Components section's home page.
 import fs from 'fs-extra';
 import path from 'path';
@@ -55,7 +55,7 @@ export function discoverAnalyses(ws: Workspace): AnalysisEntry[] {
 const REPORTED = new Set(['props', 'styling', 'dependencies']);
 
 /**
- * Reduce each prop's usage entry to the one number the Inventory report
+ * Reduce each prop’s usage entry to the one number the Graph report
  * reads, dropping the per-consumer breakdown beneath it.
  *
  * That breakdown is three quarters of the per-component document and the page
@@ -89,7 +89,7 @@ export const analysis: Concern = {
 
   async build(ws: Workspace): Promise<BuiltFile[]> {
     // Fixed order, because it is the nav's: Tokens then Props under
-    // Foundations, Inventory under Components.
+    // Foundations, Graph under Components.
     const byId = new Map(discoverAnalyses(ws).map((entry) => [entry.id, entry]));
     const analyses = ['styling', 'props', 'dependencies']
       .map((id) => byId.get(id))
@@ -127,19 +127,19 @@ export const analysis: Concern = {
         });
         continue;
       }
-      // Dependencies → Inventory (specs#640): the graph carries the butterfly's
+      // Dependencies → Graph (specs#640): the graph carries the butterfly's
       // nodes and ties, the per-component document its transitive depths and
       // prop usage. The Components section's home page.
       const depsGraph = entry.files.find((f) => f.startsWith('dependencies.graph.'));
       const depsByComponent = entry.files.find((f) => f.startsWith('dependencies.byComponent.'));
       if (entry.id === 'dependencies' && depsGraph && depsByComponent) {
         out.push({
-          path: 'Inventory.tsx',
+          path: 'Graph.tsx',
           content: renderTemplate(readTemplate('pages/AnalysisDependencies.tsx.tpl'), {
             GRAPH_DATA: JSON.stringify(read(depsGraph)),
             BY_COMPONENT_DATA: JSON.stringify(trimPropUsage(read(depsByComponent))),
           }),
-          route: { urlPath: 'components', title: 'Inventory', nav: { area: 'components', label: 'Inventory' } },
+          route: { urlPath: 'components', title: 'Graph', nav: { area: 'components', label: 'Graph' } },
         });
         continue;
       }

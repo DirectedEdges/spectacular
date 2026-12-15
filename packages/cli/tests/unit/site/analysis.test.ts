@@ -102,7 +102,7 @@ describe('analysis concern build', () => {
     expect(page!.content).toContain('"totalProps":0');
   });
 
-  it('bakes both dependency documents into the Inventory page, the Components home', async () => {
+  it('bakes both dependency documents into the Graph page, the Components home', async () => {
     const analysis = path.join(dir, 'analysis');
     fs.mkdirSync(analysis, { recursive: true });
     fs.writeFileSync(path.join(analysis, 'dependencies.graph.yaml'), [
@@ -130,20 +130,20 @@ describe('analysis concern build', () => {
     fs.writeFileSync(path.join(analysis, 'dependencies.byComponent.yaml'),
       'dsCard:\n  directDependents: []\n  transitiveDependents: {}\n  directDependencies: [dsBadge]\n  transitiveDependencies: {}\n  propUsage: {}\n');
     const files = await analysisConcern.build(ws());
-    const page = files.find((f) => f.path === 'Inventory.tsx');
+    const page = files.find((f) => f.path === 'Graph.tsx');
     expect(page).toBeDefined();
     expect(page!.content).toContain('"kind":"component"');
     expect(page!.content).toContain('"directDependencies":["dsBadge"]');
     expect(page!.content).not.toContain('fetch(');
-    expect(page!.route).toMatchObject({ urlPath: 'components', nav: { area: 'components', label: 'Inventory' } });
+    expect(page!.route).toMatchObject({ urlPath: 'components', nav: { area: 'components', label: 'Graph' } });
   });
 
-  it('publishes no Inventory page when only one of the two documents is present', async () => {
+  it('publishes no Graph page when only one of the two documents is present', async () => {
     const analysis = path.join(dir, 'analysis');
     fs.mkdirSync(analysis, { recursive: true });
     fs.writeFileSync(path.join(analysis, 'dependencies.graph.yaml'), 'summary: {}\n');
     const files = await analysisConcern.build(ws());
-    expect(files.find((f) => f.path === 'Inventory.tsx')).toBeUndefined();
+    expect(files.find((f) => f.path === 'Graph.tsx')).toBeUndefined();
   });
 
   it('publishes nothing for an analysis without a designed report', async () => {
@@ -203,7 +203,7 @@ describe('analysis concern build', () => {
     expect(files.find((f) => f.path === 'Tokens.tsx')).toBeUndefined();
   });
 
-  it('orders the pages the way the nav reads: Tokens, Props, Inventory', async () => {
+  it('orders the pages the way the nav reads: Tokens, Props, Graph', async () => {
     const analysis = path.join(dir, 'analysis');
     fs.mkdirSync(analysis, { recursive: true });
     fs.writeFileSync(path.join(analysis, 'props.yaml'), 'summary: {}\n');
