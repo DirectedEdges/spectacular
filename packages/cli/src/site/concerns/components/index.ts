@@ -18,7 +18,6 @@ import { toPascalCase } from '../../../transforms/naming.js';
 import { readTemplate, renderTemplate } from '../../templates.js';
 import { reportNameFor } from '../../../testing/visual/types.js';
 import { specDisplayName, specNavFolder } from './navTitle.js';
-import { discoverAnalyses } from '../analysis/index.js';
 import { buildOverviewData, buildSubcomponentOverviewData, dependencyEdges, dependencyGraph, foundationsCatalog, foundationsTokenValues, glyphRoster, layoutInstanceClasses, subcomponentsOf } from './overview.js';
 
 /** The shared page-component library, emitted verbatim from templates/lib/. */
@@ -299,6 +298,10 @@ function viewPages(ws: Workspace): BuiltFile[] {
   const specsTemplate = readTemplate('pages/ComponentSpecs.tsx.tpl');
   const files: BuiltFile[] = [];
   const taken = new Map<string, string>();
+  // The index page's card per top-level spec: where its page is, which emitted
+  // story module previews it, and the default story's export name.
+  const cards: Array<Record<string, unknown>> = [];
+  const contentDir = path.join(ws.siteDir, 'content', 'components');
 
   const specs = specFolders(ws);
   // Shared context the Overview pages bake from: resolved token values, the
@@ -401,6 +404,22 @@ function viewPages(ws: Workspace): BuiltFile[] {
 
     const data = spec.kind === 'component' ? buildOverviewData(spec.key, spec.folder, overviewCtx) : null;
     const hasOverview = data !== null && data !== undefined;
+
+    if (!parentSlug) {
+      cards.push({
+        key: spec.key,
+        kind: spec.kind,
+        title: displayName,
+        // A composition has no Overview page; its card leads where its nav
+        // entry does — the Stories view.
+        href: hasOverview ? `/${routeBase}/` : hasStories ? `/${routeBase}/stories/` : `/${routeBase}/specs/`,
+        importPath: hasStories ? path.relative(contentDir, storiesFile).replace(/\\/g, '/') : null,
+        exportName: storyOrder[0] ?? null,
+        storyCount: storyOrder.length,
+        subCount: spec.kind === 'component' ? (subSpecs.find((s) => s.parent === spec)?.subs.length ?? 0) : 0,
+        hasVisualTests,
+      });
+    }
 
     // One tab row for every page of this spec, each page marking itself
     // active. The order is the product's: Overview | Guidelines |
@@ -540,23 +559,17 @@ function viewPages(ws: Workspace): BuiltFile[] {
       },
     });
   }
-  return files;
-}
 
-/**
- * The Components section's fallback home: when no dependencies analysis exists,
- * Inventory has no page and /components/ must still answer — with the plain
- * component directory.
- */
-function fallbackIndex(ws: Workspace): BuiltFile[] {
-  if (discoverAnalyses(ws).some((entry) => entry.id === 'dependencies')) return [];
-  return [
-    {
-      path: 'ComponentsIndex.tsx',
-      content: readTemplate('pages/ComponentsIndex.tsx.tpl'),
-      route: { urlPath: 'components', title: 'Components' },
-    },
-  ];
+  // The Components section home: the card directory, every top-level spec
+  // previewing its own default story.
+  files.push({
+    path: 'ComponentsIndex.tsx',
+    content: renderTemplate(readTemplate('pages/ComponentsIndex.tsx.tpl'), {
+      ENTRIES: JSON.stringify(cards),
+    }),
+    route: { urlPath: 'components', title: 'Components' },
+  });
+  return files;
 }
 
 export const components: Concern = {
@@ -591,7 +604,6 @@ export const components: Concern = {
       // Always written, empty list included: a consumer importing it at build
       // time must resolve before the workspace has a composition.
       { path: 'compositions.json', content: JSON.stringify(deriveCompositions(ws), null, 2) + '\n' },
-      ...fallbackIndex(ws),
       ...viewPages(ws),
     ];
   },

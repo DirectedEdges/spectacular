@@ -138,7 +138,8 @@ export const analysis: Concern = {
       }
       // Dependencies → Graph (specs#640): the graph carries the butterfly's
       // nodes and ties, the per-component document its transitive depths and
-      // prop usage. The Components section's home page.
+      // prop usage. Routed beside the card directory, which owns the
+      // section's home.
       const depsGraph = entry.files.find((f) => f.startsWith('dependencies.graph.'));
       const depsByComponent = entry.files.find((f) => f.startsWith('dependencies.byComponent.'));
       if (entry.id === 'dependencies' && depsGraph && depsByComponent) {
@@ -148,7 +149,7 @@ export const analysis: Concern = {
             GRAPH_DATA: JSON.stringify(read(depsGraph)),
             BY_COMPONENT_DATA: JSON.stringify(trimPropUsage(read(depsByComponent))),
           }),
-          route: { urlPath: 'components', title: 'Graph', nav: { area: 'components', label: 'Graph' } },
+          route: { urlPath: 'components/graph', title: 'Graph', nav: { area: 'components', label: 'Graph' } },
         });
         continue;
       }
