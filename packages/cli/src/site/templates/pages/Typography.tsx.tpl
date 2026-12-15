@@ -4,6 +4,12 @@
 import * as React from 'react';
 import { PageBody, PageTitle } from '../components/lib/page';
 import { Typeset } from '../components/lib/docblocks';
+import {
+  useTableState, bySortDir, TableGrid, TableHead, TableRow, HeadCell, ShowMore,
+} from '../components/lib/DataTable';
+import { COLOR_CSS } from '../components/lib/styles/colors';
+import { TEXT_CSS } from '../components/lib/styles/text';
+import { DATA_TABLE_CSS } from '../components/lib/dataTable.css';
 // Via the workspace-anchored path (not './data/…') so a copy of this file in
 // content-overrides/foundations/ keeps reading the published data.
 import data from '../../content/foundations/data/typography.json';
@@ -80,9 +86,78 @@ function families(): string[] {
   return [...new Set(styles.map((s) => s.style?.fontFamily).filter(Boolean) as string[])].sort();
 }
 
+const LIB_CSS = [COLOR_CSS, TEXT_CSS, DATA_TABLE_CSS].join('\n');
+
+const STYLE_COLS = '16px minmax(180px,1fr) max-content max-content max-content max-content max-content max-content';
+
+/** One group's styles as the lib data table; each row expands to a specimen. */
+function GroupTable({ group }: { group: Group }) {
+  const state = useTableState({ key: 'size', dir: -1 });
+  const dir = bySortDir(state.sort);
+  const rows = [...group.styles].sort((a, b) => {
+    if (state.sort.key === 'name') return dir.text(a.leaf, b.leaf);
+    if (state.sort.key === 'weight') return dir.num(a.style?.fontWeight ?? -1, b.style?.fontWeight ?? -1);
+    return dir.num(a.style?.fontSize ?? -1, b.style?.fontSize ?? -1);
+  });
+  return (
+    <>
+      <TableGrid columns={STYLE_COLS}>
+        <TableHead>
+          <span />
+          <HeadCell label="Style" sortKey="name" state={state} textual />
+          <HeadCell label="Weight" sortKey="weight" state={state} num />
+          <HeadCell label="Size" sortKey="size" state={state} num />
+          <HeadCell label="Line height" />
+          <HeadCell label="Letter spacing" />
+          <HeadCell label="Case" />
+          <HeadCell label="Decoration" />
+        </TableHead>
+        {rows.slice(0, state.limit).map((s) => (
+          <TableRow
+            key={s.id + s.source}
+            rowKey={s.id + s.source}
+            state={state}
+            detail={
+              s.style ? (
+                <>
+                  {s.description ? <div style={{ opacity: 0.6, fontSize: 12, marginBottom: 6 }}>{s.description}</div> : null}
+                  <div
+                    style={{
+                      fontFamily: s.style.fontFamily,
+                      fontWeight: s.style.fontWeight,
+                      fontStyle: s.style.fontStyle?.toLowerCase().includes('italic') ? 'italic' : undefined,
+                      fontSize: s.style.fontSize,
+                      lineHeight: s.style.lineHeightPx ? `${s.style.lineHeightPx}px` : undefined,
+                      letterSpacing: s.style.letterSpacing ? `${s.style.letterSpacing}px` : undefined,
+                    }}
+                  >
+                    The quick brown fox jumps over the lazy dog
+                  </div>
+                </>
+              ) : (
+                <span style={{ color: 'crimson', fontSize: 12 }}>Unresolved — no node in the file uses this style</span>
+              )
+            }
+          >
+            <span className="mono" style={{ fontFamily: 'ui-monospace, monospace' }}>{s.name}</span>
+            <span className="num" style={{ textAlign: 'right' }}>{s.style ? `${s.style.fontStyle ?? ''} (${s.style.fontWeight})` : '—'}</span>
+            <span className="num" style={{ textAlign: 'right' }}>{s.style ? `${Math.round(s.style.fontSize * 100) / 100}px` : '—'}</span>
+            <span>{s.style ? lineHeight(s.style) : '—'}</span>
+            <span>{s.style?.letterSpacing ? `${Math.round(s.style.letterSpacing * 100) / 100}px` : '—'}</span>
+            <span>{s.style?.textCase ?? '—'}</span>
+            <span>{s.style?.textDecoration ?? '—'}</span>
+          </TableRow>
+        ))}
+      </TableGrid>
+      <ShowMore total={rows.length} state={state} noun="styles" />
+    </>
+  );
+}
+
 function TypographyPage() {
   return (
     <PageBody>
+      <style>{LIB_CSS}</style>
       <PageTitle>Typography</PageTitle>
       <p>
         Every text style the file declares, with its full property set — letter spacing,
@@ -114,47 +189,9 @@ function TypographyPage() {
               />
             )}
 
-            <table style={{ width: '100%', marginTop: 16 }}>
-              <thead>
-                <tr>
-                  <th align="left">Style</th>
-                  <th align="left">Weight</th>
-                  <th align="left">Size</th>
-                  <th align="left">Line height</th>
-                  <th align="left">Letter spacing</th>
-                  <th align="left">Case</th>
-                  <th align="left">Decoration</th>
-                </tr>
-              </thead>
-              <tbody>
-                {group.styles.map((s) => (
-                  <tr key={s.id + s.source}>
-                    <td>
-                      <code>{s.name}</code>
-                      {s.description && (
-                        <div style={{ opacity: 0.6, fontSize: 12 }}>{s.description}</div>
-                      )}
-                    </td>
-                    {s.style ? (
-                      <>
-                        <td>
-                          {s.style.fontStyle ?? ''} ({s.style.fontWeight})
-                        </td>
-                        <td>{Math.round(s.style.fontSize * 100) / 100}px</td>
-                        <td>{lineHeight(s.style)}</td>
-                        <td>{s.style.letterSpacing ? `${Math.round(s.style.letterSpacing * 100) / 100}px` : '—'}</td>
-                        <td>{s.style.textCase ?? '—'}</td>
-                        <td>{s.style.textDecoration ?? '—'}</td>
-                      </>
-                    ) : (
-                      <td colSpan={6} style={{ color: 'crimson' }}>
-                        Unresolved — no node in the file uses this style
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="sx-lib" style={{ marginTop: 16 }}>
+              <GroupTable group={group} />
+            </div>
           </div>
           );
           })}

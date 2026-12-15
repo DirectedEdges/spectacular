@@ -560,15 +560,26 @@ function viewPages(ws: Workspace): BuiltFile[] {
     });
   }
 
-  // The Components section home: the card directory, every top-level spec
-  // previewing its own default story.
+  // The section homes: card directories, every top-level spec previewing its
+  // own default story — components and compositions each on their own page.
+  const componentCards = cards.filter((c) => c.kind === 'component');
+  const compositionCards = cards.filter((c) => c.kind === 'composition');
   files.push({
     path: 'ComponentsIndex.tsx',
     content: renderTemplate(readTemplate('pages/ComponentsIndex.tsx.tpl'), {
-      ENTRIES: JSON.stringify(cards),
+      ENTRIES: JSON.stringify(componentCards),
     }),
     route: { urlPath: 'components', title: 'Components' },
   });
+  if (compositionCards.length) {
+    files.push({
+      path: 'CompositionsIndex.tsx',
+      content: renderTemplate(readTemplate('pages/CompositionsIndex.tsx.tpl'), {
+        ENTRIES: JSON.stringify(compositionCards),
+      }),
+      route: { urlPath: 'compositions', title: 'Compositions' },
+    });
+  }
   return files;
 }
 

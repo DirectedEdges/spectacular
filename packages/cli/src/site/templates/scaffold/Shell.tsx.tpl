@@ -185,14 +185,14 @@ function railItems(): RailItem[] {
   const items: RailItem[] = [];
   const topHref = (label: string, fallback: string) =>
     NAV.top.find((e) => e.label.toLowerCase() === label)?.href ?? fallback;
-  if (NAV.components.length || NAV.componentsSide.length) {
-    items.push({ key: 'components', label: 'Components', href: topHref('components', '/components/') });
-  }
   if (NAV.foundations.length) {
     items.push({ key: 'foundations', label: 'Foundations', href: topHref('foundations', NAV.foundations[0]?.href ?? '/foundations/color/') });
   }
+  if (NAV.components.length || NAV.componentsSide.length) {
+    items.push({ key: 'components', label: 'Components', href: topHref('components', '/components/') });
+  }
   if (NAV.compositions.length) {
-    items.push({ key: 'compositions', label: 'Compositions', href: NAV.compositions[0].href });
+    items.push({ key: 'compositions', label: 'Compositions', href: '/compositions/' });
   }
   if (NAV.versions.length) {
     items.push({ key: 'versions', label: 'Versions', href: NAV.versions[0].href });
@@ -202,13 +202,14 @@ function railItems(): RailItem[] {
 
 /**
  * The open panel's link list for the current page, or null where there is
- * none: the home page, and the components card directory — there the whole
- * catalogue is the page.
+ * none: the home page, and the card directories — there the whole catalogue
+ * is the page.
  */
 function sectionLinks(pathname: string): React.ReactNode[] | null {
   const section = sectionOf(pathname);
   if (section === 'home') return null;
-  if (pathname.replace(/\/+$/, '') === '/components') return null;
+  const base = pathname.replace(/\/+$/, '');
+  if (base === '/components' || base === '/compositions') return null;
   const active = (href: string) => pathname === href;
   const link = (entry: NavLink, indent = 0) => (
     <a
@@ -326,18 +327,16 @@ function LeftNav({ pathname }: { pathname: string }) {
           );
         })}
         <div style={{ marginTop: 'auto' }} />
-        {links ? (
-          <button
-            type="button"
-            onClick={toggle}
-            title={open ? 'Collapse navigation' : 'Expand navigation'}
-            aria-label={open ? 'Collapse navigation' : 'Expand navigation'}
-            aria-expanded={open}
-            style={{ ...cell, marginBottom: 8, background: 'none', border: 'none', cursor: 'pointer', font: 'inherit', opacity: 0.7 }}
-          >
-            <ChevronIcon direction={open ? 'left' : 'right'} />
-          </button>
-        ) : null}
+        <button
+          type="button"
+          onClick={toggle}
+          title={open ? 'Collapse navigation' : 'Expand navigation'}
+          aria-label={open ? 'Collapse navigation' : 'Expand navigation'}
+          aria-expanded={open}
+          style={{ ...cell, marginBottom: 8, background: 'none', border: 'none', cursor: 'pointer', font: 'inherit', opacity: 0.7 }}
+        >
+          <ChevronIcon direction={open ? 'left' : 'right'} />
+        </button>
       </div>
       {open && links ? (
         <div

@@ -145,24 +145,16 @@ function Grid({ entries }: { entries: CardEntry[] }) {
 }
 
 function ComponentsIndexPage() {
-  const components = ENTRIES.filter((e) => e.kind === 'component');
-  const compositions = ENTRIES.filter((e) => e.kind === 'composition');
   return (
     <div style={{ font: '15px/1.5 system-ui, sans-serif' }}>
       <PageTitle>Components</PageTitle>
-      {components.length ? (
-        <Grid entries={components} />
+      {ENTRIES.length ? (
+        <Grid entries={ENTRIES} />
       ) : (
         <p>
           No component pages yet — run <code>specs generate</code>, then <code>specs site</code>.
         </p>
       )}
-      {compositions.length ? (
-        <>
-          <h2>Compositions</h2>
-          <Grid entries={compositions} />
-        </>
-      ) : null}
     </div>
   );
 }
