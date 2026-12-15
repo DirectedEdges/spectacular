@@ -118,7 +118,7 @@ const CSS = `
 .deps-report .catalogue { column-count: 4; column-gap: 16px; margin-top: 14px; }
 .deps-report .catalogue > * { break-inside: avoid; }
 
-.deps-report .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.deps-report .toolbar { display: flex; align-items: center; gap: 10px; margin: 16px 0 20px; }
 .deps-report .backbtn { background: none; border: 1px solid var(--sx-line-strong); border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 12.5px; color: inherit; opacity: 0.85; display: inline-flex; align-items: center; gap: 7px; }
 .deps-report .backbtn:hover { opacity: 1; }
 .deps-report .finder { margin-left: auto; position: relative; }
