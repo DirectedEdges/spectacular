@@ -241,18 +241,14 @@ const CSS = `
 // the code panel, while open) in the right two thirds. Scoped to .sxov-comp,
 // which only the engine root carries in composition mode.
 const COMP_CSS = `
-.sxov.sxov-comp .section { display:grid; grid-template-columns:minmax(260px,1fr) 2fr; align-items:stretch; }
-.sxov.sxov-comp .split { grid-column:1; grid-row:1; display:block; border-top:none; border-right:1px solid var(--grid); min-width:0; }
-.sxov.sxov-comp .split-handle { display:none; }
-.sxov.sxov-comp .pane-detail { display:none; }
-.sxov.sxov-comp .pane-left { border-right:none; overflow:auto; max-height:80vh; }
-.sxov.sxov-comp .stage-wrap { grid-column:2; grid-row:1; min-width:0; }
-.sxov.sxov-comp .code-panel { grid-column:2; grid-row:1; min-width:0; border-top:none; border-radius:0 8px 8px 0; max-height:80vh; overflow:auto; }
-.sxov.sxov-comp .stage { border-radius:0 8px 8px 0; height:100%; max-height:80vh; padding:24px; align-items:flex-start; justify-content:flex-start; overflow:auto; }
+/* The anatomy sidebar is hidden for now — the stage takes the full width and
+   the toggles keep their default spot on the stage. */
+.sxov.sxov-comp .split { display:none; }
+.sxov.sxov-comp .code-panel { max-height:80vh; overflow:auto; border-radius:0 0 8px 8px; }
+.sxov.sxov-comp .stage { border-radius:8px; max-height:80vh; padding:24px; align-items:flex-start; justify-content:flex-start; overflow:auto; }
 .sxov.sxov-comp .stage-inner { justify-content:flex-start; margin:0; }
 .sxov.sxov-comp .render-host { max-width:none; }
-.sxov.sxov-comp .stage-actions { position:static; display:flex; gap:8px; margin:0 0 14px; }
-.sxov.sxov-comp.code-open .stage-wrap { display:none; }
+.sxov.sxov-comp.code-open .stage { display:none; }
 `;
 
 const MARKUP = `
@@ -331,9 +327,6 @@ function engine(root: HTMLElement): void {
   const q = (sel: string): any => root.querySelector(sel);
 
   if (isComposition) {
-    // The toggles live at the top of the left rail, above the anatomy tree.
-    const paneLeft = q(".pane-left");
-    paneLeft.insertBefore(q(".stage-actions"), paneLeft.firstChild);
     // The stage shows the whole composition scaled down. Overlay math stays
     // correct because every measurement is a screen-pixel delta against the
     // unscaled stage-inner, and the overlay layers are unscaled siblings.
