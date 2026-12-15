@@ -323,11 +323,17 @@ function viewPages(ws: Workspace): BuiltFile[] {
     const slug = slugFor(taken, spec.key, displayName);
     const routeBase = spec.kind === 'component' ? `components/${slug}` : `compositions/${slug}`;
 
+    // Whether this spec gets a Visual Test Cases page, decided up front: the
+    // Overview page's in-page tab row links to it, so both pages need the answer.
+    const hasVisualTests = ws.hasReact && reportHasSpec(ws, reportCandidates(), kindDir, spec.key);
+
     // Overview (components only): skipped without complaint when the spec
     // lacks the variants document the resolver needs.
+    let hasOverview = false;
     if (spec.kind === 'component') {
       const data = buildOverviewData(spec.key, spec.folder, overviewCtx);
       if (data) {
+        hasOverview = true;
         // The emitted React stories module, imported relative to where this
         // page is published, so the artwork renders the real component.
         const storiesFile = path.join(ws.root, 'react', 'src', 'components', toPascalCase(spec.key), 'stories.tsx');
@@ -342,6 +348,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
             OVERVIEW_DATA: JSON.stringify(data),
             REACT_STORIES_IMPORT: reactImport,
             RUNTIME_IMPORT: "import { makeOverviewPage } from '../../overviewRuntime';\nimport GLYPHS from '../../glyphs.json';",
+            VISUAL_TESTS_HREF: JSON.stringify(hasVisualTests ? `/${routeBase}/visual-tests/` : null),
           }),
           route: {
             urlPath: routeBase,
@@ -371,6 +378,8 @@ function viewPages(ws: Workspace): BuiltFile[] {
             OVERVIEW_DATA: JSON.stringify(subData),
             REACT_STORIES_IMPORT: subReactImport,
             RUNTIME_IMPORT: "import { makeOverviewPage } from '../../../overviewRuntime';\nimport GLYPHS from '../../../glyphs.json';",
+            // Subcomponents have no visual page of their own.
+            VISUAL_TESTS_HREF: 'null',
           }),
           route: {
             urlPath: `${routeBase}/${subSlug}`,
@@ -391,11 +400,13 @@ function viewPages(ws: Workspace): BuiltFile[] {
 
     // Visual Test Cases — React fidelity, published only when this spec has
     // results to show.
-    if (ws.hasReact && reportHasSpec(ws, reportCandidates(), kindDir, spec.key)) {
+    if (hasVisualTests) {
       files.push({
         path: path.join(dir, 'VisualTests.tsx'),
         content: renderTemplate(testingTemplate, {
-          PAGE_HEADING: JSON.stringify(`${displayName} / Visual Test Cases`),
+          PAGE_HEADING: JSON.stringify(displayName),
+          // The tab back to Overview, when this spec has one.
+          OVERVIEW_HREF: JSON.stringify(hasOverview ? `/${routeBase}/` : null),
           KIND: kindDir,
           SLUG: spec.key,
           REPORT_CANDIDATES: JSON.stringify(reportCandidates()),

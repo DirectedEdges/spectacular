@@ -15,7 +15,7 @@ import { overviewHref } from './lib/nav';
 // Parked with the token picker — restore the ./tokenCatalog.json import to re-enable.
 const TOKEN_CATALOG: any = {};
 
-export function makeOverviewPage(pageHeading: string, DATA: any, reactStories: any, GLYPHS: any[] = []) {
+export function makeOverviewPage(pageHeading: string, DATA: any, reactStories: any, GLYPHS: any[] = [], visualTestsHref: string | null = null) {
 const COMPOSED: any = reactStories ? composeAll(reactStories as any) : null;
 const DefaultStory: any = COMPOSED ? (COMPOSED.Default ?? Object.values(COMPOSED)[0]) : null;
 const CSS = `
@@ -1439,7 +1439,9 @@ function StylingUsage() {
 }
 
 
-const TAB_NAMES = ['Overview', 'Supplemental', 'Guidelines', 'React', 'Web components', 'Specs'] as const;
+// In-page tabs: Overview is this page; Visual Test Cases navigates to the
+// component's visual page when one is published. The platform and spec-
+// document tabs return as their pages are migrated (project 058).
 
 function OverviewPage() {
   const ref = React.useRef<HTMLDivElement>(null);
@@ -1450,20 +1452,17 @@ function OverviewPage() {
     ref.current.innerHTML = MARKUP;
     engine(ref.current);
   }, []);
-  // Only Overview holds content in this POC; the rest are inert placeholders
-  // matching the intended page shape.
-  const wired = new Set(['Overview']);
   return (
     <>
       <style>{CSS}</style>
       <h1>{pageHeading}</h1>
       <div className="sxov sb-unstyled">
         <div className="pivot-tabs" role="tablist">
-          {TAB_NAMES.map((name) => (
-            <button key={name} className="ptab" role="tab" aria-selected={tab === name}
-              disabled={!wired.has(name)} title={wired.has(name) ? undefined : 'Not wired in this POC'}
-              onClick={() => setTab(name)}>{name}</button>
-          ))}
+          <button className="ptab" role="tab" aria-selected={tab === 'Overview'}
+            onClick={() => setTab('Overview')}>Overview</button>
+          {visualTestsHref ? (
+            <a className="ptab" style={{ textDecoration: 'none' }} href={visualTestsHref}>Visual Test Cases</a>
+          ) : null}
         </div>
       </div>
       {/* The engine's panel stays mounted across tab switches — its prop and

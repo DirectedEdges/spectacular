@@ -137,12 +137,9 @@ function LeftNav({ pathname }: { pathname: string }) {
         </div>,
       );
       for (const entry of NAV.components) {
-        // A component is active on any of its tabs and subpages.
-        const owns = pathname === entry.href || pathname.startsWith(entry.href);
         items.push(link({ label: entry.title, href: entry.href }));
-        if (owns) {
-          items.push(...entry.subs.map((sub) => link({ label: sub.title, href: sub.href }, 1)));
-        }
+        // Subcomponents sit indented under their component, by leaf name.
+        items.push(...entry.subs.map((sub) => link({ label: sub.title, href: sub.href }, 1)));
       }
     }
     if (NAV.compositions.length) {
@@ -171,53 +168,6 @@ function LeftNav({ pathname }: { pathname: string }) {
     >
       {items}
     </nav>
-  );
-}
-
-/** The component the current path belongs to, for the tab bar. */
-function componentFor(pathname: string): ComponentEntry | null {
-  for (const list of [NAV.components, NAV.compositions]) {
-    for (const entry of list) {
-      if (pathname === entry.href || pathname.startsWith(entry.href)) return entry;
-    }
-  }
-  return null;
-}
-
-function Tabs({ pathname }: { pathname: string }) {
-  const entry = componentFor(pathname);
-  if (!entry) return null;
-  // Tabs apply to the component's own pages, not its subcomponents'.
-  const onSub = entry.subs.some((sub) => pathname === sub.href || pathname.startsWith(sub.href));
-  if (onSub) return null;
-  const tabs = [
-    { label: 'Overview', href: entry.href },
-    ...(entry.hasVisualTests ? [{ label: 'Visual Test Cases', href: `${entry.href}visual-tests/` }] : []),
-  ];
-  if (tabs.length < 2) return null;
-  return (
-    <div style={{ display: 'flex', gap: 4, borderBottom: '1px solid rgba(128,128,128,0.25)', marginBottom: 20 }}>
-      {tabs.map((tab) => {
-        const active = pathname === tab.href;
-        return (
-          <a
-            key={tab.href}
-            href={tab.href}
-            style={{
-              padding: '8px 14px',
-              font: '13px system-ui',
-              textDecoration: 'none',
-              color: 'inherit',
-              fontWeight: active ? 600 : 400,
-              borderBottom: active ? '2px solid currentColor' : '2px solid transparent',
-              marginBottom: -1,
-            }}
-          >
-            {tab.label}
-          </a>
-        );
-      })}
-    </div>
   );
 }
 
@@ -263,7 +213,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <div style={{ display: 'flex', flex: 1, alignItems: 'stretch' }}>
         <LeftNav pathname={pathname} />
         <main style={{ flex: 1, minWidth: 0, padding: 24, boxSizing: 'border-box' }}>
-          <Tabs pathname={pathname} />
           {children}
         </main>
       </div>

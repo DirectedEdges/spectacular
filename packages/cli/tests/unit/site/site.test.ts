@@ -556,9 +556,7 @@ describe('components concern — published view pages', () => {
 
   it('names the component in the page heading, which the nav entry does not', async () => {
     const pages = await pagesByRoute(workspace({ react: true, reports: ['fidelity.react'] }));
-    expect(pages.get('components/ds-button-beta/visual-tests')!.content).toContain(
-      '"DS Button (Beta) / Visual Test Cases"',
-    );
+    expect(pages.get('components/ds-button-beta/visual-tests')!.content).toContain('"DS Button (Beta)"');
   });
 
   it('publishes no visual page without a report', async () => {

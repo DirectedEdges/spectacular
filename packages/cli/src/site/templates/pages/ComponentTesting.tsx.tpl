@@ -107,9 +107,19 @@ function ComponentTestingPage() {
   }, []);
 
   const note: React.CSSProperties = { color: MUTED, font: '13px system-ui' };
-  // The sidebar shows the view name alone, so the heading is the only place the
-  // page says which component it belongs to.
-  const heading = <h1>{ {{PAGE_HEADING}} }</h1>;
+  // The page carries the component's own heading and the in-page tab row the
+  // Overview page carries, so the two views read as one page with two tabs.
+  const OVERVIEW_HREF: string | null = {{OVERVIEW_HREF}};
+  const tabStyle: React.CSSProperties = { padding: '10px 18px', font: 'inherit', fontSize: 15, fontWeight: 600, border: 'none', background: 'none', borderBottom: '2px solid transparent', marginBottom: -1, color: 'inherit', textDecoration: 'none' };
+  const heading = (
+    <>
+      <h1>{ {{PAGE_HEADING}} }</h1>
+      <div style={{ display: 'flex', gap: 6, borderBottom: '1px solid rgba(128,128,128,0.35)', marginBottom: 16 }}>
+        {OVERVIEW_HREF ? <a href={OVERVIEW_HREF} style={{ ...tabStyle, opacity: 0.75 }}>Overview</a> : null}
+        <span style={{ ...tabStyle, borderBottomColor: 'currentColor' }}>Visual Test Cases</span>
+      </div>
+    </>
+  );
   if (missing) {
     return (
       <>
