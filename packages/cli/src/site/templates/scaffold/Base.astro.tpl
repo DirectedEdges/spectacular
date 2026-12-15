@@ -2,7 +2,7 @@
 // Scaffolded by `specs site init`. Yours after that — publish never touches it.
 // The document shell every routed page shares: head, theme stylesheet, body.
 // Page content arrives as one React island (shell + page) from src/islands/.
-const { title = '{{WORKSPACE_NAME}}' } = Astro.props;
+const { title = 'Home' } = Astro.props;
 ---
 
 <!doctype html>
@@ -10,7 +10,7 @@ const { title = '{{WORKSPACE_NAME}}' } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title} · {{WORKSPACE_NAME}}</title>
+    <title>{{WORKSPACE_NAME}} • {title}</title>
     <link rel="stylesheet" href="/assets/cssvars/cssvars.css" />
     <style>
       html,
