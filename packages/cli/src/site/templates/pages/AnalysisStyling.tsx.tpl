@@ -90,8 +90,8 @@ const CSS = `
 .styling-report { font-family: ${FONT_BODY}; font-size: 14px; line-height: 1.45; }
 .styling-report .mono, .styling-report code { font-family: ${FONT_MONO}; font-size: 0.93em; }
 .styling-report .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 16px 0; border-bottom: 1px solid rgba(128,128,128,0.35); }
-.styling-report .ptabs { display: flex; gap: 6px; }
-.styling-report .ptab { padding: 10px 18px; border: none; background: none; color: inherit; opacity: 0.75; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.styling-report .ptabs { display: flex; gap: 32px; }
+.styling-report .ptab { padding: 10px 0; border: none; background: none; color: inherit; opacity: 0.75; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .styling-report .ptab[aria-selected="true"] { opacity: 1; border-bottom-color: currentColor; }
 .styling-report input[type=search] { border: 1px solid var(--sx-line-strong); border-radius: 6px; padding: 7px 11px; font: inherit; width: 200px; background: inherit; color: inherit; }
 .styling-report .pills { display: flex; gap: 8px; align-items: center; margin: 2px 0 14px; flex-wrap: wrap; }

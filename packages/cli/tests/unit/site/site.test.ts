@@ -348,6 +348,7 @@ describe('templates', () => {
       'pages/OverviewRuntime.tsx.tpl',
       'lib/csf.ts.tpl', 'lib/docblocks.tsx.tpl', 'lib/nav.ts.tpl', 'lib/page.tsx.tpl', 'lib/code.tsx.tpl', 'lib/markdown.tsx.tpl',
       'pages/Version.tsx.tpl', 'pages/VersionsIndex.tsx.tpl',
+      'pages/ComponentStories.tsx.tpl', 'pages/ComponentSpecs.tsx.tpl',
     ]) {
       expect(fs.existsSync(path.join(dir, file)), file).toBe(true);
     }
@@ -552,9 +553,12 @@ describe('components concern — published view pages', () => {
     return pages;
   }
 
-  it('routes the visual page under the component slug, Overview-style', async () => {
+  it('routes every view under the component slug', async () => {
     const pages = await pagesByRoute(workspace({ react: true, reports: ['fidelity.react'] }));
-    expect([...pages.keys()].sort()).toEqual(['components/ds-button-beta/visual-tests']);
+    expect([...pages.keys()].sort()).toEqual([
+      'components/ds-button-beta/specs',
+      'components/ds-button-beta/visual-tests',
+    ]);
   });
 
   it('names the component in the page heading, which the nav entry does not', async () => {
@@ -564,7 +568,7 @@ describe('components concern — published view pages', () => {
 
   it('publishes no visual page without a report', async () => {
     const pages = await pagesByRoute(workspace({ react: true, reports: [] }));
-    expect([...pages.keys()]).toEqual([]);
+    expect([...pages.keys()]).toEqual(['components/ds-button-beta/specs']);
   });
 
   /**
@@ -576,7 +580,7 @@ describe('components concern — published view pages', () => {
     const pages = await pagesByRoute(
       workspace({ react: true, reports: [], reportsWithoutTheSpec: ['fidelity.react'] }),
     );
-    expect([...pages.keys()]).toEqual([]);
+    expect([...pages.keys()]).toEqual(['components/ds-button-beta/specs']);
   });
 
   it('reads an untargeted report as React results', async () => {

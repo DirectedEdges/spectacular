@@ -17,7 +17,7 @@ import { highlight } from './lib/code';
 // Parked with the token picker — restore the ./tokenCatalog.json import to re-enable.
 const TOKEN_CATALOG: any = {};
 
-export function makeOverviewPage(pageHeading: string, DATA: any, reactStories: any, GLYPHS: any[] = [], visualTestsHref: string | null = null) {
+export function makeOverviewPage(pageHeading: string, DATA: any, reactStories: any, GLYPHS: any[] = [], tabs: any[] = []) {
 const COMPOSED: any = reactStories ? composeAll(reactStories as any) : null;
 const DefaultStory: any = COMPOSED ? (COMPOSED.Default ?? Object.values(COMPOSED)[0]) : null;
 const CSS = `
@@ -1553,13 +1553,9 @@ function StylingUsage() {
 }
 
 
-// In-page tabs: Overview is this page; Visual Test Cases navigates to the
-// component's visual page when one is published. The platform and spec-
-// document tabs return as their pages are migrated (project 058).
 
 function OverviewPage() {
   const ref = React.useRef<HTMLDivElement>(null);
-  const [tab, setTab] = React.useState<string>('Overview');
   React.useEffect(() => {
     if (!ref.current || ref.current.dataset.mounted) return;
     ref.current.dataset.mounted = "1";
@@ -1570,17 +1566,8 @@ function OverviewPage() {
     <div style={{ maxWidth: PAGE_MAX_WIDTH, margin: '0 auto' }}>
       <style>{CSS}</style>
       <PageTitle>{pageHeading}</PageTitle>
-      <TabBar
-        tabs={[
-          { label: 'Overview', active: tab === 'Overview', onClick: () => setTab('Overview') },
-          { label: 'Guidelines', disabled: true },
-          { label: 'Supplemental', disabled: true },
-          ...(visualTestsHref ? [{ label: 'Test Cases', href: visualTestsHref }] : []),
-        ]}
-      />
-      {/* The engine's panel stays mounted across tab switches — its prop and
-          selection state lives in the DOM it built. */}
-      <div hidden={tab !== 'Overview'}>
+      <TabBar tabs={tabs} />
+      <div>
         <div className="sxov sb-unstyled" ref={ref} />
         <div className="sxov sb-unstyled">
           <div className="section">

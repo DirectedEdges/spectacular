@@ -25,8 +25,8 @@ export interface ComponentPlacement {
   title: string;
   /** URL slug under /components/ or /compositions/. */
   slug: string;
-  /** The page's tab under the component: 'overview' | 'visual-tests'. */
-  view: 'overview' | 'visual-tests';
+  /** The page's tab under the component. */
+  view: 'overview' | 'stories' | 'visual-tests' | 'specs';
   /** Set on a subcomponent's page: the parent component's slug. */
   parentSlug?: string;
   /** Subcomponent slug under the parent, when this is a subcomponent page. */

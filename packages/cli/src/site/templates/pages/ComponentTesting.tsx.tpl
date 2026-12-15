@@ -111,20 +111,13 @@ function ComponentTestingPage() {
   }, []);
 
   const note: React.CSSProperties = { opacity: 0.7, fontSize: 13 };
-  // The same chrome as the Overview page, so the two views read as one page
-  // with tabs.
-  const OVERVIEW_HREF: string | null = {{OVERVIEW_HREF}};
+  // The same chrome as every page of this component — the concern bakes one
+  // tab row per spec and each page marks itself active.
+  const TABS: any[] = {{TABS}};
   const heading = (
     <>
       <PageTitle>{ {{PAGE_HEADING}} }</PageTitle>
-      <TabBar
-        tabs={[
-          ...(OVERVIEW_HREF ? [{ label: 'Overview', href: OVERVIEW_HREF }] : []),
-          { label: 'Guidelines', disabled: true },
-          { label: 'Supplemental', disabled: true },
-          { label: 'Test Cases', active: true },
-        ]}
-      />
+      <TabBar tabs={TABS} />
     </>
   );
   if (missing) {

@@ -25,7 +25,7 @@ export interface TabSpec {
 }
 
 const TAB_STYLE: React.CSSProperties = {
-  padding: '10px 18px',
+  padding: '10px 0',
   font: 'inherit',
   fontFamily: FONT_BODY,
   fontSize: 15,
@@ -45,7 +45,7 @@ export function TabBar({ tabs }: { tabs: TabSpec[] }) {
       role="tablist"
       style={{
         display: 'flex',
-        gap: 6,
+        gap: 32,
         flexWrap: 'wrap',
         borderBottom: '1px solid rgba(128,128,128,0.35)',
         marginTop: 16,

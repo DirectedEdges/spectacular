@@ -294,6 +294,8 @@ function slugFor(taken: Map<string, string>, specKey: string, displayName: strin
 function viewPages(ws: Workspace): BuiltFile[] {
   const testingTemplate = readTemplate('pages/ComponentTesting.tsx.tpl');
   const overviewTemplate = readTemplate('pages/ComponentOverview.tsx.tpl');
+  const storiesTemplate = readTemplate('pages/ComponentStories.tsx.tpl');
+  const specsTemplate = readTemplate('pages/ComponentSpecs.tsx.tpl');
   const files: BuiltFile[] = [];
   const taken = new Map<string, string>();
 
@@ -377,42 +379,59 @@ function viewPages(ws: Workspace): BuiltFile[] {
       : { kind: spec.kind, specKey: spec.key, title: displayName, slug };
 
     // Whether this spec gets a Visual Test Cases page, decided up front: the
-    // Overview page's in-page tab row links to it, so both pages need the answer.
+    // whole tab row needs the answer before any page bakes it.
     const hasVisualTests = ws.hasReact && reportHasSpec(ws, reportCandidates(), kindDir, spec.key);
 
-    // Overview (components only): skipped without complaint when the spec
-    // lacks the variants document the resolver needs.
-    let hasOverview = false;
-    if (spec.kind === 'component') {
-      const data = buildOverviewData(spec.key, spec.folder, overviewCtx);
-      if (data) {
-        hasOverview = true;
-        // The emitted React stories module, imported relative to where this
-        // page is published, so the artwork renders the real component.
-        const storiesFile = path.join(ws.root, 'react', 'src', 'components', toPascalCase(spec.key), 'stories.tsx');
-        const pageDir = path.join(ws.siteDir, 'content', 'components', dir);
-        const reactImport = fs.existsSync(storiesFile)
-          ? `import * as reactStories from '${path.relative(pageDir, storiesFile).replace(/\\/g, '/').replace(/\.tsx$/, '')}';`
-          : 'const reactStories: any = null;';
-        files.push({
-          path: path.join(dir, 'Overview.tsx'),
-          content: renderTemplate(overviewTemplate, {
-            PAGE_HEADING: JSON.stringify(displayName),
-            OVERVIEW_DATA: JSON.stringify(data),
-            REACT_STORIES_IMPORT: reactImport,
-            RUNTIME_IMPORT: "import { makeOverviewPage } from '../../overviewRuntime';\nimport GLYPHS from '../../glyphs.json';",
-            VISUAL_TESTS_HREF: JSON.stringify(hasVisualTests ? `/${routeBase}/visual-tests/` : null),
-          }),
-          route: {
-            urlPath: routeBase,
-            title: displayName,
-            component: { ...listPlacement, view: 'overview' as const },
-          },
-        });
-      }
+    // The emitted React stories module, imported relative to where each page
+    // is published — the Overview artwork and the Stories page both render
+    // the real component through it.
+    const storiesFile = path.join(ws.root, 'react', 'src', kindDir, toPascalCase(spec.key), 'stories.tsx');
+    const hasStories = ws.hasReact && fs.existsSync(storiesFile);
+    const pageDir = path.join(ws.siteDir, 'content', 'components', dir);
+    const reactImport = hasStories
+      ? `import * as reactStories from '${path.relative(pageDir, storiesFile).replace(/\\/g, '/').replace(/\.tsx$/, '')}';`
+      : 'const reactStories: any = null;';
 
+    const data = spec.kind === 'component' ? buildOverviewData(spec.key, spec.folder, overviewCtx) : null;
+    const hasOverview = data !== null && data !== undefined;
+
+    // One tab row for every page of this spec, each page marking itself
+    // active. The order is the product's: Overview | Guidelines |
+    // Supplemental | Stories | Test Cases | Specs.
+    const tabsFor = (active: 'overview' | 'stories' | 'visual-tests' | 'specs'): string =>
+      JSON.stringify([
+        ...(hasOverview ? [{ label: 'Overview', href: `/${routeBase}/`, active: active === 'overview' }] : []),
+        { label: 'Guidelines', disabled: true },
+        { label: 'Supplemental', disabled: true },
+        ...(hasStories ? [{ label: 'Stories', href: `/${routeBase}/stories/`, active: active === 'stories' }] : []),
+        ...(hasVisualTests
+          ? [{ label: 'Test Cases', href: `/${routeBase}/visual-tests/`, active: active === 'visual-tests' }]
+          : []),
+        { label: 'Specs', href: `/${routeBase}/specs/`, active: active === 'specs' },
+      ]);
+
+    if (data) {
+      files.push({
+        path: path.join(dir, 'Overview.tsx'),
+        content: renderTemplate(overviewTemplate, {
+          PAGE_HEADING: JSON.stringify(displayName),
+          OVERVIEW_DATA: JSON.stringify(data),
+          REACT_STORIES_IMPORT: reactImport,
+          RUNTIME_IMPORT: "import { makeOverviewPage } from '../../overviewRuntime';\nimport GLYPHS from '../../glyphs.json';",
+          TABS: tabsFor('overview'),
+        }),
+        route: {
+          urlPath: routeBase,
+          title: displayName,
+          component: { ...listPlacement, view: 'overview' as const },
+        },
+      });
+    }
+
+    if (spec.kind === 'component') {
       // One Overview per subcomponent block, routed inside the component's own
-      // path, built from the parent's api/variants documents.
+      // path, built from the parent's api/variants documents. Their documents
+      // and stories are the parent's, so their tab row carries no other pages.
       for (const sub of subSpecs.find((s) => s.parent === spec)?.subs ?? []) {
         const subData = buildSubcomponentOverviewData(sub, overviewCtx);
         if (!subData) continue;
@@ -433,8 +452,11 @@ function viewPages(ws: Workspace): BuiltFile[] {
             OVERVIEW_DATA: JSON.stringify(subData),
             REACT_STORIES_IMPORT: subReactImport,
             RUNTIME_IMPORT: "import { makeOverviewPage } from '../../../overviewRuntime';\nimport GLYPHS from '../../../glyphs.json';",
-            // Subcomponents have no visual page of their own.
-            VISUAL_TESTS_HREF: 'null',
+            TABS: JSON.stringify([
+              { label: 'Overview', active: true },
+              { label: 'Guidelines', disabled: true },
+              { label: 'Supplemental', disabled: true },
+            ]),
           }),
           route: {
             urlPath: `${routeBase}/${subSlug}`,
@@ -453,6 +475,24 @@ function viewPages(ws: Workspace): BuiltFile[] {
       }
     }
 
+    // Stories — the emitted React stories, rendered in the module's own
+    // export order, the order the old per-platform docs page read them in.
+    if (hasStories) {
+      files.push({
+        path: path.join(dir, 'Stories.tsx'),
+        content: renderTemplate(storiesTemplate, {
+          PAGE_HEADING: JSON.stringify(displayName),
+          REACT_STORIES_IMPORT: reactImport,
+          TABS: tabsFor('stories'),
+        }),
+        route: {
+          urlPath: `${routeBase}/stories`,
+          title: `${displayName} – Stories`,
+          component: { ...listPlacement, view: 'stories' as const },
+        },
+      });
+    }
+
     // Visual Test Cases — React fidelity, published only when this spec has
     // results to show.
     if (hasVisualTests) {
@@ -460,8 +500,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
         path: path.join(dir, 'VisualTests.tsx'),
         content: renderTemplate(testingTemplate, {
           PAGE_HEADING: JSON.stringify(displayName),
-          // The tab back to Overview, when this spec has one.
-          OVERVIEW_HREF: JSON.stringify(hasOverview ? `/${routeBase}/` : null),
+          TABS: tabsFor('visual-tests'),
           KIND: kindDir,
           SLUG: spec.key,
           REPORT_CANDIDATES: JSON.stringify(reportCandidates()),
@@ -475,6 +514,23 @@ function viewPages(ws: Workspace): BuiltFile[] {
         },
       });
     }
+
+    // Specs — the authored documents themselves (api, variants, examples),
+    // read live from the /specs mount so an edit shows on reload.
+    files.push({
+      path: path.join(dir, 'Specs.tsx'),
+      content: renderTemplate(specsTemplate, {
+        PAGE_HEADING: JSON.stringify(displayName),
+        TABS: tabsFor('specs'),
+        KIND_DIR: kindDir,
+        FOLDER: path.basename(spec.folder),
+      }),
+      route: {
+        urlPath: `${routeBase}/specs`,
+        title: `${displayName} – Specs`,
+        component: { ...listPlacement, view: 'specs' as const },
+      },
+    });
   }
   return files;
 }
