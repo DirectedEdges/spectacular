@@ -1,8 +1,9 @@
 // Scaffolded by `specs site init`. Yours after that — publish never touches
-// it. The site chrome: the icon rail (main navigation), the section's left
-// nav, the mode controls, and the content area. Everything it shows comes
-// from the published manifests (content/nav.json, content/components/modes.json),
-// so publish changes navigation without touching this file.
+// it. The site chrome: the left nav (an icon rail, with the section's link
+// list in its open state), the mode controls, and the content area.
+// Everything it shows comes from the published manifests (content/nav.json,
+// content/components/modes.json), so publish changes navigation without
+// touching this file.
 import * as React from 'react';
 import nav from '../../content/nav.json';
 import modesJson from '../../content/components/modes.json';
@@ -39,6 +40,7 @@ const NAV = nav as {
 
 const MODE_CONTROLS: ModeControl[] = (modesJson as { controls: ModeControl[] }).controls ?? [];
 const MODE_STORAGE_KEY = 'specs-site-modes';
+const NAV_OPEN_KEY = 'specs-site-nav-open';
 
 /**
  * Apply each selected mode as its attribute on <html>; the default clears it.
@@ -100,7 +102,7 @@ function ModeSelects() {
 
 type Section = 'home' | 'foundations' | 'components' | 'compositions' | 'versions';
 
-/** The main section a pathname belongs to, for highlighting and the left nav. */
+/** The main section a pathname belongs to, for highlighting and the open panel. */
 function sectionOf(pathname: string): Section {
   if (pathname.startsWith('/foundations/')) return 'foundations';
   if (pathname.startsWith('/compositions')) return 'compositions';
@@ -108,6 +110,14 @@ function sectionOf(pathname: string): Section {
   if (pathname.startsWith('/versions')) return 'versions';
   return 'home';
 }
+
+const SECTION_TITLES: Record<Section, string> = {
+  home: 'Home',
+  components: 'Components',
+  foundations: 'Foundations',
+  compositions: 'Compositions',
+  versions: 'Versions',
+};
 
 const ICON_STROKE: React.SVGAttributes<SVGSVGElement> = {
   width: 20,
@@ -147,21 +157,20 @@ const ICONS: Record<string, React.ReactNode> = {
   ),
 };
 
-/** The product mark: a butterfly, Spectacular's motif. */
+/** The Spectacular mark: the white bolt on the brand orange, as the favicon draws it. */
 function LogoMark() {
   return (
-    <svg {...ICON_STROKE} width={22} height={22} aria-hidden="true">
-      <path d="M12 12 4.5 5.5v13L12 12Z" />
-      <path d="M12 12l7.5-6.5v13L12 12Z" />
-      <path d="M12 7v10" />
+    <svg width={26} height={26} viewBox="0 0 24 24" aria-hidden="true">
+      <rect width="24" height="24" rx="5.5" fill="#F05C28" />
+      <path d="M14.6 3.8 6.2 12.4h4.6l-1.4 7.8 8.4-8.6h-4.6Z" fill="#fff" />
     </svg>
   );
 }
 
-function HamburgerIcon() {
+function ChevronIcon({ direction }: { direction: 'left' | 'right' }) {
   return (
     <svg {...ICON_STROKE} aria-hidden="true">
-      <path d="M4 7h16M4 12h16M4 17h16" />
+      {direction === 'left' ? <path d="M14.5 6 8.5 12l6 6" /> : <path d="M9.5 6l6 6-6 6" />}
     </svg>
   );
 }
@@ -172,17 +181,7 @@ interface RailItem {
   href: string;
 }
 
-/**
- * The main navigation: a stack of icons on the left edge. Collapsed it shows
- * icons only; hovering expands it to icons + labels, and the hamburger pins
- * it open. Labels are always rendered — the rail clips them while collapsed —
- * so the reveal is the width transition alone.
- */
-function Rail({ section }: { section: Section }) {
-  const [pinned, setPinned] = React.useState(false);
-  const [hovered, setHovered] = React.useState(false);
-  const expanded = pinned || hovered;
-
+function railItems(): RailItem[] {
   const items: RailItem[] = [];
   const topHref = (label: string, fallback: string) =>
     NAV.top.find((e) => e.label.toLowerCase() === label)?.href ?? fallback;
@@ -198,91 +197,17 @@ function Rail({ section }: { section: Section }) {
   if (NAV.versions.length) {
     items.push({ key: 'versions', label: 'Versions', href: NAV.versions[0].href });
   }
-
-  const cell: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 12,
-    height: 40,
-    padding: '0 14px',
-    borderRadius: 6,
-    margin: '0 8px',
-    textDecoration: 'none',
-    color: 'inherit',
-    whiteSpace: 'nowrap',
-  };
-
-  return (
-    <nav
-      aria-label="Main"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        position: 'sticky',
-        top: 0,
-        height: '100vh',
-        width: expanded ? 208 : 56,
-        transition: 'width 150ms ease',
-        overflowX: 'hidden',
-        overflowY: 'auto',
-        flexShrink: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        borderRight: '1px solid rgba(128,128,128,0.25)',
-        font: '13px system-ui, sans-serif',
-        boxSizing: 'border-box',
-        backgroundColor: 'Canvas',
-        zIndex: 10,
-      }}
-    >
-      <a href="/" style={{ ...cell, height: 48, fontWeight: 700, fontSize: 14 }} aria-label={`${NAV.siteTitle} home`}>
-        <span style={{ flexShrink: 0, display: 'inline-flex' }}>
-          <LogoMark />
-        </span>
-        {NAV.siteTitle}
-      </a>
-      <button
-        type="button"
-        onClick={() => setPinned((p) => !p)}
-        aria-label={pinned ? 'Collapse navigation' : 'Keep navigation expanded'}
-        aria-expanded={expanded}
-        style={{ ...cell, background: 'none', border: 'none', cursor: 'pointer', font: 'inherit' }}
-      >
-        <span style={{ flexShrink: 0, display: 'inline-flex' }}>
-          <HamburgerIcon />
-        </span>
-        <span style={{ opacity: 0.6 }}>{pinned ? 'Unpin' : 'Pin open'}</span>
-      </button>
-      <div style={{ height: 8 }} />
-      {items.map((item) => {
-        const active = item.key === section;
-        return (
-          <a
-            key={item.key}
-            href={item.href}
-            title={expanded ? undefined : item.label}
-            style={{
-              ...cell,
-              background: active ? 'rgba(128,128,128,0.18)' : undefined,
-              fontWeight: active ? 600 : 400,
-            }}
-          >
-            <span style={{ flexShrink: 0, display: 'inline-flex' }}>{ICONS[item.key]}</span>
-            {item.label}
-          </a>
-        );
-      })}
-      <div style={{ marginTop: 'auto' }} />
-      <ModeSelects />
-    </nav>
-  );
+  return items;
 }
 
-function LeftNav({ pathname }: { pathname: string }) {
+/**
+ * The open panel's link list for the current page, or null where there is
+ * none: the home page, and the components card directory — there the whole
+ * catalogue is the page.
+ */
+function sectionLinks(pathname: string): React.ReactNode[] | null {
   const section = sectionOf(pathname);
   if (section === 'home') return null;
-  // The components home is the card directory — the whole catalogue is the
-  // page, so the section nav only appears once the reader is inside it.
   if (pathname.replace(/\/+$/, '') === '/components') return null;
   const active = (href: string) => pathname === href;
   const link = (entry: NavLink, indent = 0) => (
@@ -314,41 +239,132 @@ function LeftNav({ pathname }: { pathname: string }) {
     }
     return out;
   };
-  const items: React.ReactNode[] = [];
-  if (section === 'foundations') {
-    items.push(...NAV.foundations.map((e) => link(e)));
-  } else if (section === 'versions') {
-    items.push(...NAV.versions.map((e) => link(e)));
-  } else if (section === 'compositions') {
-    items.push(...catalogue(NAV.compositions));
-  } else {
-    items.push(...NAV.componentsSide.map((e) => link(e)));
-    items.push(...catalogue(NAV.components));
+  if (section === 'foundations') return NAV.foundations.map((e) => link(e));
+  if (section === 'versions') return NAV.versions.map((e) => link(e));
+  if (section === 'compositions') return catalogue(NAV.compositions);
+  return [...NAV.componentsSide.map((e) => link(e)), ...catalogue(NAV.components)];
+}
+
+function storedNavOpen(): boolean {
+  try {
+    return window.localStorage.getItem(NAV_OPEN_KEY) !== 'closed';
+  } catch {
+    return true;
   }
+}
+
+/**
+ * The left nav. Closed, it is the icon rail alone — one centered icon per
+ * section, the current section's filled. Open (the lower-left chevron
+ * toggles, and the choice persists), the section's link list sits beside the
+ * icons on the same colored background, under the section title. Navigation
+ * is click only; nothing expands on hover.
+ */
+function LeftNav({ pathname }: { pathname: string }) {
+  const section = sectionOf(pathname);
+  const [open, setOpen] = React.useState<boolean>(() => (typeof window === 'undefined' ? true : storedNavOpen()));
+  const toggle = () => {
+    setOpen((o) => {
+      try {
+        window.localStorage.setItem(NAV_OPEN_KEY, o ? 'closed' : 'open');
+      } catch {
+        // Storage unavailable — the toggle still works for this page.
+      }
+      return !o;
+    });
+  };
+  const links = sectionLinks(pathname);
+
+  // One centered 40px cell per icon, whatever surrounds it.
+  const cell: React.CSSProperties = {
+    width: 40,
+    height: 40,
+    margin: '2px auto',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    color: 'inherit',
+    textDecoration: 'none',
+  };
+
   return (
     <nav
+      aria-label="Main"
       style={{
-        // In the page flow on purpose: the nav and the content share one
-        // scroll rather than scrolling independently.
-        width: 240,
+        position: 'sticky',
+        top: 0,
+        height: '100vh',
         flexShrink: 0,
-        padding: '16px 8px',
+        display: 'flex',
+        alignItems: 'stretch',
         borderRight: '1px solid rgba(128,128,128,0.25)',
-        font: '13px/1.6 system-ui, sans-serif',
+        font: '13px system-ui, sans-serif',
+        backgroundColor: 'rgba(128,128,128,0.07)',
         boxSizing: 'border-box',
+        zIndex: 10,
       }}
     >
-      {items}
+      <div style={{ width: 56, flexShrink: 0, display: 'flex', flexDirection: 'column', padding: '6px 0' }}>
+        <a href="/" style={{ ...cell, height: 44 }} title={NAV.siteTitle} aria-label={`${NAV.siteTitle} home`}>
+          <LogoMark />
+        </a>
+        <div style={{ height: 10 }} />
+        {railItems().map((item) => {
+          const active = item.key === section;
+          return (
+            <a
+              key={item.key}
+              href={item.href}
+              title={item.label}
+              aria-label={item.label}
+              aria-current={active ? 'true' : undefined}
+              style={{ ...cell, background: active ? 'rgba(128,128,128,0.22)' : undefined }}
+            >
+              {ICONS[item.key]}
+            </a>
+          );
+        })}
+        <div style={{ marginTop: 'auto' }} />
+        {links ? (
+          <button
+            type="button"
+            onClick={toggle}
+            title={open ? 'Collapse navigation' : 'Expand navigation'}
+            aria-label={open ? 'Collapse navigation' : 'Expand navigation'}
+            aria-expanded={open}
+            style={{ ...cell, marginBottom: 8, background: 'none', border: 'none', cursor: 'pointer', font: 'inherit', opacity: 0.7 }}
+          >
+            <ChevronIcon direction={open ? 'left' : 'right'} />
+          </button>
+        ) : null}
+      </div>
+      {open && links ? (
+        <div
+          style={{
+            width: 232,
+            display: 'flex',
+            flexDirection: 'column',
+            overflowY: 'auto',
+            padding: '12px 8px 0',
+            font: '13px/1.6 system-ui, sans-serif',
+            boxSizing: 'border-box',
+          }}
+        >
+          <div style={{ padding: '0 10px 8px', fontWeight: 700, fontSize: 14 }}>{SECTION_TITLES[section]}</div>
+          <div>{links}</div>
+          <div style={{ marginTop: 'auto' }} />
+          <ModeSelects />
+        </div>
+      ) : null}
     </nav>
   );
 }
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const pathname = typeof window === 'undefined' ? '/' : window.location.pathname;
-  const section = sectionOf(pathname);
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'stretch' }}>
-      <Rail section={section} />
       <LeftNav pathname={pathname} />
       <main style={{ flex: 1, minWidth: 0, padding: 24, boxSizing: 'border-box' }}>
         {/* One content column for every page: capped and centered. */}

@@ -136,7 +136,7 @@ function Card({ entry }: { entry: CardEntry }) {
 
 function Grid({ entries }: { entries: CardEntry[] }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(168px, 1fr))', gap: 16 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(168px, 1fr))', gap: 16, marginTop: 24 }}>
       {entries.map((entry) => (
         <Card key={`${entry.kind}:${entry.key}`} entry={entry} />
       ))}
