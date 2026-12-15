@@ -2,10 +2,11 @@
 // of this page, copy it to content-overrides/home/GettingStarted.tsx and
 // edit the copy; it then always wins and publish never touches it.
 import * as React from 'react';
+import { PageTitle } from '../components/lib/page';
 
 const GettingStarted = () => (
   <div style={{ maxWidth: 640, font: '16px/1.6 system-ui, sans-serif' }}>
-    <h1 style={{ marginTop: 0 }}>Getting started</h1>
+    <PageTitle>Getting started</PageTitle>
     <p>
       This site shows your design system as the workspace describes it — foundations read
       from your library&rsquo;s data, one page per component, and the visual test results

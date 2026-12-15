@@ -5,6 +5,7 @@
 // /baselines): re-running `specs testing visual diff` updates the page on
 // reload, no Storybook restart needed.
 import * as React from 'react';
+import { PageTitle } from '../components/lib/page';
 
 type Pair = {
   nodeId: string;
@@ -339,8 +340,8 @@ function VisualReport() {
 
   return (
     <div style={{ font: '13px system-ui', padding: 16, maxWidth: 1100 }}>
-      {/* No heading — the sidebar entry already names the page. */}
-      <p style={{ color: '#666', margin: '0 0 16px' }}>
+      <PageTitle>Testing Status</PageTitle>
+      <p style={{ color: '#666', margin: '16px 0 16px' }}>
         {new Date(report.generatedAt).toLocaleString()} · baseline: {{BASELINE_LABEL}} · scale{' '}
         {report.settings.scale} · default passPct {report.settings.passPct}% · {totals.diffed}/
         {totals.variants} variants diffed ·{' '}

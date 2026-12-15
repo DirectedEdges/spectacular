@@ -5,6 +5,7 @@
 // CSF rather than MDX, like every other generated page: a page is a meta with a
 // `docs.page`, which is the one shape publish has to write and override.
 import * as React from 'react';
+import { PageTitle } from '../components/lib/page';
 // Via the workspace-anchored path (not './data/…') so a copy of this file in
 // content-overrides/foundations/ keeps reading the published data.
 import data from '../../content/foundations/data/colors.json';
@@ -162,7 +163,7 @@ function ColorPage() {
 
   return (
     <>
-      <h1>Color</h1>
+      <PageTitle>Color</PageTitle>
       <p>
         Every colour variable the library declares, read from the variables payload — organised by
         variable collection, then by the first level of each name, in the order the library

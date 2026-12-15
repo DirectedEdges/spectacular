@@ -5,6 +5,7 @@
 // analysis exists to serve as Inventory: the plain component directory.
 import * as React from 'react';
 import nav from '../nav.json';
+import { PageTitle } from './lib/page';
 
 interface ComponentNavEntry {
   title: string;
@@ -26,7 +27,7 @@ function ComponentsIndexPage() {
   );
   return (
     <div style={{ font: '15px/1.5 system-ui, sans-serif' }}>
-      <h1>Components</h1>
+      <PageTitle>Components</PageTitle>
       {components.length ? list(components) : <p>No component pages yet — run <code>specs generate</code>, then <code>specs site</code>.</p>}
       {compositions.length ? (
         <>

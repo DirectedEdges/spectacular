@@ -26,6 +26,7 @@ const LIB_FILES = [
   'styles/colors.ts',
   'styles/text.ts',
   'nav.ts',
+  'page.tsx',
   'csf.ts',
   'docblocks.tsx',
   'Dot.tsx',

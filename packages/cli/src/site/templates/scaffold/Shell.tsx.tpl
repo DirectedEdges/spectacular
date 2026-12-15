@@ -114,7 +114,7 @@ function LeftNav({ pathname }: { pathname: string }) {
       href={entry.href}
       style={{
         display: 'block',
-        padding: `4px 10px 4px ${10 + indent * 12}px`,
+        padding: `2px 10px 2px ${10 + indent * 12}px`,
         borderRadius: 4,
         textDecoration: 'none',
         color: 'inherit',

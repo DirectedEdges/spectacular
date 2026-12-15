@@ -11,6 +11,7 @@ import { composeAll } from './lib/csf';
 import { createRoot } from 'react-dom/client';
 import { Butterfly } from './lib/Butterfly';
 import { overviewHref } from './lib/nav';
+import { PageTitle, TabBar, PAGE_MAX_WIDTH } from './lib/page';
 
 // Parked with the token picker — restore the ./tokenCatalog.json import to re-enable.
 const TOKEN_CATALOG: any = {};
@@ -1453,21 +1454,17 @@ function OverviewPage() {
     engine(ref.current);
   }, []);
   return (
-    <>
+    <div style={{ maxWidth: PAGE_MAX_WIDTH }}>
       <style>{CSS}</style>
-      {/* One heading style across the component's tabs — ComponentTesting.tsx.tpl carries the same declaration. */}
-      <h1 style={{ font: '700 28px/1.2 system-ui, sans-serif', margin: '8px 0 0' }}>{pageHeading}</h1>
-      <div className="sxov sb-unstyled">
-        <div className="pivot-tabs" role="tablist">
-          <button className="ptab" role="tab" aria-selected={tab === 'Overview'}
-            onClick={() => setTab('Overview')}>Overview</button>
-          {visualTestsHref ? (
-            <a className="ptab" style={{ textDecoration: 'none' }} href={visualTestsHref}>Visual Test Cases</a>
-          ) : null}
-          <button className="ptab" disabled title="Coming soon">Supplemental</button>
-          <button className="ptab" disabled title="Coming soon">Guidelines</button>
-        </div>
-      </div>
+      <PageTitle>{pageHeading}</PageTitle>
+      <TabBar
+        tabs={[
+          { label: 'Overview', active: tab === 'Overview', onClick: () => setTab('Overview') },
+          ...(visualTestsHref ? [{ label: 'Visual Test Cases', href: visualTestsHref }] : []),
+          { label: 'Supplemental', disabled: true },
+          { label: 'Guidelines', disabled: true },
+        ]}
+      />
       {/* The engine's panel stays mounted across tab switches — its prop and
           selection state lives in the DOM it built. */}
       <div hidden={tab !== 'Overview'}>
@@ -1480,7 +1477,7 @@ function OverviewPage() {
         </div>
         <div className="sxov sb-unstyled"><StylingUsage /></div>
       </div>
-    </>
+    </div>
   );
 }
 

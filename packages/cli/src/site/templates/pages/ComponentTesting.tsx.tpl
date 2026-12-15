@@ -7,6 +7,7 @@
 // The report JSON is served live at /baselines, so a re-diff updates this page
 // on reload.
 import * as React from 'react';
+import { PageTitle, TabBar, PAGE_MAX_WIDTH } from '../../lib/page';
 
 /** One manifest variant's result — the subset of the report's pair shape this page shows. */
 type Pair = {
@@ -107,20 +108,20 @@ function ComponentTestingPage() {
   }, []);
 
   const note: React.CSSProperties = { color: MUTED, font: '13px system-ui' };
-  // The page carries the component's own heading and the in-page tab row the
-  // Overview page carries, so the two views read as one page with two tabs.
+  // The same chrome as the Overview page, so the two views read as one page
+  // with tabs.
   const OVERVIEW_HREF: string | null = {{OVERVIEW_HREF}};
-  const tabStyle: React.CSSProperties = { padding: '10px 18px', font: 'inherit', fontSize: 15, fontWeight: 600, border: 'none', background: 'none', borderBottom: '2px solid transparent', marginBottom: -1, color: 'inherit', textDecoration: 'none' };
   const heading = (
     <>
-      {/* One heading style across the component's tabs — OverviewRuntime.tsx.tpl carries the same declaration. */}
-      <h1 style={{ font: '700 28px/1.2 system-ui, sans-serif', margin: '8px 0 0' }}>{ {{PAGE_HEADING}} }</h1>
-      <div style={{ display: 'flex', gap: 6, borderBottom: '1px solid rgba(128,128,128,0.35)', marginBottom: 16, marginTop: 4 }}>
-        {OVERVIEW_HREF ? <a href={OVERVIEW_HREF} style={{ ...tabStyle, opacity: 0.75 }}>Overview</a> : null}
-        <span style={{ ...tabStyle, borderBottomColor: 'currentColor' }}>Visual Test Cases</span>
-        <span title="Coming soon" style={{ ...tabStyle, opacity: 0.45, cursor: 'not-allowed' }}>Supplemental</span>
-        <span title="Coming soon" style={{ ...tabStyle, opacity: 0.45, cursor: 'not-allowed' }}>Guidelines</span>
-      </div>
+      <PageTitle>{ {{PAGE_HEADING}} }</PageTitle>
+      <TabBar
+        tabs={[
+          ...(OVERVIEW_HREF ? [{ label: 'Overview', href: OVERVIEW_HREF }] : []),
+          { label: 'Visual Test Cases', active: true },
+          { label: 'Supplemental', disabled: true },
+          { label: 'Guidelines', disabled: true },
+        ]}
+      />
     </>
   );
   if (missing) {
@@ -153,7 +154,7 @@ function ComponentTestingPage() {
 
   const s = entry.summary;
   return (
-    <div style={{ font: '13px system-ui' }}>
+    <div style={{ font: '13px system-ui', maxWidth: PAGE_MAX_WIDTH }}>
       {heading}
       <p style={{ color: MUTED, margin: '0 0 16px' }}>
         {new Date(report.generatedAt).toLocaleString()} · baseline: {{BASELINE_LABEL}} · scale{' '}

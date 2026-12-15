@@ -7,6 +7,7 @@
 // holds it on the right, and a click re-centres. The butterfly itself is the
 // shared lib component; this page owns the catalogue, tabs and finder.
 import * as React from 'react';
+import { PageTitle } from '../components/lib/page';
 import { Butterfly } from '../components/lib/Butterfly';
 import type { ButterflyGraph, EdgeKind, NodeKind, ExampleOrigin } from '../components/lib/butterfly.contract';
 import { FilterChip, FILTER_CHIP_CSS } from '../components/lib/FilterChip';
@@ -239,7 +240,7 @@ function DependenciesPage() {
 function ReportPage() {
   return (
     <>
-      <h1>Inventory</h1>
+      <PageTitle>Inventory</PageTitle>
       <DependenciesPage />
     </>
   );

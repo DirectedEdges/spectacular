@@ -6,6 +6,7 @@
 // the decisions are recorded on the issue. Table chrome, chips and type colors
 // come from the shared lib; this page owns the row models and discordance views.
 import * as React from 'react';
+import { PageTitle } from '../components/lib/page';
 import { Dot, DOT_CSS } from '../components/lib/Dot';
 import { DataChip, DATA_CHIP_CSS } from '../components/lib/DataChip';
 import { FilterChip, FILTER_CHIP_CSS } from '../components/lib/FilterChip';
@@ -68,10 +69,10 @@ const TILE_INK: Record<string, string> = {
 const CSS = `
 .props-report { font-family: ${FONT_BODY}; font-size: 14px; line-height: 1.45; }
 .props-report .mono, .props-report code { font-family: ${FONT_MONO}; font-size: 0.93em; }
-.props-report .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-.props-report .ptabs { display: flex; gap: 28px; }
-.props-report .ptab { padding: 10px 0; border: none; background: none; color: inherit; opacity: 0.7; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
-.props-report .ptab[aria-selected="true"] { opacity: 1; border-bottom-color: var(--sx-accent); }
+.props-report .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 16px 0; border-bottom: 1px solid rgba(128,128,128,0.35); }
+.props-report .ptabs { display: flex; gap: 6px; }
+.props-report .ptab { padding: 10px 18px; border: none; background: none; color: inherit; opacity: 0.75; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.props-report .ptab[aria-selected="true"] { opacity: 1; border-bottom-color: currentColor; }
 .props-report input[type=search] { border: 1px solid var(--sx-line-strong); border-radius: 6px; padding: 7px 11px; font: inherit; width: 200px; background: inherit; color: inherit; }
 .props-report .tile-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 2px 0 6px; }
 .props-report .ftile { border: 1px solid var(--sx-line); border-radius: 8px; padding: 10px 14px; background: none; font: inherit; text-align: left; cursor: pointer; min-width: 86px; color: inherit; }
@@ -452,7 +453,7 @@ function Slots() {
 function ReportPage() {
   return (
     <>
-      <h1>Props</h1>
+      <PageTitle>Props</PageTitle>
       <PropsPage />
     </>
   );

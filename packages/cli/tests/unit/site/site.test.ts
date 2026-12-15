@@ -346,7 +346,7 @@ describe('templates', () => {
       'pages/AnalysisDependencies.tsx.tpl', 'pages/ComponentsIndex.tsx.tpl',
       'pages/ComponentOverview.tsx.tpl', 'pages/ComponentTesting.tsx.tpl', 'pages/VisualReport.tsx.tpl',
       'pages/OverviewRuntime.tsx.tpl',
-      'lib/csf.ts.tpl', 'lib/docblocks.tsx.tpl', 'lib/nav.ts.tpl',
+      'lib/csf.ts.tpl', 'lib/docblocks.tsx.tpl', 'lib/nav.ts.tpl', 'lib/page.tsx.tpl',
     ]) {
       expect(fs.existsSync(path.join(dir, file)), file).toBe(true);
     }
