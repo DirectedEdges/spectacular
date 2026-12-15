@@ -1323,7 +1323,13 @@ function engine(root: HTMLElement): void {
   if (!DefaultStory) codeToggle.style.display = "none";
   async function refreshCode(): Promise<void> {
     if (!codeOn) return;
-    const code = jsxForProps(state);
+    // The emitted stories bake the full scaffold tree as docs source text.
+    // Serializing the story element stops at the component boundary — one
+    // top-level node — so composition mode shows the baked source instead:
+    // the entire tree, exactly as emitted. Component pages keep the live
+    // serializer, which tracks the props panel.
+    const baked = isComposition ? (reactStories as any)?.default?.parameters?.docs?.source?.code : undefined;
+    const code = typeof baked === 'string' && baked.trim() ? baked.trim() : jsxForProps(state);
     const html = await highlight(code, "tsx");
     if (html) { codePanel.classList.remove("sx-plain"); codePanel.innerHTML = html; }
     else { codePanel.classList.add("sx-plain"); codePanel.textContent = code; }
