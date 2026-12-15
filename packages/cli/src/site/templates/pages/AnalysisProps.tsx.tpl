@@ -302,10 +302,10 @@ function PropsPage() {
       <style>{LIB_CSS + CSS}</style>
       <div className="head-row">
         <div className="ptabs" role="tablist">
-          <button className="ptab" role="tab" aria-selected={isName} onClick={() => { setPivot('name'); setSearch(''); }}>By name</button>
+          <button className="ptab" role="tab" aria-selected={isName} onClick={() => { setPivot('name'); setSearch(''); }}>By prop name</button>
           <button className="ptab" role="tab" aria-selected={!isName} onClick={() => { setPivot('component'); setSearch(''); }}>By component</button>
         </div>
-        <input type="search" placeholder={isName ? 'Filter names…' : 'Filter components…'} aria-label="Filter"
+        <input type="search" placeholder={isName ? 'Filter by prop name…' : 'Filter by component name…'} aria-label="Filter"
           value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
