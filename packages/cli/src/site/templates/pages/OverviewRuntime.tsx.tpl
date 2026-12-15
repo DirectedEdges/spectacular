@@ -1199,28 +1199,80 @@ function engine(root: HTMLElement): void {
 
   // ---------------- show code
   // The current configuration as the JSX a consumer would write: the same
-  // args the stage renders, over the story's own, serialized under the old
-  // Storybook jsx rules — attributes inline to 200 chars, internals dropped.
+  // args the stage renders, over the story's own — scalars from the Props
+  // panel, and the story's baked slot content serialized back from its
+  // compiled element tree, since compiled JSX carries no source text.
+  // Storybook's jsx rules still apply: internals dropped, short things inline.
+  function jsxText(v: any): string {
+    const s = String(v);
+    return /[{}<>]/.test(s) ? `{${JSON.stringify(s)}}` : s;
+  }
+  function tagOf(t: any): string {
+    if (typeof t === "string") return t;
+    if (t === React.Fragment) return "";
+    return t?.displayName || t?.name || "Unknown";
+  }
+  function attrValue(v: any): string | null {
+    if (v === undefined || v === null) return null;
+    if (typeof v === "string") return JSON.stringify(v);
+    if (typeof v === "number" || typeof v === "boolean") return `{${String(v)}}`;
+    if (React.isValidElement(v)) return `{${elementToJsx(v, "").replace(/\n\s*/g, " ")}}`;
+    if (typeof v === "object") {
+      try { return `{${JSON.stringify(v)}}`; } catch { return null; }
+    }
+    return null;
+  }
+  function elementToJsx(node: any, indent: string): string {
+    if (node === null || node === undefined || node === false || node === true) return "";
+    if (Array.isArray(node)) {
+      return node.map((n) => elementToJsx(n, indent)).filter(Boolean).join("\n");
+    }
+    if (!React.isValidElement(node)) return indent + jsxText(node);
+    const el: any = node;
+    const tag = tagOf(el.type);
+    const props = { ...(el.props ?? {}) };
+    const children = props.children;
+    delete props.children; delete props.key; delete props.ref;
+    const attrs: string[] = [];
+    for (const [k, v] of Object.entries(props)) {
+      if (v === true) { attrs.push(k); continue; }
+      const av = attrValue(v);
+      if (av !== null) attrs.push(`${k}=${av}`);
+    }
+    const open = `${tag}${attrs.length ? " " + attrs.join(" ") : ""}`;
+    // A fragment prints as its children — the wrapper is invisible in source.
+    if (!tag) return elementToJsx(children, indent);
+    const kids = elementToJsx(children, indent + "  ");
+    if (!kids.trim()) return `${indent}<${open} />`;
+    const inlineText =
+      children != null && typeof children !== "object" && String(children).length <= 60;
+    if (inlineText) return `${indent}<${open}>${jsxText(children)}</${tag}>`;
+    return `${indent}<${open}>\n${kids}\n${indent}</${tag}>`;
+  }
   function jsxForProps(props: any): string {
-    const meta: any = (reactStories as any)?.default ?? {};
-    const tag = meta.component?.displayName || meta.component?.name || pageHeading.replace(/[^A-Za-z0-9]+/g, "");
-    const args: any = { ...(meta.args ?? {}), ...((reactStories as any)?.Default?.args ?? {}), ...mapArgsForReact(props) };
+    const stories: any = reactStories as any;
+    const meta: any = stories?.default ?? {};
+    const args: any = { ...(meta.args ?? {}), ...(stories?.Default?.args ?? {}), ...mapArgsForReact(props) };
     delete args.key; delete args.ref;
-    const children = args.children; delete args.children;
+    // The slot content lives in the story's render body, not in args — so the
+    // source view renders the element tree the stage renders (minus the
+    // decorators, which are story plumbing) and serializes that.
+    const render = stories?.Default?.render ?? meta.render;
+    try {
+      const el = render ? render(args, { args }) : meta.component ? React.createElement(meta.component, args) : null;
+      if (el) return elementToJsx(el, "");
+    } catch {
+      // A render that throws outside its decorators falls back to the flat form.
+    }
+    const tag = meta.component?.displayName || meta.component?.name || pageHeading.replace(/[^A-Za-z0-9]+/g, "");
     const attrs: string[] = [];
     for (const [k, v] of Object.entries(args)) {
-      if (v === undefined || v === null) continue;
-      if (typeof v === "string") attrs.push(`${k}=${JSON.stringify(v)}`);
-      else if (v === true) attrs.push(k);
-      else if (typeof v === "number" || typeof v === "boolean") attrs.push(`${k}={${String(v)}}`);
-      else if (typeof v === "object") attrs.push(`${k}={${JSON.stringify(v)}}`);
+      if (k === "children") continue;
+      if (v === true) { attrs.push(k); continue; }
+      const av = attrValue(v);
+      if (av !== null) attrs.push(`${k}=${av}`);
     }
-    const inline = `<${tag}${attrs.length ? " " + attrs.join(" ") : ""}`;
-    const multiline = inline.length > 200;
-    const open = multiline ? `<${tag}\n  ${attrs.join("\n  ")}\n` : inline;
-    const childText = typeof children === "string" ? children : children != null ? "{…}" : "";
-    if (!childText) return multiline ? `${open}/>` : `${open} />`;
-    return `${open}>\n  ${childText}\n</${tag}>`;
+    return `<${tag}${attrs.length ? " " + attrs.join(" ") : ""} />`;
   }
 
   const codeToggle = q(".code-toggle") as HTMLButtonElement;
