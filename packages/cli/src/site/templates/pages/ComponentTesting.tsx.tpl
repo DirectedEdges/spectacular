@@ -8,6 +8,8 @@
 // on reload.
 import * as React from 'react';
 import { PageTitle, TabBar, PAGE_MAX_WIDTH } from '../../lib/page';
+import { COLOR_CSS, VERDICT } from '../../lib/styles/colors';
+import { TEXT_CSS, FONT_BODY } from '../../lib/styles/text';
 
 /** One manifest variant's result — the subset of the report's pair shape this page shows. */
 type Pair = {
@@ -48,8 +50,9 @@ type Report = {
  */
 const REPORT_CANDIDATES: string[] = {{REPORT_CANDIDATES}};
 
-const PASS_COLOR = '#2e9960';
-const FAIL_COLOR = '#d64545';
+const LIB_CSS = [COLOR_CSS, TEXT_CSS].join('\n');
+const PASS_COLOR = VERDICT.pass;
+const FAIL_COLOR = VERDICT.fail;
 const MUTED = '#666';
 
 /** The variant's identity: its props, or `default` when it has none. */
@@ -76,12 +79,12 @@ function PairRow({ pair }: { pair: Pair }) {
         <span style={{ marginRight: 6 }}>{glyph}</span>
         {parts.join(' · ')}
       </div>
-      {aside ? <div style={{ color: MUTED, marginTop: 2 }}>{aside}</div> : null}
+      {aside ? <div style={{ opacity: 0.7, marginTop: 2 }}>{aside}</div> : null}
       {pair.triptychPng ? (
         <img
           src={`/baselines/${pair.triptychPng}`}
           alt={`${configLabel(pair.config)} — baseline, render, diff`}
-          style={{ maxWidth: '100%', marginTop: 6, border: '1px solid #ddd', borderRadius: 4 }}
+          style={{ maxWidth: '100%', marginTop: 6, border: '1px solid var(--sx-line-strong)', borderRadius: 4 }}
         />
       ) : null}
     </div>
@@ -107,7 +110,7 @@ function ComponentTestingPage() {
     };
   }, []);
 
-  const note: React.CSSProperties = { color: MUTED, font: '13px system-ui' };
+  const note: React.CSSProperties = { opacity: 0.7, fontSize: 13 };
   // The same chrome as the Overview page, so the two views read as one page
   // with tabs.
   const OVERVIEW_HREF: string | null = {{OVERVIEW_HREF}};
@@ -154,9 +157,10 @@ function ComponentTestingPage() {
 
   const s = entry.summary;
   return (
-    <div style={{ font: '13px system-ui', maxWidth: PAGE_MAX_WIDTH, margin: '0 auto' }}>
+    <div className="sx-lib sb-unstyled" style={{ fontFamily: FONT_BODY, fontSize: 14, lineHeight: 1.45, maxWidth: PAGE_MAX_WIDTH, margin: '0 auto' }}>
+      <style>{LIB_CSS}</style>
       {heading}
-      <p style={{ color: MUTED, margin: '0 0 16px' }}>
+      <p style={{ opacity: 0.7, margin: '0 0 16px' }}>
         {new Date(report.generatedAt).toLocaleString()} · baseline: {{BASELINE_LABEL}} · scale{' '}
         {report.settings.scale} · <b style={{ color: PASS_COLOR }}>{s.pass} pass</b> ·{' '}
         <b style={{ color: s.fail ? FAIL_COLOR : undefined }}>{s.fail} fail</b> of {s.variants} variants
@@ -166,7 +170,7 @@ function ComponentTestingPage() {
       {entry.pairs.map((p) => (
         <PairRow key={p.nodeId} pair={p} />
       ))}
-      <p style={{ color: '#999', margin: '8px 0 24px' }}>
+      <p style={{ opacity: 0.55, margin: '8px 0 24px' }}>
         Every variant the manifest lists, in its order. Each image is baseline, render, diff.
       </p>
     </div>

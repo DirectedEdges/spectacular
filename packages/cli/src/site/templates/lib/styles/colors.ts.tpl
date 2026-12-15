@@ -76,6 +76,14 @@ export const SEVERITY = {
   serious: '#ec835a',
 } as const;
 
+/** Visual-testing verdicts, shared by the Testing Status and Test Cases pages. */
+export const VERDICT = {
+  pass: '#2e9960',
+  fail: '#d03b3b',
+  // A spec held to its own pass bar rather than the workspace default.
+  held: '#b26a00',
+} as const;
+
 /** The same contract as CSS custom properties, scoped to the `.sx-lib` root class
  *  every consuming page adds beside its own wrapper class. */
 export const COLOR_CSS = `

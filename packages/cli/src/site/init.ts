@@ -58,6 +58,7 @@ const EMPTY_NAV = {
   top: [{ label: 'Home', href: '/' }],
   foundations: [],
   componentsSide: [],
+  versions: [],
   components: [],
   compositions: [],
 };

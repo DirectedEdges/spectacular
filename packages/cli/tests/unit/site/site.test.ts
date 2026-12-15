@@ -26,7 +26,7 @@ describe('SiteCommand', () => {
     expect(subs).toContain('publish');
     expect(subs).toContain('dev');
     expect(subs).toContain('build');
-    expect(concernNames()).toEqual(['home', 'foundations', 'analysis', 'components', 'testing']);
+    expect(concernNames()).toEqual(['home', 'foundations', 'analysis', 'components', 'testing', 'versions']);
   });
 });
 
@@ -346,7 +346,8 @@ describe('templates', () => {
       'pages/AnalysisDependencies.tsx.tpl', 'pages/ComponentsIndex.tsx.tpl',
       'pages/ComponentOverview.tsx.tpl', 'pages/ComponentTesting.tsx.tpl', 'pages/VisualReport.tsx.tpl',
       'pages/OverviewRuntime.tsx.tpl',
-      'lib/csf.ts.tpl', 'lib/docblocks.tsx.tpl', 'lib/nav.ts.tpl', 'lib/page.tsx.tpl', 'lib/code.tsx.tpl',
+      'lib/csf.ts.tpl', 'lib/docblocks.tsx.tpl', 'lib/nav.ts.tpl', 'lib/page.tsx.tpl', 'lib/code.tsx.tpl', 'lib/markdown.tsx.tpl',
+      'pages/Version.tsx.tpl', 'pages/VersionsIndex.tsx.tpl',
     ]) {
       expect(fs.existsSync(path.join(dir, file)), file).toBe(true);
     }
@@ -379,6 +380,8 @@ describe('publish semantics', () => {
     expect(analysisConcern.detect({ specsDir: '/nonexistent' } as Workspace)).toBe(false);
     const testingConcern = registry.find(c => c.name === 'testing')!;
     expect(testingConcern.detect({ root: '/nonexistent' } as Workspace)).toBe(false);
+    const versionsConcern = registry.find(c => c.name === 'versions')!;
+    expect(versionsConcern.detect({ root: '/nonexistent' } as Workspace)).toBe(false);
   });
 });
 

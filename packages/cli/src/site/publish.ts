@@ -153,6 +153,9 @@ function buildNav(ws: Workspace, routes: CollectedRoute[]): string {
   const componentsSide = routes
     .filter((r) => r.route.nav?.area === 'components')
     .map((r) => ({ label: r.route.nav!.label, href: href(r.route.urlPath) }));
+  const versionsSide = routes
+    .filter((r) => r.route.nav?.area === 'versions')
+    .map((r) => ({ label: r.route.nav!.label, href: href(r.route.urlPath) }));
 
   interface ListEntry {
     title: string;
@@ -194,9 +197,11 @@ function buildNav(ws: Workspace, routes: CollectedRoute[]): string {
       { label: 'Home', href: '/' },
       ...(foundations.length ? [{ label: 'Foundations', href: foundations[0].href }] : []),
       { label: 'Components', href: '/components/' },
+      ...(versionsSide.length ? [{ label: 'Versions', href: versionsSide[0].href }] : []),
     ],
     foundations,
     componentsSide,
+    versions: versionsSide,
     components: [...components.values()].sort(byTitle),
     compositions: [...compositions.values()].sort(byTitle),
   };

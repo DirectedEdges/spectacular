@@ -32,6 +32,7 @@ const NAV = nav as {
   top: NavLink[];
   foundations: NavLink[];
   componentsSide: NavLink[];
+  versions: NavLink[];
   components: ComponentEntry[];
   compositions: ComponentEntry[];
 };
@@ -98,9 +99,10 @@ function ModeSelects() {
 }
 
 /** The top section a pathname belongs to, for highlighting and the left nav. */
-function sectionOf(pathname: string): 'home' | 'foundations' | 'components' {
+function sectionOf(pathname: string): 'home' | 'foundations' | 'components' | 'versions' {
   if (pathname.startsWith('/foundations/')) return 'foundations';
   if (pathname.startsWith('/components') || pathname.startsWith('/compositions')) return 'components';
+  if (pathname.startsWith('/versions')) return 'versions';
   return 'home';
 }
 
@@ -128,6 +130,8 @@ function LeftNav({ pathname }: { pathname: string }) {
   const items: React.ReactNode[] = [];
   if (section === 'foundations') {
     items.push(...NAV.foundations.map((e) => link(e)));
+  } else if (section === 'versions') {
+    items.push(...NAV.versions.map((e) => link(e)));
   } else {
     items.push(...NAV.componentsSide.map((e) => link(e)));
     if (NAV.components.length) {

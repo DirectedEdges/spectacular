@@ -6,6 +6,8 @@
 // reload, no Storybook restart needed.
 import * as React from 'react';
 import { PageTitle } from '../components/lib/page';
+import { COLOR_CSS, VERDICT } from '../components/lib/styles/colors';
+import { TEXT_CSS, FONT_BODY } from '../components/lib/styles/text';
 
 type Pair = {
   nodeId: string;
@@ -48,12 +50,18 @@ type Report = {
   compositions?: Record<string, Entry>;
 };
 
-const cell: React.CSSProperties = {
-  padding: '4px 10px',
-  borderBottom: '1px solid #ddd',
-  textAlign: 'right',
-  fontVariantNumeric: 'tabular-nums',
-};
+const LIB_CSS = [COLOR_CSS, TEXT_CSS].join('\n');
+const CSS = `
+.vt-report { font-family: ${FONT_BODY}; font-size: 14px; line-height: 1.45; }
+.vt-report table { border-collapse: collapse; }
+.vt-report th { padding: 6px 10px; border-bottom: 1px solid var(--sx-line-strong); font-size: 12px; font-weight: 600; opacity: 0.75; white-space: nowrap; user-select: none; text-align: right; }
+.vt-report th.left { text-align: left; }
+.vt-report th.sortable { cursor: pointer; }
+.vt-report th.active { opacity: 1; }
+.vt-report td { padding: 7px 10px; border-top: 1px solid var(--sx-line); font-size: 12.5px; }
+.vt-report tbody tr.vt-row:hover { background: var(--sx-wash); }
+`;
+const cell: React.CSSProperties = { textAlign: 'right', fontVariantNumeric: 'tabular-nums' };
 const cellLeft: React.CSSProperties = { ...cell, textAlign: 'left' };
 
 function Bar({ pass, fail, rest }: { pass: number; fail: number; rest: number }) {
@@ -62,9 +70,9 @@ function Bar({ pass, fail, rest }: { pass: number; fail: number; rest: number })
     <div style={{ width: `${(n / total) * 100}%`, background: color }} />
   );
   return (
-    <div style={{ display: 'flex', height: 8, width: 120, borderRadius: 4, overflow: 'hidden', background: '#eee' }}>
-      {seg(pass, '#2e9960')}
-      {seg(fail, '#d64545')}
+    <div style={{ display: 'flex', height: 8, width: 120, borderRadius: 4, overflow: 'hidden', background: 'var(--sx-wash)' }}>
+      {seg(pass, VERDICT.pass)}
+      {seg(fail, VERDICT.fail)}
       {seg(rest, '#c9c9c9')}
     </div>
   );
@@ -145,8 +153,8 @@ function Section({
 
   return (
     <div style={{ marginBottom: 32 }}>
-      <h2 style={{ fontSize: 15, margin: '0 0 2px' }}>{title}</h2>
-      {note ? <p style={{ color: '#666', margin: '0 0 10px' }}>{note}</p> : null}
+      <h2 className="sx-section-heading" style={{ fontSize: 17, margin: '0 0 2px' }}>{title}</h2>
+      {note ? <p style={{ opacity: 0.7, margin: '0 0 10px' }}>{note}</p> : null}
       <table style={{ borderCollapse: 'collapse' }}>
         <thead>
           <tr>
@@ -154,14 +162,7 @@ function Section({
               <th
                 key={i}
                 onClick={h.sort ? () => onSort(h.sort!) : undefined}
-                style={{
-                  ...(i === 0 ? cellLeft : cell),
-                  color: h.sort && sort.key === h.sort ? '#222' : '#666',
-                  fontWeight: 500,
-                  cursor: h.sort ? 'pointer' : undefined,
-                  userSelect: 'none',
-                  whiteSpace: 'nowrap',
-                }}
+                className={[i === 0 ? 'left' : '', h.sort ? 'sortable' : '', h.sort && sort.key === h.sort ? 'active' : ''].join(' ')}
               >
                 {h.label}
                 {h.sort && sort.key === h.sort && h.sort !== 'ranking'
@@ -192,7 +193,7 @@ function Section({
               <React.Fragment key={key}>
                 <tr
                   onClick={() => setOpen(open === key ? null : key)}
-                  style={{ cursor: 'pointer', background: open === key ? '#f5f5f5' : undefined }}
+                  className="vt-row" style={{ cursor: 'pointer', background: open === key ? 'var(--sx-wash)' : undefined }}
                 >
                   <td style={cellLeft}>
                     <b>{displayName(key)}</b>
@@ -201,9 +202,9 @@ function Section({
                   <td style={cell}>
                     <Bar pass={s.pass} fail={s.fail} rest={s.variants - s.pass - s.fail} />
                   </td>
-                  <td style={{ ...cell, color: '#2e9960' }}>{s.pass}</td>
-                  <td style={{ ...cell, color: s.fail ? '#d64545' : undefined }}>{s.fail}</td>
-                  <td style={{ ...cell, color: s.fail ? '#d64545' : undefined }}>
+                  <td style={{ ...cell, color: VERDICT.pass }}>{s.pass}</td>
+                  <td style={{ ...cell, color: s.fail ? VERDICT.fail : undefined }}>{s.fail}</td>
+                  <td style={{ ...cell, color: s.fail ? VERDICT.fail : undefined }}>
                     {failPct(s) == null ? '—' : `${Math.round(failPct(s)!)}%`}
                   </td>
                   <td style={cell}>{s.diffed}</td>
@@ -217,7 +218,7 @@ function Section({
                   <td style={cell}>{s.meanDiffPct ?? '—'}</td>
                   <td style={cell}>{s.maxDiffPct ?? '—'}</td>
                   <td
-                    style={{ ...cell, color: s.passPct !== defaultPassPct ? '#b26a00' : '#999' }}
+                    style={{ ...cell, color: s.passPct !== defaultPassPct ? VERDICT.held : undefined, opacity: s.passPct !== defaultPassPct ? 1 : 0.6 }}
                     title={
                       s.passPct !== defaultPassPct
                         ? `Held to its own bar, not the workspace default of ${defaultPassPct}% — see visual-ignore.yaml`
@@ -230,16 +231,16 @@ function Section({
                 </tr>
                 {open === key && (
                   <tr>
-                    <td colSpan={HEADERS.length} style={{ ...cellLeft, background: '#fafafa', padding: 12 }}>
+                    <td colSpan={HEADERS.length} style={{ ...cellLeft, background: 'var(--sx-wash)', padding: 12 }}>
                       {worst.length === 0 ? (
-                        <span style={{ color: '#666' }}>
+                        <span style={{ opacity: 0.7 }}>
                           No failing diffed pairs — failures here are coverage
                           (no-baseline/deferred) rows, or everything passes.
                         </span>
                       ) : (
                         worst.map((p) => (
                           <div key={p.nodeId} style={{ marginBottom: 16 }}>
-                            <div style={{ color: '#666', marginBottom: 4 }}>
+                            <div style={{ opacity: 0.7, marginBottom: 4 }}>
                               {p.diffPct}% · dw {p.dims?.dw} dh {p.dims?.dh} ·{' '}
                               {Object.entries(p.config)
                                 .map(([k, v]) => `${k}=${v}`)
@@ -248,7 +249,7 @@ function Section({
                             <img
                               src={`/baselines/${p.triptychPng}`}
                               alt={`${key} ${p.nodeId} baseline vs render vs diff`}
-                              style={{ maxWidth: '100%', border: '1px solid #ddd', borderRadius: 4 }}
+                              style={{ maxWidth: '100%', border: '1px solid var(--sx-line-strong)', borderRadius: 4 }}
                             />
                           </div>
                         ))
@@ -339,9 +340,10 @@ function VisualReport() {
   );
 
   return (
-    <div style={{ font: '13px system-ui', padding: 16, maxWidth: 1100 }}>
+    <div className="vt-report sx-lib sb-unstyled">
+      <style>{LIB_CSS + CSS}</style>
       <PageTitle>Testing Status</PageTitle>
-      <p style={{ color: '#666', margin: '16px 0 16px' }}>
+      <p style={{ opacity: 0.7, margin: '16px 0' }}>
         {new Date(report.generatedAt).toLocaleString()} · baseline: {{BASELINE_LABEL}} · scale{' '}
         {report.settings.scale} · default passPct {report.settings.passPct}% · {totals.diffed}/
         {totals.variants} variants diffed ·{' '}
@@ -363,7 +365,7 @@ function VisualReport() {
           defaultPassPct={report.settings.passPct}
         />
       ) : null}
-      <p style={{ color: '#999', margin: '8px 0 24px' }}>
+      <p style={{ opacity: 0.55, margin: '8px 0 24px' }}>
         Click a column to sort; “ranking” restores the default order. Click a row to expand its
         worst failures inline.
       </p>

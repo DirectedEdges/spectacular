@@ -4,12 +4,13 @@
 // The shared page chrome: one title treatment and one tab-bar treatment for
 // every published page, so pages cannot drift apart on either.
 import * as React from 'react';
+import { FONT_BODY } from './styles/text';
 
 /** Page content never grows past this, and centers once it does. */
 export const PAGE_MAX_WIDTH = 1200;
 
 export function PageTitle({ children }: { children: React.ReactNode }) {
-  return <h1 style={{ font: '700 28px/1.2 system-ui, sans-serif', margin: '8px 0 0' }}>{children}</h1>;
+  return <h1 style={{ font: `700 28px/1.2 ${FONT_BODY}`, margin: '8px 0 0' }}>{children}</h1>;
 }
 
 export interface TabSpec {
@@ -26,7 +27,7 @@ export interface TabSpec {
 const TAB_STYLE: React.CSSProperties = {
   padding: '10px 18px',
   font: 'inherit',
-  fontFamily: 'system-ui, sans-serif',
+  fontFamily: FONT_BODY,
   fontSize: 15,
   fontWeight: 600,
   border: 'none',
@@ -83,5 +84,5 @@ export function TabBar({ tabs }: { tabs: TabSpec[] }) {
 
 /** The shared body text treatment — what the report pages set on their roots. */
 export function PageBody({ children }: { children: React.ReactNode }) {
-  return <div style={{ font: '14px/1.45 system-ui, sans-serif' }}>{children}</div>;
+  return <div style={{ font: `14px/1.45 ${FONT_BODY}` }}>{children}</div>;
 }

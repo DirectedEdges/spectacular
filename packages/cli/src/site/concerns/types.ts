@@ -10,8 +10,9 @@ export interface NavPlacement {
    * Which nav list the page joins:
    *  - `foundations` — the Foundations section's left nav
    *  - `components`  — the Components section's left nav, above the component list
+   *  - `versions`    — the Versions section's left nav, one entry per release
    */
-  area: 'foundations' | 'components';
+  area: 'foundations' | 'components' | 'versions';
   label: string;
 }
 

@@ -28,6 +28,7 @@ const LIB_FILES = [
   'nav.ts',
   'page.tsx',
   'code.tsx',
+  'markdown.tsx',
   'csf.ts',
   'docblocks.tsx',
   'Dot.tsx',
