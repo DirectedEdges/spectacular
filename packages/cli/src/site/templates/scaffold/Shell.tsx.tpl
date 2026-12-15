@@ -157,15 +157,13 @@ function LeftNav({ pathname }: { pathname: string }) {
   return (
     <nav
       style={{
+        // In the page flow on purpose: the nav and the content share one
+        // scroll rather than scrolling independently.
         width: 240,
         flexShrink: 0,
         padding: '16px 8px',
         borderRight: '1px solid rgba(128,128,128,0.25)',
-        overflowY: 'auto',
         font: '13px/1.6 system-ui, sans-serif',
-        position: 'sticky',
-        top: 49,
-        maxHeight: 'calc(100vh - 49px)',
         boxSizing: 'border-box',
       }}
     >
