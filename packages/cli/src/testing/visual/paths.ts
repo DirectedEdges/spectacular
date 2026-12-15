@@ -1,6 +1,6 @@
 // Where visual-testing state lives, and the small file helpers every stage
 // shares. State is the workspace's own `testing/visual/` directory — NOT under
-// storybook/, which `specs storybook` generates wholesale and `init --force`
+// site/, which `specs site` generates wholesale and `init --force`
 // rewrites; a hand-tuned ignore file kept there is a file waiting to be
 // overwritten.
 //
@@ -17,7 +17,7 @@
 // is one platform's output, and the trees are deleted and rebuilt per platform.
 import fs from 'fs-extra';
 import path from 'path';
-import { resolveWorkspace, type Workspace } from '../../storybook/workspace.js';
+import { resolveWorkspace, type Workspace } from '../../site/workspace.js';
 import { kindDir, type SpecKind, type Target } from './types.js';
 
 export interface VisualWorkspace {
@@ -72,6 +72,6 @@ export function writeJson(file: string, value: unknown): void {
   fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
 }
 
-// The Storybook port lives in ../../storybook/port.ts, resolved once for every
+// The site port lives in ../../site/port.ts, resolved once for every
 // command that needs it. This file used to carry a second copy of the regex
 // that reads it out of the scaffolded npm script.

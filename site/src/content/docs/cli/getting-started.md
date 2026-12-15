@@ -32,7 +32,7 @@ It handles install, config, token setup, fetch, curation, the first build, and a
 
 ## Step 1: Install
 
-Spectacular CLI requires **[Node.js 20.19+](https://nodejs.org/)** (Node 22 LTS recommended — the Storybook host `specs storybook init` scaffolds will not start on anything older). Install it if you haven't already, then install Spectacular CLI globally:
+Spectacular CLI requires **[Node.js 20.19+](https://nodejs.org/)** (Node 22 LTS recommended — the site host `specs site init` scaffolds will not start on anything older). Install it if you haven't already, then install Spectacular CLI globally:
 
 ```bash
 npm install -g @directededges/specs-cli

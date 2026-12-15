@@ -188,7 +188,7 @@ Say the refetch is coming before you start. Images are large — a curated photo
     |---|---|---|
     | The entries exist, by name | `data/cache/images.yaml` | one entry per image, keyed by hash, each with a `name` and an `origin` |
     | The bytes exist | `assets/images/` | one hash-named file per entry that has a `src` |
-    | A human can see them | Storybook **Foundations → Images** | the grid, named, after `specs storybook publish` |
+    | A human can see them | the site page **Foundations → Images** | the grid, named, after `specs site publish` |
 
     Report the counts by origin, because they are different claims:
 
@@ -197,7 +197,7 @@ Say the refetch is coming before you start. Images are large — a curated photo
     - `origin: [component]` — from `generate --get-images`, which is a separate run
     - an entry with **no `src`** — found, but its bytes did not arrive. A legitimate state, not a failure; nothing prunes it, and a re-run picks it up
 
-    An image with an empty `origin` on the Storybook page is a file on disk that no producer recorded — usually a leftover from an older run, and worth naming rather than ignoring.
+    An image with an empty `origin` on the Images page is a file on disk that no producer recorded — usually a leftover from an older run, and worth naming rather than ignoring.
 
     If nothing resolved as `pageFrame` at all, do not widen the pattern blindly: take one frame you proved in step 4, compare its name against the pattern character by character, and confirm from the payload that it really is a direct page child. Those two are the usual culprits, in that order.
 

@@ -5,7 +5,7 @@ description: "Pixel-diff the components your workspace emits — against the Fig
 
 <script>document.querySelector('#_top').insertAdjacentHTML('beforeend',' <span class="sl-badge experimental-badge">Experimental</span>')</script>
 
-The code your workspace emits renders somewhere — and the only way to know it renders *right* is to look. Visual testing automates the looking: it screenshots every component variant in your Storybook and pixel-diffs each one against a baseline, so a regeneration tells you what changed instead of making you scroll and squint.
+The code your workspace emits renders somewhere — and the only way to know it renders *right* is to look. Visual testing automates the looking: it screenshots every component variant on your site and pixel-diffs each one against a baseline, so a regeneration tells you what changed instead of making you scroll and squint.
 
 It answers two different questions, against two different baselines:
 
@@ -24,9 +24,9 @@ Five stages, each its own subcommand because each has a different cost — re-sc
 
 | Stage | What it does | Cost |
 |---|---|---|
-| `manifest` | Finds each spec's node in your fetched Figma data, enumerates its variants, and works out which Storybook story renders each one | seconds |
+| `manifest` | Finds each spec's node in your fetched Figma data, enumerates its variants, and works out which emitted story renders each one | seconds |
 | `baseline` | Downloads a Figma image of every variant — **only when you run it**, never automatically | minutes, uses your Figma API quota |
-| `shoot` | Screenshots each variant's story in your running Storybook | minutes |
+| `shoot` | Screenshots each variant’s story on your running site | minutes |
 | `diff` | Compares each baseline/render pair, scores pass or fail, writes the report | seconds |
 | `accept` | Promotes renders you've reviewed into the regression baseline | instant |
 
@@ -34,11 +34,11 @@ A pair passes when its dimensions match and its pixel difference is under the th
 
 Components and compositions are both covered. A component yields one pair per variant; a composition — a full page or pattern — is a single frame and yields one pair. **Composition results are informational**: a page is built from components, so when a component is off, every page using it looks off too. Their rows carry full pixel counts but never fail a run — fix the components first.
 
-Each emitted platform is measured separately. One Figma export is the design for all of them, but React and Web Components each get their own screenshots, diffs and report, so `shoot`, `diff`, `accept` and the bare command take `--target <react|webcomponents>` — defaulting to `react`. One Storybook serves every platform's stories, so the target picks which stories to shoot rather than which server to talk to. No stage does both platforms at once: one that did would overwrite one platform's screenshots with the other's.
+Each emitted platform is measured separately. One Figma export is the design for all of them, but React and Web Components each get their own screenshots, diffs and report, so `shoot`, `diff`, `accept` and the bare command take `--target <react|webcomponents>` — defaulting to `react`. One site serves every platform’s stories, so the target picks which stories to shoot rather than which server to talk to. No stage does both platforms at once: one that did would overwrite one platform's screenshots with the other's.
 
 ## Where you see results
 
-Each mode and platform writes its own report, and your [workspace Storybook](/storybook/) publishes a page per report:
+Each mode and platform writes its own report, and your [workspace site](/site/) publishes a page per report:
 
 - **Testing → React: Fidelity to Figma**
 - **Testing → React: Changes vs Accepted**
@@ -59,6 +59,6 @@ Every entry requires a `note:` saying why. These entries suppress real signal, a
 
 ## What it costs you
 
-The CLI ships no browser and no image library. `specs testing visual init` writes a small `package.json` into `testing/visual/` declaring Playwright, pixelmatch and pngjs, alongside the seeded `visual-ignore.yaml`; you run one install there, the same way the [Storybook host](/storybook/) works. Everything except `shoot` runs with nothing installed.
+The CLI ships no browser and no image library. `specs testing visual init` writes a small `package.json` into `testing/visual/` declaring Playwright, pixelmatch and pngjs, alongside the seeded `visual-ignore.yaml`; you run one install there, the same way the [site host](/site/) works. Everything except `shoot` runs with nothing installed.
 
 Baseline capture is the one stage that spends something of yours — Figma API quota — which is why it never runs implicitly: not from the bare command, not from a watcher, not from [`specs build` or `specs run`](/cli/commands/build/). It runs when you type it, and it scopes itself: `status` compares a per-spec fingerprint of your fetched Figma data against what each baseline was captured from, so after a refetch, `baseline` recaptures the three designs that changed rather than the whole catalog.

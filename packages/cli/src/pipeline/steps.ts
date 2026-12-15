@@ -12,7 +12,7 @@ import fs from 'fs-extra';
 import path from 'path';
 import type { Step, StepContext, StepInput } from './types.js';
 import { StepError } from './types.js';
-import type { Workspace } from '../storybook/workspace.js';
+import type { Workspace } from '../site/workspace.js';
 import { resolveSpecsLayout, SPEC_KINDS, dirNameFor } from '../utilities/specsLayout.js';
 
 /**
@@ -162,7 +162,7 @@ const generate: Step = {
  *
  * Sits between `generate` and the target stages, which is where both its edges
  * put it: it reads `specs/`, so it cannot precede `generate`, and
- * `storybook publish` publishes a page per report, so it cannot follow the step
+ * `site publish` publishes a page per report, so it cannot follow the step
  * that consumes what it writes. That makes it the only edge in the chain between
  * two local steps — everything else reads `specs/` or `data/` directly.
  *
@@ -246,18 +246,18 @@ function targetStep(id: 'react' | 'webcomponents', tree: string): Step {
   };
 }
 
-const storybook: Step = {
-  id: 'storybook',
-  label: 'storybook publish',
+const site: Step = {
+  id: 'site',
+  label: 'site publish',
   active: ws => ws.scaffolded,
-  inactiveBecause: () => 'no Storybook host scaffolded',
+  inactiveBecause: () => 'no site host scaffolded',
   inputs: ws => {
     // `content-overrides/` is an input, not just somewhere a person keeps
     // files. Publish decides whether to write a generated page by whether an
     // override shadows it, so adding one has to re-run publish — otherwise the
     // page it replaces sits there stale until something else happens to
     // trigger a pass.
-    const overrides = path.join(ws.storybookDir, 'content-overrides');
+    const overrides = path.join(ws.siteDir, 'content-overrides');
     return [
       { path: ws.specsDir, scope: () => null },
       ...configInput(ws),
@@ -265,9 +265,9 @@ const storybook: Step = {
       ...(fs.existsSync(overrides) ? [{ path: overrides, scope: () => null }] : []),
     ];
   },
-  outputs: ws => [path.join(ws.storybookDir, 'content')],
+  outputs: ws => [path.join(ws.siteDir, 'content')],
   async run(context) {
-    const { publish } = await import('../storybook/publish.js');
+    const { publish } = await import('../site/publish.js');
     const result = await publish(context.workspace);
     const changed = Object.values(result.concerns).reduce((sum, counts) => sum + counts.changed, 0);
     return { detail: changed > 0 ? `${changed} file${changed === 1 ? '' : 's'} changed` : 'already current' };
@@ -315,7 +315,7 @@ export const STEPS: readonly Step[] = [
   analyze,
   targetStep('react', 'react'),
   targetStep('webcomponents', 'webcomponents'),
-  storybook,
+  site,
   render,
 ];
 

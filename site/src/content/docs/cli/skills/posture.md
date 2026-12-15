@@ -1,19 +1,19 @@
 ---
 title: "posture"
-description: "Bring the live authoring posture up — emit and Storybook, detached and verified"
+description: "Bring the live authoring posture up — emit and the site, detached and verified"
 ---
 
-A skill that turns on the live emit chain authoring runs against: saving a spec re-emits it to every platform target and refreshes Storybook. It is idempotent, so it is safe to run whenever the posture might be down.
+A skill that turns on the live emit chain authoring runs against: saving a spec re-emits it to every platform target and refreshes the site. It is idempotent, so it is safe to run whenever the posture might be down.
 
 Installed by [`specs skills install`](/cli/commands/skills/) as `.claude/skills/specs-cli.posture/`, then invoked in Claude Code.
 
 ## Prerequisites
 
-[`specs-cli.primer`](/cli/commands/skills/). A workspace with a `storybook/` directory, which [`specs build`](/cli/commands/build/) creates.
+[`specs-cli.primer`](/cli/commands/skills/). A workspace with a `site/` directory, which [`specs build`](/cli/commands/build/) creates.
 
 ## Outline
 
-- Reads the Storybook port from `storybook/package.json` — the script pins it with `-p <port>`, and it is never guessed.
+- Reads the site port from `site/astro.config.mjs` — the config pins it as a `port:` literal, and it is never guessed.
 - Curls that port. If it answers, the posture is up and the skill stops there.
 - Starts [`specs run`](/cli/commands/run/) detached if it is not, logging to `.posture/specs-run.log`.
 - Polls the port until it answers, and on timeout reports the log tail rather than retrying blind.
@@ -28,5 +28,5 @@ Rendering is an explicit once-per-component step that [`component.author`](/cli/
 ## Related
 
 - [`run`](/cli/commands/run/) — the command the posture is built on
-- [`storybook`](/cli/commands/storybook/) — the surface it serves
+- [`site`](/cli/commands/site/) — the surface it serves
 - [Authoring a component](/guides/authoring-a-component/) — the round that assumes it is on

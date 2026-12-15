@@ -328,14 +328,14 @@ Neither failure raises an error. Where the constraint does not hold, declare no 
 
 ## `storybook`
 
-Conventions for the workspace Storybook (`specs storybook`) — how its pages
-present, and where it serves. Authored at `config/conventions/storybook.yaml` —
+Conventions for the workspace site (`specs site`) — how its pages
+present, and where it serves. Authored at `config/conventions/site.yaml` —
 a reserved basename beside the platform files. Top-level keys are concerns,
 mostly publish concerns (`color`, `typography`, `icons`, …), each holding that
 concern's feature settings:
 
 ```yaml
-# config/conventions/storybook.yaml
+# config/conventions/site.yaml
 host:
   port: 6101          # the address this workspace's Storybook answers at
 color:
@@ -348,7 +348,7 @@ is unstable while pages take shape, so the contract fixes only the file, the
 concern keying, and one behavioural rule — a consumer ignores an unknown
 concern or feature **only with a warning naming it**. The concern
 implementation validates its own feature values under the same rule, and the
-feature vocabulary is documented with the [Storybook pages](/storybook/) rather
+feature vocabulary is documented with the [Site pages](/site/) rather
 than here.
 
 ### `host`
@@ -359,8 +359,8 @@ reason to declare it is that it stops moving: someone maintaining several
 workspaces gets a localhost per workspace that is the same every day and can
 be bookmarked.
 
-It is read by every command that needs the address — `specs storybook init`
-writes it into the generated npm script, `specs storybook dev` and `specs run`
+It is read by every command that needs the address — `specs site init`
+writes it into the generated Astro config, `specs site dev` and `specs run`
 serve on it, and [`specs testing visual shoot`](/cli/commands/testing/) points
 the browser at it. Resolution runs most-explicit-first:
 
@@ -370,7 +370,7 @@ the browser at it. Resolution runs most-explicit-first:
 4. `6006`
 
 The declaration outranks the scaffolded script deliberately. The script is a
-generated file that `specs storybook init --force` rewrites, so before the port
+generated file that `specs site init --force` rewrites, so before the port
 could be declared, a rewrite silently moved a workspace off its address — and
 took the screenshot runner with it, since that read the same script.
 

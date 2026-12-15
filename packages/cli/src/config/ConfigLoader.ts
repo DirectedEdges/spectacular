@@ -80,6 +80,15 @@ const PRIMITIVES_FILE_RETIRED = 'primitives';
  * is a sibling of the platform files and no platform may take this id.
  */
 const SPECS_FILE = 'specs';
+/**
+ * Site presentation conventions (ADR-098): `site.yaml` is the current name;
+ * `storybook.yaml` is the retired spelling, still read for one release so an
+ * existing workspace keeps its presentation choices through the cutover. Both
+ * resolve into the one `storybook` slot on {@link ResolvedConventions} — the
+ * slot keeps its schema name until the schema's own rename ships — and when
+ * both files exist, `site.yaml` wins with a warning.
+ */
+const SITE_FILE = 'site';
 const STORYBOOK_FILE = 'storybook';
 
 /** Extensions accepted for each split-configuration file, in priority order. */
@@ -329,6 +338,7 @@ export class ConfigLoader {
     let primitives: unknown;
     let specs: unknown;
     let storybook: unknown;
+    let site: unknown;
     for (const entry of fs.readdirSync(conventionsDir).sort()) {
       const ext = path.extname(entry).slice(1);
       if (!(CONFIG_FILE_EXTENSIONS as readonly string[]).includes(ext)) continue;
@@ -353,8 +363,14 @@ export class ConfigLoader {
         specs = this.parseFile(file);
         continue;
       }
-      // Third reserved basename (ADR-098): workspace Storybook presentation.
-      // Read here rather than falling through as a platform named 'storybook'.
+      // Third reserved basename (ADR-098): workspace site presentation —
+      // `site.yaml`, with the retired `storybook.yaml` spelling still read for
+      // one release. Read here rather than falling through as platforms named
+      // 'site' or 'storybook'.
+      if (id === SITE_FILE) {
+        site = this.parseFile(file);
+        continue;
+      }
       if (id === STORYBOOK_FILE) {
         storybook = this.parseFile(file);
         continue;
@@ -363,7 +379,10 @@ export class ConfigLoader {
       // file and there is no merge rule to define.
       byPlatform[id] = this.parseFile(file);
     }
-    return { byPlatform, primitives, specs, storybook };
+    if (site !== undefined && storybook !== undefined) {
+      console.warn(`⚠ config/${CONVENTIONS_DIR}/ holds both site.yaml and storybook.yaml — site.yaml wins; delete storybook.yaml.`);
+    }
+    return { byPlatform, primitives, specs, storybook: site ?? storybook };
   }
 
   /**
@@ -458,7 +477,7 @@ export class ConfigLoader {
    */
   private resolveStorybook(parsed: unknown): StorybookConventions | undefined {
     if (parsed === undefined || parsed === null) return undefined;
-    const where = `conventions/${STORYBOOK_FILE}.yaml`;
+    const where = `conventions/${SITE_FILE}.yaml`;
     if (typeof parsed !== 'object' || Array.isArray(parsed)) {
       console.warn(`⚠ ${where}: expected concern-keyed mappings at the top level. Ignoring the file.`);
       return undefined;

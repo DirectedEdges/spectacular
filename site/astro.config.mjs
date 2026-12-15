@@ -8,6 +8,16 @@ export default defineConfig({
   site: 'https://spectacular.systems',
   server: { port: 4323 },
   redirects: {
+    // The workspace UI moved hosts: Storybook → the generated site (project 058)
+    '/storybook/': '/site/',
+    '/storybook/overview/': '/site/overview/',
+    '/storybook/foundations/': '/site/foundations/',
+    '/storybook/components/': '/site/components/',
+    '/storybook/analysis/': '/site/foundations/',
+    '/storybook/versioning/': '/versioning/',
+    '/storybook/customization/': '/site/customization/',
+    '/storybook/technical-details/': '/site/technical-details/',
+    '/cli/commands/storybook/': '/cli/commands/site/',
     // Page renamed when the glyphs convention outgrew the single name pattern (ADR-103)
     '/settings/glyph-name-pattern/': '/settings/glyphs/',
     // Retired (#849) — per-key CSS claims live in the generated, guard-checked
@@ -315,18 +325,16 @@ export default defineConfig({
               ],
             },
             {
-              label: 'Storybook',
+              label: 'Site',
               collapsed: true,
               items: [
-                { label: 'Overview', slug: 'storybook' },
-                { label: 'Getting Started', slug: 'storybook/overview' },
-                { label: 'Foundations', slug: 'storybook/foundations' },
-                { label: 'Components', slug: 'storybook/components' },
-                { label: 'Analysis', slug: 'storybook/analysis' },
-                { label: 'Versioning', slug: 'storybook/versioning' },
-                { label: 'Customization', slug: 'storybook/customization' },
-                { label: 'Technical Details', slug: 'storybook/technical-details' },
-                { label: 'Commands', slug: 'cli/commands/storybook' },
+                { label: 'Overview', slug: 'site' },
+                { label: 'Getting Started', slug: 'site/overview' },
+                { label: 'Foundations', slug: 'site/foundations' },
+                { label: 'Components', slug: 'site/components' },
+                { label: 'Customization', slug: 'site/customization' },
+                { label: 'Technical Details', slug: 'site/technical-details' },
+                { label: 'Commands', slug: 'cli/commands/site' },
               ],
             },
             {

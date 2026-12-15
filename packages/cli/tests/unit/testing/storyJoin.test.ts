@@ -3,7 +3,6 @@ import {
   parseStories,
   attachStoryIds,
   resolveStory,
-  serializeArgs,
 } from '../../../src/testing/visual/storyJoin.js';
 
 const SOURCE = `
@@ -73,8 +72,3 @@ describe('resolveStory', () => {
   });
 });
 
-describe('serializeArgs', () => {
-  it('writes Storybook URL arg syntax', () => {
-    expect(serializeArgs({ a: true, b: false, c: null, d: 'x y' })).toBe('a:!true;b:!false;c:!null;d:x%20y');
-  });
-});

@@ -11,8 +11,8 @@
 // process per step throws that away every time.
 import fs from 'fs-extra';
 import path from 'path';
-import { resolveWorkspace, type Workspace } from '../storybook/workspace.js';
-import { serveStorybook } from '../storybook/serve.js';
+import { resolveWorkspace, type Workspace } from '../site/workspace.js';
+import { serveSite } from '../site/serve.js';
 import type { Step, StepContext } from './types.js';
 import { StepError } from './types.js';
 import { entryFor, fromEntry, resolvePlan, watchPaths, writtenBy, type PlanOptions } from './plan.js';
@@ -176,16 +176,16 @@ export async function run(workspace: Workspace, options: DriveOptions = {}): Pro
   console.log('');
   await runSteps(plan.steps, context, '');
 
-  // Storybook comes up once the content it serves is current, so it never
-  // starts against a half-written tree. Skipping the storybook step skips the
+  // The site comes up once the content it serves is current, so it never
+  // starts against a half-written tree. Skipping the site step skips the
   // server with it — asking not to publish and getting a server anyway would be
   // a server showing content nothing is maintaining.
-  const storybookChild = plan.steps.some(step => step.id === 'storybook')
-    ? serveStorybook(workspace, 'specs run')
+  const siteChild = plan.steps.some(step => step.id === 'site')
+    ? serveSite(workspace, 'specs run')
     : null;
-  if (storybookChild) {
+  if (siteChild) {
     const stop = () => {
-      storybookChild.kill('SIGINT');
+      siteChild.kill('SIGINT');
       process.exit(0);
     };
     process.on('SIGINT', stop);
@@ -245,14 +245,14 @@ export async function run(workspace: Workspace, options: DriveOptions = {}): Pro
         console.log(`[specs run] ${added.join(' and ')} ${added.length === 1 ? 'is' : 'are'} back — added to the chain`);
       }
 
-      // Storybook decides which platform trees to glob when it boots, and never
-      // again — `main.ts` runs `existsSync` once. So a tree that appears while
-      // the server is up gets emitted by the chain and shown by nobody, which
-      // reads as the emit having silently failed. The chain cannot fix that from
-      // here; say what will.
+      // The story route's module globs are read when the server boots. A tree
+      // that appears while the server is up gets emitted by the chain, and the
+      // pages show it on publish — but the story modules may need a restart to
+      // enter the glob. Say what will fix it rather than letting the emit read
+      // as silently failed.
       const platformChanged = [...added, ...dropped].some(id => id === 'react' || id === 'webcomponents');
-      if (platformChanged && storybookChild) {
-        console.log('[specs run] Storybook reads which platform trees to show once, at startup — restart `specs run` for this to appear in it');
+      if (platformChanged && siteChild) {
+        console.log('[specs run] A platform tree appeared or vanished — restart `specs run` if its stories do not show.');
       }
     }
 

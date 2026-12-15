@@ -90,7 +90,7 @@ By the end of a round the component exists on every surface your workspace emits
 | React | [`specs react`](/cli/commands/react/) | On save |
 | Web Components | [`specs webcomponents`](/cli/commands/webcomponents/) | On save |
 | CSS | both emitters | On save |
-| Storybook | [`specs storybook`](/cli/commands/storybook/) | On save |
+| The site | [`specs site`](/cli/commands/site/) | On save |
 | Examples | `examples.yaml`, through both emitters | On save |
 | Analysis | [`specs analyze`](/cli/commands/analyze/) | Re-run when the catalogue changes |
 
