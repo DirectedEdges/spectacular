@@ -12,6 +12,7 @@ import { createRoot } from 'react-dom/client';
 import { Butterfly } from './lib/Butterfly';
 import { overviewHref } from './lib/nav';
 import { PageTitle, TabBar, PAGE_MAX_WIDTH } from './lib/page';
+import { highlight } from './lib/code';
 
 // Parked with the token picker — restore the ./tokenCatalog.json import to re-enable.
 const TOKEN_CATALOG: any = {};
@@ -35,6 +36,14 @@ const CSS = `
 .sxov .space-toggle { position:absolute; top:10px; right:10px; z-index:6; font:inherit; font-size:12px; font-weight:600; color:var(--ink-2);
   background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; }
 .sxov .space-toggle:hover { color:var(--ink); }
+.sxov .stage-wrap { position:relative; }
+.sxov .code-toggle { position:absolute; bottom:10px; right:10px; z-index:6; font:inherit; font-size:12px; font-weight:600; color:var(--ink-2);
+  background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; }
+.sxov .code-toggle:hover { color:var(--ink); }
+.sxov .code-panel { border-top:1px solid var(--border); background:#1e1e1e; }
+.sxov .code-panel pre { margin:0; padding:14px 16px; overflow:auto; font-size:12.5px; line-height:1.55; background:transparent !important; }
+.sxov .code-panel code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.sxov .code-panel.sx-plain { color:#d4d4d4; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; line-height:1.55; padding:14px 16px; white-space:pre; overflow:auto; }
 .sxov .space-toggle[aria-pressed="true"] { background:var(--bar); border-color:var(--bar); color:#fff; }
 .sxov .space-layer { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
 /* Chrome-inspector hatching for padding and flex-gap regions. Blocks take the
@@ -226,14 +235,18 @@ const CSS = `
 const MARKUP = `
 <div class="section">
   <button class="space-toggle" type="button" aria-pressed="false">Spacing</button>
-  <div class="stage">
-    <div class="stage-inner">
-      <svg class="anno-svg" aria-hidden="true"></svg>
-      <div class="render-host"></div>
-      <div class="space-layer"></div>
-      <div class="anno-layer"></div>
+  <div class="stage-wrap">
+    <div class="stage">
+      <div class="stage-inner">
+        <svg class="anno-svg" aria-hidden="true"></svg>
+        <div class="render-host"></div>
+        <div class="space-layer"></div>
+        <div class="anno-layer"></div>
+      </div>
     </div>
+    <button class="code-toggle" type="button">Show code</button>
   </div>
+  <div class="code-panel" hidden></div>
   <div class="split">
     <div class="split-handle" role="separator" aria-orientation="vertical" aria-label="Resize anatomy and props panes"></div>
     <div class="pane pane-left">
@@ -1181,6 +1194,50 @@ function engine(root: HTMLElement): void {
     drawSpacing();
   });
 
+  // ---------------- show code
+  // The current configuration as the JSX a consumer would write: the same
+  // args the stage renders, over the story's own, serialized under the old
+  // Storybook jsx rules — attributes inline to 200 chars, internals dropped.
+  function jsxForProps(props: any): string {
+    const meta: any = (reactStories as any)?.default ?? {};
+    const tag = meta.component?.displayName || meta.component?.name || pageHeading.replace(/[^A-Za-z0-9]+/g, "");
+    const args: any = { ...(meta.args ?? {}), ...((reactStories as any)?.Default?.args ?? {}), ...mapArgsForReact(props) };
+    delete args.key; delete args.ref;
+    const children = args.children; delete args.children;
+    const attrs: string[] = [];
+    for (const [k, v] of Object.entries(args)) {
+      if (v === undefined || v === null) continue;
+      if (typeof v === "string") attrs.push(`${k}=${JSON.stringify(v)}`);
+      else if (v === true) attrs.push(k);
+      else if (typeof v === "number" || typeof v === "boolean") attrs.push(`${k}={${String(v)}}`);
+      else if (typeof v === "object") attrs.push(`${k}={${JSON.stringify(v)}}`);
+    }
+    const inline = `<${tag}${attrs.length ? " " + attrs.join(" ") : ""}`;
+    const multiline = inline.length > 200;
+    const open = multiline ? `<${tag}\n  ${attrs.join("\n  ")}\n` : inline;
+    const childText = typeof children === "string" ? children : children != null ? "{…}" : "";
+    if (!childText) return multiline ? `${open}/>` : `${open} />`;
+    return `${open}>\n  ${childText}\n</${tag}>`;
+  }
+
+  const codeToggle = q(".code-toggle") as HTMLButtonElement;
+  const codePanel = q(".code-panel") as HTMLElement;
+  let codeOn = false;
+  if (!DefaultStory) codeToggle.style.display = "none";
+  async function refreshCode(): Promise<void> {
+    if (!codeOn) return;
+    const code = jsxForProps(state);
+    const html = await highlight(code, "tsx");
+    if (html) { codePanel.classList.remove("sx-plain"); codePanel.innerHTML = html; }
+    else { codePanel.classList.add("sx-plain"); codePanel.textContent = code; }
+  }
+  codeToggle.addEventListener("click", () => {
+    codeOn = !codeOn;
+    codePanel.hidden = !codeOn;
+    codeToggle.textContent = codeOn ? "Hide code" : "Show code";
+    void refreshCode();
+  });
+
   // The React artwork commits asynchronously — measure on the next frames and
   // once more after images and fonts settle.
   function scheduleAnnotations(): void {
@@ -1276,6 +1333,7 @@ function engine(root: HTMLElement): void {
   function update(rebuildProps = true): void {
     currentResolved = resolve(state);
     renderComponent(state, currentResolved);
+    void refreshCode();
     renderTree(state, currentResolved);
     if (rebuildProps) renderProps();
     showPane();
