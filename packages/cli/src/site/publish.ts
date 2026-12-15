@@ -166,15 +166,15 @@ function buildNav(ws: Workspace, routes: CollectedRoute[]): string {
   }
   const components = new Map<string, ListEntry>();
   const compositions = new Map<string, ListEntry>();
+  // Sub entries attach after the loop, so a child published before its parent
+  // still lands under it.
+  const pendingSubs: Array<{ kind: string; parentSlug: string; title: string; href: string }> = [];
   for (const r of routes) {
     const c = r.route.component;
     if (!c) continue;
     const list = c.kind === 'composition' ? compositions : components;
     if (c.subSlug) {
-      // A subcomponent page nests under its parent's entry; the parent's own
-      // Overview route always publishes before it in concern output order.
-      const parent = list.get(c.parentSlug!);
-      if (parent && c.view === 'overview') parent.subs.push({ title: c.title, href: href(r.route.urlPath) });
+      if (c.view === 'overview') pendingSubs.push({ kind: c.kind, parentSlug: c.parentSlug!, title: c.title, href: href(r.route.urlPath) });
       continue;
     }
     const entry = list.get(c.slug) ?? { title: c.title, slug: c.slug, href: href(r.route.urlPath), hasVisualTests: false, subs: [] };
@@ -188,6 +188,11 @@ function buildNav(ws: Workspace, routes: CollectedRoute[]): string {
       if (!list.has(c.slug)) entry.href = href(r.route.urlPath);
     }
     list.set(c.slug, entry);
+  }
+
+  for (const sub of pendingSubs) {
+    const list = sub.kind === 'composition' ? compositions : components;
+    list.get(sub.parentSlug)?.subs.push({ title: sub.title, href: sub.href });
   }
 
   const byTitle = (a: ListEntry, b: ListEntry) => a.title.localeCompare(b.title);

@@ -329,14 +329,52 @@ function viewPages(ws: Workspace): BuiltFile[] {
     ]),
   };
 
+
+  // A spec whose own title nests it under another component — `DS Accordion /
+  // Item` — routes and lists under that parent. The slashed title is the
+  // library's declared architecture (the same contract specNavFolder reads);
+  // nothing is inferred from folder-key spellings. Slugs are assigned in a
+  // prepass so a child finds its parent whatever order the folders sort in,
+  // and a child whose prefix no spec owns stays flat rather than guessed.
+  const segsOf = (s: { navFolder: string }) => s.navFolder.split('/').slice(1);
+  const parentSlugByPath = new Map<string, string>();
+  const slugByKey = new Map<string, string>();
+  for (const spec of specs) {
+    const segs = segsOf(spec);
+    if (spec.kind === 'component' && segs.length > 1) continue;
+    const slug = slugFor(taken, spec.key, specDisplayName(spec.navFolder));
+    slugByKey.set(spec.key, slug);
+    if (spec.kind === 'component') parentSlugByPath.set(segs.join('/'), slug);
+  }
+  for (const spec of specs) {
+    const segs = segsOf(spec);
+    if (!(spec.kind === 'component' && segs.length > 1)) continue;
+    if (parentSlugByPath.has(segs.slice(0, -1).join('/'))) continue;
+    slugByKey.set(spec.key, slugFor(taken, spec.key, specDisplayName(spec.navFolder)));
+  }
   for (const spec of specs) {
     // The kind as the report keys it, and as the specs/ directory names it —
     // plural, where SpecKind is singular.
     const kindDir = spec.kind === 'component' ? 'components' : 'compositions';
     const dir = path.join(spec.kind, spec.key);
     const displayName = specDisplayName(spec.navFolder);
-    const slug = slugFor(taken, spec.key, displayName);
-    const routeBase = spec.kind === 'component' ? `components/${slug}` : `compositions/${slug}`;
+    const segs = segsOf(spec);
+    const parentSlug =
+      spec.kind === 'component' && segs.length > 1 ? parentSlugByPath.get(segs.slice(0, -1).join('/')) : undefined;
+    const leaf = segs[segs.length - 1];
+    const childSlug = parentSlug ? navSlug(leaf) : undefined;
+    const slug = parentSlug ?? slugByKey.get(spec.key)!;
+    const routeBase =
+      spec.kind === 'composition'
+        ? `compositions/${slug}`
+        : parentSlug
+          ? `components/${parentSlug}/${childSlug}`
+          : `components/${slug}`;
+    // How this spec appears in the component list: a child sits indented under
+    // its parent by its leaf name; everything else is its own entry.
+    const listPlacement = parentSlug
+      ? { kind: spec.kind, specKey: spec.key, title: leaf, slug: parentSlug, subSlug: childSlug, parentSlug }
+      : { kind: spec.kind, specKey: spec.key, title: displayName, slug };
 
     // Whether this spec gets a Visual Test Cases page, decided up front: the
     // Overview page's in-page tab row links to it, so both pages need the answer.
@@ -368,7 +406,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
           route: {
             urlPath: routeBase,
             title: displayName,
-            component: { kind: spec.kind, specKey: spec.key, title: displayName, slug, view: 'overview' },
+            component: { ...listPlacement, view: 'overview' as const },
           },
         });
       }
@@ -433,7 +471,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
         route: {
           urlPath: `${routeBase}/visual-tests`,
           title: `${displayName} – Visual Test Cases`,
-          component: { kind: spec.kind, specKey: spec.key, title: displayName, slug, view: 'visual-tests' },
+          component: { ...listPlacement, view: 'visual-tests' as const },
         },
       });
     }
