@@ -154,7 +154,7 @@ function ComponentTestingPage() {
 
   const s = entry.summary;
   return (
-    <div style={{ font: '13px system-ui', maxWidth: PAGE_MAX_WIDTH }}>
+    <div style={{ font: '13px system-ui', maxWidth: PAGE_MAX_WIDTH, margin: '0 auto' }}>
       {heading}
       <p style={{ color: MUTED, margin: '0 0 16px' }}>
         {new Date(report.generatedAt).toLocaleString()} · baseline: {{BASELINE_LABEL}} · scale{' '}

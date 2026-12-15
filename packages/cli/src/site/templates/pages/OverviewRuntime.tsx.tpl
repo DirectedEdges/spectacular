@@ -1515,7 +1515,7 @@ function OverviewPage() {
     engine(ref.current);
   }, []);
   return (
-    <div style={{ maxWidth: PAGE_MAX_WIDTH }}>
+    <div style={{ maxWidth: PAGE_MAX_WIDTH, margin: '0 auto' }}>
       <style>{CSS}</style>
       <PageTitle>{pageHeading}</PageTitle>
       <TabBar

@@ -214,7 +214,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <div style={{ display: 'flex', flex: 1, alignItems: 'stretch' }}>
         <LeftNav pathname={pathname} />
         <main style={{ flex: 1, minWidth: 0, padding: 24, boxSizing: 'border-box' }}>
-          {children}
+          {/* One content column for every page: capped and centered. */}
+          <div style={{ maxWidth: 1200, margin: '0 auto' }}>{children}</div>
         </main>
       </div>
     </div>

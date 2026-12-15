@@ -5,8 +5,8 @@
 // every published page, so pages cannot drift apart on either.
 import * as React from 'react';
 
-/** Page content never grows past this; the Overview stage reads as a page, not a bleed. */
-export const PAGE_MAX_WIDTH = 1440;
+/** Page content never grows past this, and centers once it does. */
+export const PAGE_MAX_WIDTH = 1200;
 
 export function PageTitle({ children }: { children: React.ReactNode }) {
   return <h1 style={{ font: '700 28px/1.2 system-ui, sans-serif', margin: '8px 0 0' }}>{children}</h1>;
