@@ -109,7 +109,6 @@ const CSS = `
 .props-report .set-comps { margin-top: 10px; display: grid; gap: 6px; font-size: 12px; }
 .props-report .set-comps .srow { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .props-report .set-comps .tag { opacity: 0.6; font-weight: 600; white-space: nowrap; }
-.props-report .slot-filters { display: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
 .props-report .count-note { font-size: 12.5px; opacity: 0.6; margin-left: auto; }
 .props-report .table-scroll { overflow-x: auto; }
 .props-report table.data { border-collapse: collapse; width: 100%; font-size: 13px; }
@@ -405,47 +404,6 @@ function PropsPage() {
       </TableGrid>
 
       <ShowMore total={total} state={state} noun={isName ? 'names' : 'components'} />
-
-      <Slots />
-    </div>
-  );
-}
-
-function Slots() {
-  const [f, setF] = React.useState<'all' | 'constrained' | 'open'>('all');
-  const rows = DATA.slots.filter((sl) => f === 'all' || (f === 'constrained' ? !!sl.anyOf : !sl.anyOf));
-  if (DATA.slots.length === 0) return null;
-  const constrained = DATA.slots.filter((sl) => sl.anyOf).length;
-  return (
-    <div style={{ marginTop: 32 }}>
-      <h2 style={{ fontSize: 17, fontWeight: 700, margin: 0 }}>Slots</h2>
-      <p className="sub">
-        Every slot and what it accepts. A constrained slot names the components allowed to fill it; an open slot takes anything.
-      </p>
-      <div className="slot-filters">
-        {(['all', 'constrained', 'open'] as const).map((k) => (
-          <FilterChip key={k} label={k[0].toUpperCase() + k.slice(1)} active={f === k} onClick={() => setF(k)} />
-        ))}
-        <span className="count-note">
-          {rows.length} of {DATA.slots.length} slots · {constrained} constrained, {DATA.slots.length - constrained} open
-        </span>
-      </div>
-      <div className="table-scroll">
-        <table className="data">
-          <thead><tr><th>Component</th><th>Slot</th><th>Accepts</th></tr></thead>
-          <tbody>
-            {rows.map((sl, i) => (
-              <tr key={i}>
-                <td className="mono">{sl.component}</td>
-                <td className="mono"><b>{sl.name}</b></td>
-                <td>{sl.anyOf
-                  ? <div className="sx-chips">{sl.anyOf.map((c) => <Chip key={c} label={c} />)}</div>
-                  : <span className="accepts-any">any component</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </div>
   );
 }

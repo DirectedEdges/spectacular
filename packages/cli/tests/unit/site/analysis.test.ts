@@ -210,6 +210,6 @@ describe('analysis concern build', () => {
     fs.writeFileSync(path.join(analysis, 'styling.byToken.yaml'), 'variables: {}\n');
     fs.writeFileSync(path.join(analysis, 'styling.byComponent.yaml'), '{}\n');
     const files = await analysisConcern.build(ws());
-    expect(files.map((f) => f.path)).toEqual(['Tokens.tsx', 'Props.tsx']);
+    expect(files.map((f) => f.path)).toEqual(['Tokens.tsx', 'Props.tsx', 'Slots.tsx']);
   });
 });

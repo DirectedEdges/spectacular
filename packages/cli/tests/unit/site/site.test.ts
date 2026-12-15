@@ -348,7 +348,7 @@ describe('templates', () => {
       'pages/OverviewRuntime.tsx.tpl',
       'lib/csf.ts.tpl', 'lib/jsx.ts.tpl', 'lib/docblocks.tsx.tpl', 'lib/nav.ts.tpl', 'lib/page.tsx.tpl', 'lib/code.tsx.tpl', 'lib/markdown.tsx.tpl',
       'pages/Version.tsx.tpl', 'pages/VersionsIndex.tsx.tpl',
-      'pages/ComponentStories.tsx.tpl', 'pages/ComponentSpecs.tsx.tpl',
+      'pages/ComponentStories.tsx.tpl', 'pages/ComponentSpecs.tsx.tpl', 'pages/AnalysisSlots.tsx.tpl',
     ]) {
       expect(fs.existsSync(path.join(dir, file)), file).toBe(true);
     }

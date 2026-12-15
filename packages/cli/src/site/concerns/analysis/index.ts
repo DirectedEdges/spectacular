@@ -103,12 +103,21 @@ export const analysis: Concern = {
       // Props (specs#637): the analysis data is parsed here and baked into the
       // page, so the published site fetches nothing.
       if (entry.id === 'props') {
+        const doc = read(entry.files[0]) as { slots?: unknown[] } | null;
         out.push({
           path: 'Props.tsx',
           content: renderTemplate(readTemplate('pages/AnalysisProps.tsx.tpl'), {
-            ANALYSIS_DATA: JSON.stringify(read(entry.files[0])),
+            ANALYSIS_DATA: JSON.stringify(doc),
           }),
           route: { urlPath: 'foundations/props', title: 'Props', nav: { area: 'foundations', label: 'Props' } },
+        });
+        // The slots report is its own page — slot composition is its own subject.
+        out.push({
+          path: 'Slots.tsx',
+          content: renderTemplate(readTemplate('pages/AnalysisSlots.tsx.tpl'), {
+            SLOTS_DATA: JSON.stringify(doc?.slots ?? []),
+          }),
+          route: { urlPath: 'foundations/slots', title: 'Slots', nav: { area: 'foundations', label: 'Slots' } },
         });
         continue;
       }
