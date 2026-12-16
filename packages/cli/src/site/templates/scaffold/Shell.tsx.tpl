@@ -138,7 +138,9 @@ const ICONS: Record<string, React.ReactNode> = {
   ),
   foundations: (
     <svg {...ICON_STROKE} aria-hidden="true">
-      <path d="M12 3C12 3 5.5 10.2 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.2 12 3 12 3Z" />
+      {/* A brush: the angled handle, and the loaded tip below it. */}
+      <path d="M9.1 11.9 17.1 3.8a2.85 2.85 0 1 1 4 4L13 15.9" />
+      <path d="M7.1 14.9a3 3 0 0 0-3 3c0 1.3-2.5 1.5-2 2 1.1 1.1 2.5 2 4 2a4 4 0 0 0 4-4 3 3 0 0 0-3-3Z" />
     </svg>
   ),
   compositions: (
