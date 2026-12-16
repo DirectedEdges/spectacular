@@ -102,7 +102,15 @@ export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult 
     ) {
       decls.push('border-radius: inherit');
     }
-    if (needsRelative.has(elemKey) && !decls.some(d => d.startsWith('position:'))) {
+    // A slot's content arrives at compose time, and Figma anchors an absolute
+    // child to its parent frame — so every slot element establishes the
+    // containing block its content may need. Without this, absolutely
+    // positioned slot content (an overlay badge pinned to a corner) resolves
+    // its insets against the page.
+    if (
+      (needsRelative.has(elemKey) || elemTypes[elemKey] === 'slot') &&
+      !decls.some(d => d.startsWith('position:'))
+    ) {
       decls.push('position: relative');
     }
     if (structuralKeys.has(elemKey)) {

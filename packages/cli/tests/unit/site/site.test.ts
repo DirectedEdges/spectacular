@@ -172,7 +172,7 @@ describe('buildColorData', () => {
     expect(swatches[3].unresolved).toContain('alias target');
   });
 
-  it('resolves fill styles from sampled node fills, with reasons when it cannot', () => {
+  it('resolves fill styles from sampled node fills, with reasons when it cannot — image styles omitted', () => {
     const data = buildColorData([{
       alias: 'library',
       variablesPayload: null,
@@ -180,16 +180,20 @@ describe('buildColorData', () => {
         { node_id: 's1', name: 'Brand' },
         { node_id: 's2', name: 'Photo' },
         { node_id: 's3', name: 'Unused' },
+        { node_id: 's4', name: 'Fade' },
       ],
       sampledFills: {
         s1: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 1 } }],
         s2: [{ type: 'IMAGE' }],
+        s4: [{ type: 'GRADIENT_LINEAR' }],
       },
     }])!;
     const styles = data.sources[0].styles;
+    // The image style is a photo asset, not a colour — omitted, not reported.
+    expect(styles.map((s) => s.name)).toEqual(['Brand', 'Unused', 'Fade']);
     expect(styles[0]).toMatchObject({ name: 'Brand', value: '#ff0000', unresolved: null });
-    expect(styles[1].unresolved).toContain('not a solid fill');
-    expect(styles[2].unresolved).toContain('no node');
+    expect(styles[1].unresolved).toContain('no node');
+    expect(styles[2].unresolved).toContain('not a solid fill');
   });
 });
 
