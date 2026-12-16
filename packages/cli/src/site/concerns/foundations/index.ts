@@ -4,10 +4,12 @@
 // beside them.
 import fs from 'fs-extra';
 import path from 'path';
+import yaml from 'yaml';
 import type { Concern, BuiltFile } from '../types.js';
 import type { Workspace } from '../../workspace.js';
 import { siteConventions, sourcePayloads } from '../../workspace.js';
-import { readTemplate } from '../../templates.js';
+import { readTemplate, renderTemplate } from '../../templates.js';
+import { resolveSpecsLayout } from '../../../utilities/specsLayout.js';
 import { buildColorData, type ColorSourceInput } from './color.js';
 import { buildTypographyData, type TypographySourceInput } from './typography.js';
 import { buildIconsData } from './icons.js';
@@ -234,6 +236,57 @@ export const foundations: Concern = {
         path: 'Images.tsx',
         content: readTemplate('pages/Images.tsx.tpl'),
         route: { urlPath: 'foundations/images', title: 'Images', nav: { area: 'foundations', label: 'Images' } },
+      });
+    }
+
+    // The section home: one card per topic this publish produced, plus the
+    // analysis-backed report pages, each with its library quantity for the
+    // label's count pill. The analysis documents are read here the same way
+    // the analysis concern reads them — presence decides the card.
+    const cards: Array<{ key: string; label: string; href: string; count: number; kind: string }> = [];
+    if (colors) {
+      let swatches = 0;
+      for (const source of colors.sources ?? [])
+        for (const collection of (source as { collections?: Array<{ groups?: Array<{ swatches?: unknown[] }> }> }).collections ?? [])
+          for (const group of collection.groups ?? []) swatches += (group.swatches ?? []).length;
+      cards.push({ key: 'color', label: 'Color', href: '/foundations/color/', count: swatches, kind: 'color' });
+    }
+    if (typography) {
+      cards.push({ key: 'typography', label: 'Typography', href: '/foundations/typography/', count: (typography.styles ?? []).length, kind: 'typography' });
+    }
+    if (icons) {
+      cards.push({ key: 'icons', label: 'Icons', href: '/foundations/icons/', count: (icons.present ?? []).length, kind: 'icons' });
+    }
+    if (images) {
+      cards.push({ key: 'images', label: 'Images', href: '/foundations/images/', count: (images.present ?? []).length, kind: 'images' });
+    }
+    const analysisDir = resolveSpecsLayout(ws.specsDir).analysisDir();
+    const readAnalysis = (name: string): Record<string, unknown> | undefined => {
+      const file = path.join(analysisDir, `${name}.yaml`);
+      if (!fs.existsSync(file)) return undefined;
+      try {
+        return yaml.parse(fs.readFileSync(file, 'utf-8')) as Record<string, unknown>;
+      } catch {
+        return undefined;
+      }
+    };
+    const styling = readAnalysis('styling.byToken');
+    if (styling) {
+      const count = ['variables', 'colorStyles', 'textStyles', 'effectStyles']
+        .reduce((n, k) => n + Object.keys((styling[k] as Record<string, unknown>) ?? {}).length, 0);
+      cards.push({ key: 'tokens', label: 'Tokens', href: '/foundations/tokens/', count, kind: 'link' });
+    }
+    const props = readAnalysis('props');
+    if (props) {
+      const summary = (props.summary ?? {}) as Record<string, unknown>;
+      cards.push({ key: 'props', label: 'Props', href: '/foundations/props/', count: Number(summary.uniquePropNames ?? 0), kind: 'link' });
+      cards.push({ key: 'slots', label: 'Slots', href: '/foundations/slots/', count: ((props.slots as unknown[]) ?? []).length, kind: 'link' });
+    }
+    if (cards.length) {
+      out.push({
+        path: 'FoundationsIndex.tsx',
+        content: renderTemplate(readTemplate('pages/FoundationsIndex.tsx.tpl'), { CARDS: JSON.stringify(cards) }),
+        route: { urlPath: 'foundations', title: 'Foundations' },
       });
     }
 

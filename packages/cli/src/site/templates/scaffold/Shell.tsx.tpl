@@ -104,7 +104,7 @@ type Section = 'home' | 'foundations' | 'components' | 'compositions' | 'version
 
 /** The main section a pathname belongs to, for highlighting and the open panel. */
 function sectionOf(pathname: string): Section {
-  if (pathname.startsWith('/foundations/')) return 'foundations';
+  if (pathname.startsWith('/foundations')) return 'foundations';
   if (pathname.startsWith('/compositions')) return 'compositions';
   if (pathname.startsWith('/components')) return 'components';
   if (pathname.startsWith('/versions')) return 'versions';
@@ -186,7 +186,7 @@ function railItems(): RailItem[] {
   const topHref = (label: string, fallback: string) =>
     NAV.top.find((e) => e.label.toLowerCase() === label)?.href ?? fallback;
   if (NAV.foundations.length) {
-    items.push({ key: 'foundations', label: 'Foundations', href: topHref('foundations', NAV.foundations[0]?.href ?? '/foundations/color/') });
+    items.push({ key: 'foundations', label: 'Foundations', href: '/foundations/' });
   }
   if (NAV.components.length || NAV.componentsSide.length) {
     items.push({ key: 'components', label: 'Components', href: topHref('components', '/components/') });
@@ -209,7 +209,7 @@ function sectionLinks(pathname: string): React.ReactNode[] | null {
   const section = sectionOf(pathname);
   if (section === 'home') return null;
   const base = pathname.replace(/\/+$/, '');
-  if (base === '/components' || base === '/compositions') return null;
+  if (base === '/components' || base === '/compositions' || base === '/foundations') return null;
   const active = (href: string) => pathname === href;
   const link = (entry: NavLink, indent = 0) => (
     <a

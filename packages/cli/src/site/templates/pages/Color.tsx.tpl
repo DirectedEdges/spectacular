@@ -54,7 +54,7 @@ function orderRow(swatches: Swatch[]): Swatch[] {
 // Past this many swatches a single row renders as unreadable slivers, so a
 // larger folder wraps into successive rows of this width. A 1,000-variable
 // palette dump stays scannable; a 4-member semantic folder is untouched.
-const MAX_ROW = 16;
+const MAX_ROW = 10;
 
 function chunked(label: string, swatches: Swatch[]): Row[] {
   if (swatches.length <= MAX_ROW) return [{ label, swatches }];
