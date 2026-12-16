@@ -448,6 +448,10 @@ function TocRail() {
     });
   };
 
+  // A page without headings gets no rail at all — not a disabled strip. The
+  // card directories and galleries simply have nothing to list.
+  if (headings.length === 0) return null;
+
   // Where the page body begins below the title block: main's padding, the
   // title's top margin, the 28px/1.2 title line, and its bottom gap. The rail
   // aligns its icon and list with that line rather than the page top.
@@ -479,7 +483,6 @@ function TocRail() {
           title={open ? 'Hide page contents' : 'Show page contents'}
           aria-label={open ? 'Hide page contents' : 'Show page contents'}
           aria-expanded={open}
-          disabled={headings.length === 0}
           style={{
             width: 32,
             height: 32,
@@ -491,8 +494,8 @@ function TocRail() {
             background: 'none',
             border: 'none',
             color: 'inherit',
-            cursor: headings.length === 0 ? 'default' : 'pointer',
-            opacity: headings.length === 0 ? 0.3 : 0.8,
+            cursor: 'pointer',
+            opacity: 0.8,
           }}
         >
           <TocListIcon />
