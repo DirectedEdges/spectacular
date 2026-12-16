@@ -224,8 +224,12 @@ export function buildColorData(sources: ColorSourceInput[], options?: ColorOptio
       });
     }
 
-    const styles = src.fillStyles.map((s) => {
+    const styles = src.fillStyles.flatMap((s) => {
       const r = fillValue(src.sampledFills[s.node_id]);
+      // An image fill style is a photo asset, not a colour — on a colour page
+      // it can only ever render as an unresolved row, so it is omitted rather
+      // than reported.
+      if (r.unresolved === 'not a solid fill (image)') return [];
       // The stylesheet's property for this style, where it declares one. The
       // cssvars writer names it from the style's own name, so the candidate is
       // derivable — and it carries every paint, including the gradients this
