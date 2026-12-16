@@ -124,7 +124,9 @@ function specsPublishOnChange() {
     file.startsWith(overridesTree) ||
     ((file.startsWith(path.join(workspaceRoot, 'config') + path.sep) ||
       file.startsWith(path.join(workspaceRoot, 'specs') + path.sep) ||
-      file.startsWith(path.join(workspaceRoot, 'assets') + path.sep)) &&
+      file.startsWith(path.join(workspaceRoot, 'assets') + path.sep) ||
+      // A version cut writes only here, and the Versions pages read it.
+      file.startsWith(path.join(workspaceRoot, 'versions') + path.sep)) &&
       !file.includes(`${path.sep}site${path.sep}`));
   return {
     name: 'specs-publish-on-change',
@@ -133,6 +135,7 @@ function specsPublishOnChange() {
         path.join(workspaceRoot, 'config'),
         path.join(workspaceRoot, 'specs'),
         path.join(workspaceRoot, 'assets'),
+        path.join(workspaceRoot, 'versions'),
         path.join(here, 'content-overrides'),
       ]);
       server.watcher.on('all', (_event, file) => {
