@@ -25,6 +25,10 @@ interface Row {
   /** Null when the row is a single swatch carrying its own name. */
   label: string | null;
   swatches: Swatch[];
+  /** The category's complete count — on its first row only; continuation rows carry none. */
+  count?: number | null;
+  /** Fixed track count for a wrapped category, so a partial row's swatches keep full-row width. */
+  tracks?: number;
 }
 
 const layoutConfig = (data as { layout?: { default?: Layout; overrides?: Record<string, Layout> } }).layout ?? {};
@@ -57,11 +61,16 @@ function orderRow(swatches: Swatch[]): Swatch[] {
 const MAX_ROW = 10;
 
 function chunked(label: string, swatches: Swatch[]): Row[] {
-  if (swatches.length <= MAX_ROW) return [{ label, swatches }];
+  if (swatches.length <= MAX_ROW) return [{ label, swatches, count: swatches.length }];
   const rows: Row[] = [];
   for (let i = 0; i < swatches.length; i += MAX_ROW) {
+    // The category's full count sits on the first row alone; continuation rows
+    // carry neither label nor count, and every row pins the same track count
+    // so a trailing partial row's swatches match the width above them.
     rows.push({
-      label: i === 0 ? `${label} (${swatches.length})` : '',
+      label: i === 0 ? label : '',
+      count: i === 0 ? swatches.length : null,
+      tracks: MAX_ROW,
       swatches: swatches.slice(i, i + MAX_ROW),
     });
   }
@@ -142,10 +151,18 @@ function SwatchRow({ row }: { row: Row }) {
         <div style={{ fontSize: 12, opacity: 0.65 }}>
           {single
             ? (head!.via ?? head!.description)
-            : `${row.swatches.length} ${row.swatches.length === 1 ? 'value' : 'values'}`}
+            : row.count != null
+              ? `${row.count} ${row.count === 1 ? 'value' : 'values'}`
+              : ''}
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 8, flex: 1, minWidth: 0 }}>
+      <div
+        style={
+          row.tracks
+            ? { display: 'grid', gridTemplateColumns: `repeat(${row.tracks}, minmax(0, 1fr))`, gap: 8, flex: 1, minWidth: 0 }
+            : { display: 'flex', gap: 8, flex: 1, minWidth: 0 }
+        }
+      >
         {row.swatches.map((s, i) => (
           <SwatchCell key={`${i}-${s.name}`} swatch={s} label={single ? '' : s.leaf} />
         ))}
