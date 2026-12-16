@@ -424,13 +424,17 @@ function viewPages(ws: Workspace): BuiltFile[] {
     // One tab row for every page of this spec, each page marking itself
     // active. The order is the product's: Overview | Guidelines |
     // Supplemental | Stories | Test Cases | Specs.
+    // Compositions carry no Stories or Test Cases tab — the Overview stage is
+    // the rendered example; the pages still publish at their routes.
     const tabsFor = (active: 'overview' | 'stories' | 'visual-tests' | 'specs'): string =>
       JSON.stringify([
         ...(hasOverview ? [{ label: 'Overview', href: `/${routeBase}/`, active: active === 'overview' }] : []),
         { label: 'Guidelines', disabled: true },
         { label: 'Supplemental', disabled: true },
-        ...(hasStories ? [{ label: 'Stories', href: `/${routeBase}/stories/`, active: active === 'stories' }] : []),
-        ...(hasVisualTests
+        ...(hasStories && spec.kind !== 'composition'
+          ? [{ label: 'Stories', href: `/${routeBase}/stories/`, active: active === 'stories' }]
+          : []),
+        ...(hasVisualTests && spec.kind !== 'composition'
           ? [{ label: 'Test Cases', href: `/${routeBase}/visual-tests/`, active: active === 'visual-tests' }]
           : []),
         { label: 'Specs', href: `/${routeBase}/specs/`, active: active === 'specs' },

@@ -241,14 +241,15 @@ const CSS = `
 // the code panel, while open) in the right two thirds. Scoped to .sxov-comp,
 // which only the engine root carries in composition mode.
 const COMP_CSS = `
-/* The anatomy sidebar is hidden for now — the stage takes the full width and
-   the toggles keep their default spot on the stage. */
+/* The anatomy sidebar is hidden for now — the stage takes the full width,
+   the toggles keep their default spot, the code panel opens under the stage
+   (as on component pages), and the numbered anatomy markers stay off. */
 .sxov.sxov-comp .split { display:none; }
+.sxov.sxov-comp .anno-svg { display:none; }
 .sxov.sxov-comp .code-panel { max-height:80vh; overflow:auto; border-radius:0 0 8px 8px; }
 .sxov.sxov-comp .stage { border-radius:8px; max-height:80vh; padding:24px; align-items:flex-start; justify-content:flex-start; overflow:auto; }
 .sxov.sxov-comp .stage-inner { justify-content:flex-start; margin:0; }
 .sxov.sxov-comp .render-host { max-width:none; }
-.sxov.sxov-comp.code-open .stage { display:none; }
 `;
 
 const MARKUP = `
