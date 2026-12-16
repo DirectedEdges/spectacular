@@ -366,9 +366,9 @@
           "$ref": "#/definitions/SpecsConventions",
           "description": "Conventions about the spec itself, loaded from conventions/specs.yaml."
         },
-        "storybook": {
-          "$ref": "#/definitions/StorybookConventions",
-          "description": "Workspace Storybook conventions \u2014 how its pages present, and where it serves. Loaded from conventions/storybook.yaml \u2014 a reserved basename, not a platform."
+        "site": {
+          "$ref": "#/definitions/SiteConventions",
+          "description": "Workspace site conventions \u2014 how its pages present, and where it serves. Loaded from conventions/site.yaml \u2014 a reserved basename, not a platform."
         }
       },
       "additionalProperties": false
@@ -573,10 +573,10 @@
         }
       }
     },
-    "StorybookConventions": {
+    "SiteConventions": {
       "examples": [{}],
       "type": "object",
-      "description": "Workspace Storybook conventions, keyed by concern, each holding per-feature settings. Most concerns are publish concerns naming how a page presents; `host` names where the Storybook serves. Both levels are open (ADR-098): feature vocabulary is validated by the concern implementation, which warns by name on anything unknown.",
+      "description": "Workspace site conventions, keyed by concern, each holding per-feature settings. Most concerns are publish concerns naming how a page presents; `host` names where the site serves. Both levels are open (ADR-098): feature vocabulary is validated by the concern implementation, which warns by name on anything unknown.",
       "additionalProperties": {
         "type": "object",
         "description": "One concern's feature settings. Values are deliberately unconstrained here.",

@@ -99,7 +99,7 @@ export function resolveWorkspace(configPath?: string): Workspace {
  * schema's own rename ships.
  */
 export function siteConventions(ws: Workspace): Record<string, Record<string, unknown>> {
-  return (ws.config.conventions.storybook ?? {}) as Record<string, Record<string, unknown>>;
+  return (ws.config.conventions.site ?? {}) as Record<string, Record<string, unknown>>;
 }
 
 /** Paths to a source's fetched payloads, existing ones only. */

@@ -31,9 +31,7 @@ describe('site port resolution', () => {
     ({
       root,
       siteDir: path.join(root, 'site'),
-      // site.yaml resolves into the schema's `storybook` slot until the
-      // schema's own rename ships (ConfigLoader).
-      config: { conventions: site ? { storybook: site } : {} },
+      config: { conventions: site ? { site } : {} },
     }) as unknown as Workspace;
 
   const scaffold = (port: number | null) => {

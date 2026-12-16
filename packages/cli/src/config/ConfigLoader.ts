@@ -25,7 +25,7 @@ import {
   type SpecsConventions,
   type ResolvedSettings,
   type Settings,
-  type StorybookConventions,
+  type SiteConventions,
   type SourceEntry,
 } from '@directededges/specs-schema';
 import { DOCS_BASE_URL } from '../constants/docs.js';
@@ -337,7 +337,8 @@ export class ConfigLoader {
     const byPlatform: Record<string, unknown> = {};
     let primitives: unknown;
     let specs: unknown;
-    let storybook: unknown;
+    // The retired spelling's content, kept distinct from the slot it feeds.
+    let storybookFile: unknown;
     let site: unknown;
     for (const entry of fs.readdirSync(conventionsDir).sort()) {
       const ext = path.extname(entry).slice(1);
@@ -372,17 +373,17 @@ export class ConfigLoader {
         continue;
       }
       if (id === STORYBOOK_FILE) {
-        storybook = this.parseFile(file);
+        storybookFile = this.parseFile(file);
         continue;
       }
       // The filename is the platform id, so a platform is declared in exactly one
       // file and there is no merge rule to define.
       byPlatform[id] = this.parseFile(file);
     }
-    if (site !== undefined && storybook !== undefined) {
+    if (site !== undefined && storybookFile !== undefined) {
       console.warn(`⚠ config/${CONVENTIONS_DIR}/ holds both site.yaml and storybook.yaml — site.yaml wins; delete storybook.yaml.`);
     }
-    return { byPlatform, primitives, specs, storybook: site ?? storybook };
+    return { byPlatform, primitives, specs, site: site ?? storybookFile };
   }
 
   /**
@@ -392,20 +393,20 @@ export class ConfigLoader {
    * Absence of a block means that platform declares no such convention — no default
    * can supply it.
    */
-  private resolveConventions(read: { byPlatform: Record<string, unknown>; primitives?: unknown; specs?: unknown; storybook?: unknown }): ResolvedConventions {
+  private resolveConventions(read: { byPlatform: Record<string, unknown>; primitives?: unknown; specs?: unknown; site?: unknown }): ResolvedConventions {
     const platforms: Record<string, ResolvedPlatformConventions> = {};
     for (const [id, parsed] of Object.entries(read.byPlatform)) {
       platforms[id] = this.resolvePlatform(id, parsed);
     }
     const primitives = this.resolvePrimitives(read.primitives);
     const specs = this.resolveSpecs(read.specs);
-    const storybook = this.resolveStorybook(read.storybook);
-    if (!Object.keys(platforms).length && !primitives && !specs && !storybook) return { ...DEFAULT_CONVENTIONS };
+    const site = this.resolveSite(read.site);
+    if (!Object.keys(platforms).length && !primitives && !specs && !site) return { ...DEFAULT_CONVENTIONS };
     return {
       ...(Object.keys(platforms).length ? { platforms } : {}),
       ...(primitives ? { primitives } : {}),
       ...(specs ? { specs } : {}),
-      ...(storybook ? { storybook } : {}),
+      ...(site ? { site } : {}),
     };
   }
 
@@ -467,7 +468,7 @@ export class ConfigLoader {
   }
 
   /**
-   * Resolve `config/conventions/storybook.yaml` — Storybook presentation
+   * Resolve `config/conventions/site.yaml` — site presentation
    * conventions (ADR-098), concern-keyed with open feature values.
    *
    * The contract fixes the file and the concern keying; per-feature values are
@@ -475,22 +476,22 @@ export class ConfigLoader {
    * the shape it can see — a concern whose body is not a mapping is dropped
    * WITH a warning naming it, never silently (ADR-098).
    */
-  private resolveStorybook(parsed: unknown): StorybookConventions | undefined {
+  private resolveSite(parsed: unknown): SiteConventions | undefined {
     if (parsed === undefined || parsed === null) return undefined;
     const where = `conventions/${SITE_FILE}.yaml`;
     if (typeof parsed !== 'object' || Array.isArray(parsed)) {
       console.warn(`⚠ ${where}: expected concern-keyed mappings at the top level. Ignoring the file.`);
       return undefined;
     }
-    const storybook: StorybookConventions = {};
+    const site: SiteConventions = {};
     for (const [concern, body] of Object.entries(parsed as Record<string, unknown>)) {
       if (!body || typeof body !== 'object' || Array.isArray(body)) {
         console.warn(`⚠ ${where}: concern "${concern}" is not a mapping of feature settings — ignored.`);
         continue;
       }
-      storybook[concern] = body as Record<string, unknown>;
+      site[concern] = body as Record<string, unknown>;
     }
-    return Object.keys(storybook).length ? storybook : undefined;
+    return Object.keys(site).length ? site : undefined;
   }
 
   /**

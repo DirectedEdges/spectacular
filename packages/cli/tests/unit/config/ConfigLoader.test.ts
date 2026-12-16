@@ -359,7 +359,7 @@ slotPrimitives: true
       writeSplitFile('conventions/storybook.yaml', 'color:\n  rowGroup: [Palette]\n  groupLeaves: true');
 
       const config = configLoader.load();
-      expect(config.conventions.storybook).toEqual({ color: { rowGroup: ['Palette'], groupLeaves: true } });
+      expect(config.conventions.site).toEqual({ color: { rowGroup: ['Palette'], groupLeaves: true } });
       expect(config.conventions.platforms?.storybook).toBeUndefined();
     });
 
@@ -368,7 +368,7 @@ slotPrimitives: true
 
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const config = configLoader.load();
-      expect(config.conventions.storybook).toEqual({ typography: { sample: 'ok' } });
+      expect(config.conventions.site).toEqual({ typography: { sample: 'ok' } });
       expect(warn.mock.calls.some(c => String(c[0]).includes('"color"'))).toBe(true);
       warn.mockRestore();
     });
