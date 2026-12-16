@@ -130,31 +130,40 @@ const ICON_STROKE: React.SVGAttributes<SVGSVGElement> = {
   strokeLinejoin: 'round',
 };
 
+/*
+ * Section icons from Lucide (lucide.dev), ISC licensed — paths verbatim from
+ * `lucide-static`, which is drawn for this exact geometry: 24×24, stroked,
+ * round caps and joins. Replacing one means taking that icon's path from the
+ * set too, never redrawing it by hand.
+ */
 const ICONS: Record<string, React.ReactNode> = {
   components: (
     <svg {...ICON_STROKE} aria-hidden="true">
-      <path d="M12 2.8 21.2 12 12 21.2 2.8 12Z" />
+      {/* lucide: diamond */}
+      <path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41L13.7 2.71a2.41 2.41 0 0 0-3.41 0Z" />
     </svg>
   ),
   foundations: (
     <svg {...ICON_STROKE} aria-hidden="true">
-      {/* A brush: the angled handle, and the loaded tip below it. */}
-      <path d="M9.1 11.9 17.1 3.8a2.85 2.85 0 1 1 4 4L13 15.9" />
-      <path d="M7.1 14.9a3 3 0 0 0-3 3c0 1.3-2.5 1.5-2 2 1.1 1.1 2.5 2 4 2a4 4 0 0 0 4-4 3 3 0 0 0-3-3Z" />
+      {/* lucide: paintbrush */}
+      <path d="m14.622 17.897-10.68-2.913" />
+      <path d="M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z" />
+      <path d="M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15" />
     </svg>
   ),
   compositions: (
     <svg {...ICON_STROKE} aria-hidden="true">
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <path d="M3 9h18" />
-      <path d="M9.5 9v11" />
-      <path d="M13 13.5h5M13 17h5" />
+      {/* lucide: layout-template */}
+      <rect width="18" height="7" x="3" y="3" rx="1" />
+      <rect width="9" height="7" x="3" y="14" rx="1" />
+      <rect width="5" height="7" x="16" y="14" rx="1" />
     </svg>
   ),
   versions: (
     <svg {...ICON_STROKE} aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3.5 2" />
+      {/* lucide: clock */}
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 6v6l4 2" />
     </svg>
   ),
 };
@@ -172,7 +181,8 @@ function LogoMark() {
 function ChevronIcon({ direction }: { direction: 'left' | 'right' }) {
   return (
     <svg {...ICON_STROKE} aria-hidden="true">
-      {direction === 'left' ? <path d="M14.5 6 8.5 12l6 6" /> : <path d="M9.5 6l6 6-6 6" />}
+      {/* lucide: chevron-left / chevron-right */}
+      {direction === 'left' ? <path d="m15 18-6-6 6-6" /> : <path d="m9 18 6-6-6-6" />}
     </svg>
   );
 }
@@ -367,10 +377,13 @@ const TOC_OPEN_KEY = 'specs-site-toc-open';
 function TocListIcon() {
   return (
     <svg {...ICON_STROKE} aria-hidden="true">
-      <circle cx="5" cy="6" r="1.1" fill="currentColor" stroke="none" />
-      <circle cx="5" cy="12" r="1.1" fill="currentColor" stroke="none" />
-      <circle cx="5" cy="18" r="1.1" fill="currentColor" stroke="none" />
-      <path d="M9.5 6h10M9.5 12h10M9.5 18h10" />
+      {/* lucide: list */}
+      <path d="M3 5h.01" />
+      <path d="M3 12h.01" />
+      <path d="M3 19h.01" />
+      <path d="M8 5h13" />
+      <path d="M8 12h13" />
+      <path d="M8 19h13" />
     </svg>
   );
 }
