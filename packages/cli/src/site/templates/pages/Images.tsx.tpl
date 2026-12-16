@@ -39,6 +39,7 @@ function originText(origin: Array<'style' | 'pageFrame' | 'component'>) {
 }
 
 function ImagesPage() {
+  const [showRefs, setShowRefs] = React.useState(false);
   const curated = images.present.filter(
     (i) => i.origin.includes('style') || i.origin.includes('pageFrame'),
   ).length;
@@ -103,13 +104,30 @@ function ImagesPage() {
             <code>images</code> to the source&apos;s <code>fetch</code> list for the ones
             carried by fill styles.
           </p>
-          <ul style={{ marginBottom: 0 }}>
-            {images.missing.map((m) => (
-              <li key={m.hash}>
-                <code>{m.hash}</code> — referenced by {m.referencedBy.join(', ')}
-              </li>
-            ))}
-          </ul>
+          <button
+            type="button"
+            onClick={() => setShowRefs((s) => !s)}
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: 0,
+              font: 'inherit',
+              color: 'inherit',
+              textDecoration: 'underline',
+              cursor: 'pointer',
+            }}
+          >
+            {showRefs ? 'Hide references' : 'Show references'}
+          </button>
+          {showRefs && (
+            <ul style={{ marginBottom: 0 }}>
+              {images.missing.map((m) => (
+                <li key={m.hash}>
+                  <code>{m.hash}</code> — referenced by {m.referencedBy.join(', ')}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
