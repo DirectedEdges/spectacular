@@ -20,10 +20,12 @@ const TOKEN_CATALOG: any = {};
 export function makeOverviewPage(pageHeading: string, DATA: any, reactStories: any, GLYPHS: any[] = [], tabs: any[] = [], options: any = {}) {
 const COMPOSED: any = reactStories ? composeAll(reactStories as any) : null;
 const DefaultStory: any = COMPOSED ? (COMPOSED.Default ?? Object.values(COMPOSED)[0]) : null;
-// Composition mode: the left column is the toggles over the anatomy tree, the
-// right two thirds the stage — a whole page, so it renders scaled down.
+// Composition mode: a whole page, so it renders scaled down by default — the
+// Scale toggle flips between the fit scale and 100%, and the spacing overlay
+// follows whichever is current.
 const isComposition = !!options.composition;
-const STAGE_SCALE = isComposition ? 0.5 : 1;
+const COMP_FIT_SCALE = 0.5;
+let stageScale = isComposition ? COMP_FIT_SCALE : 1;
 const CSS = `
 .sxov { --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
   --grid:#e1e0d9; --border:rgba(11,11,11,0.10); --wash:rgba(11,11,11,0.04);
@@ -241,15 +243,22 @@ const CSS = `
 // the code panel, while open) in the right two thirds. Scoped to .sxov-comp,
 // which only the engine root carries in composition mode.
 const COMP_CSS = `
-/* The anatomy sidebar is hidden for now — the stage takes the full width,
-   the toggles keep their default spot, the code panel opens under the stage
-   (as on component pages), and the numbered anatomy markers stay off. */
+/* The anatomy sidebar is hidden for now and the composition sits unboxed on
+   the page: Spacing and Scale above it, Show code below it with the code
+   panel expanding underneath, and the numbered anatomy markers stay off. */
 .sxov.sxov-comp .split { display:none; }
 .sxov.sxov-comp .anno-svg { display:none; }
-.sxov.sxov-comp .code-panel { max-height:80vh; overflow:auto; border-radius:0 0 8px 8px; }
-.sxov.sxov-comp .stage { border-radius:8px; max-height:80vh; padding:24px; align-items:flex-start; justify-content:flex-start; overflow:auto; }
+.sxov.sxov-comp .section { border:none; background:none; border-radius:0; }
+.sxov.sxov-comp .stage { border:none; border-radius:0; background:none; background-image:none; padding:0; max-height:none; overflow:visible; align-items:flex-start; justify-content:flex-start; }
 .sxov.sxov-comp .stage-inner { justify-content:flex-start; margin:0; }
 .sxov.sxov-comp .render-host { max-width:none; }
+.sxov.sxov-comp .comp-actions { display:flex; gap:8px; margin:14px 0 18px; }
+.sxov.sxov-comp .comp-code-row { display:flex; margin:18px 0 0; }
+.sxov.sxov-comp .code-panel { max-height:70vh; overflow:auto; border:none; border-radius:8px; margin-top:10px; }
+.sxov.sxov-comp .scale-toggle { font:inherit; font-size:12px; font-weight:600; color:var(--ink-2);
+  background:none; border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; }
+.sxov.sxov-comp .scale-toggle:hover { color:var(--ink); }
+.sxov.sxov-comp .scale-toggle[aria-pressed="true"] { background:var(--bar); border-color:var(--bar); color:#fff; }
 `;
 
 const MARKUP = `
@@ -328,12 +337,44 @@ function engine(root: HTMLElement): void {
   const q = (sel: string): any => root.querySelector(sel);
 
   if (isComposition) {
-    // The stage shows the whole composition scaled down. Overlay math stays
+    // The stage shows the whole composition scaled down. Overlay positions stay
     // correct because every measurement is a screen-pixel delta against the
-    // unscaled stage-inner, and the overlay layers are unscaled siblings.
+    // unscaled stage-inner; computed-style thicknesses are scaled explicitly in
+    // drawSpacing.
     const host = q(".render-host");
-    host.style.transform = `scale(${STAGE_SCALE})`;
-    host.style.transformOrigin = "top left";
+    const applyScale = () => {
+      host.style.transform = stageScale === 1 ? "" : `scale(${stageScale})`;
+      host.style.transformOrigin = "top left";
+      if (stageScale === 1) { host.style.marginRight = ""; host.style.marginBottom = ""; }
+    };
+    applyScale();
+
+    // Spacing and Scale sit between the tab bar and the composition; Show code
+    // moves below it, with the code panel expanding underneath.
+    const section = q(".section");
+    const actions = document.createElement("div");
+    actions.className = "comp-actions";
+    section.insertBefore(actions, section.firstChild);
+    actions.appendChild(q(".space-toggle"));
+    const scaleToggle = document.createElement("button");
+    scaleToggle.type = "button";
+    scaleToggle.className = "scale-toggle";
+    scaleToggle.textContent = "Scale";
+    scaleToggle.setAttribute("aria-pressed", "true");
+    scaleToggle.addEventListener("click", () => {
+      const on = stageScale !== 1 ? false : true;
+      stageScale = on ? COMP_FIT_SCALE : 1;
+      scaleToggle.setAttribute("aria-pressed", String(on));
+      applyScale();
+      scheduleAnnotations();
+    });
+    actions.appendChild(scaleToggle);
+
+    const codeRow = document.createElement("div");
+    codeRow.className = "comp-code-row";
+    const stageWrap = q(".stage-wrap");
+    stageWrap.parentNode.insertBefore(codeRow, stageWrap.nextSibling);
+    codeRow.appendChild(q(".code-toggle"));
   }
 
   const escapeHtml = (s: any) => String(s).replace(/[&<>"]/g, (c: string) => (({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } as any)[c]));
@@ -1068,9 +1109,9 @@ function engine(root: HTMLElement): void {
     const inner = q(".stage-inner"), svg = q(".anno-svg"), layer = q(".anno-layer"), host = q(".render-host");
     // A transform scales the paint, not the layout box — pull the flow box in
     // to the visual size so the stage doesn't scroll into empty space.
-    if (STAGE_SCALE !== 1) {
-      const mr = `${-Math.round(host.offsetWidth * (1 - STAGE_SCALE))}px`;
-      const mb = `${-Math.round(host.offsetHeight * (1 - STAGE_SCALE))}px`;
+    if (stageScale !== 1) {
+      const mr = `${-Math.round(host.offsetWidth * (1 - stageScale))}px`;
+      const mb = `${-Math.round(host.offsetHeight * (1 - stageScale))}px`;
       if (host.style.marginRight !== mr) host.style.marginRight = mr;
       if (host.style.marginBottom !== mb) host.style.marginBottom = mb;
     }
@@ -1157,7 +1198,10 @@ function engine(root: HTMLElement): void {
     if (!spacingOn) return;
     const base = inner.getBoundingClientRect();
     const blocks: string[] = [];
-    const px = (v: string) => parseFloat(v) || 0;
+    // Computed styles report unscaled layout values while every rect here is a
+    // scaled screen measurement — multiply the thicknesses by the stage scale
+    // so the hatching stays true at any zoom.
+    const px = (v: string) => (parseFloat(v) || 0) * stageScale;
     let owner = "";
     const add = (x: number, y: number, w: number, h: number) => {
       if (w > 0.5 && h > 0.5)
