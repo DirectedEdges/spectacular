@@ -103,6 +103,24 @@ export function checkReferences(
     return key && index.components.has(key) ? key : undefined;
   };
 
+  /**
+   * `instanceOf` also admits a subcomponent key — `<parentKey><SubName>`, the
+   * derivation the whole pipeline shares (a card's `reviews` block is
+   * `deCardReviews`). The key resolves when a workspace component's api
+   * declares the remainder as one of its subcomponent blocks. Containment
+   * inside the parent is deliberately not checked here.
+   */
+  const resolveSubcomponentKey = (value: string): boolean => {
+    for (const parent of index.components) {
+      if (!value.startsWith(parent) || value.length <= parent.length) continue;
+      const leaf = value.slice(parent.length);
+      const subName = leaf.charAt(0).toLowerCase() + leaf.slice(1);
+      const subs = objAt(index.spec(parent)?.api, 'subcomponents');
+      if (subName in subs || leaf in subs) return true;
+    }
+    return false;
+  };
+
   const subcomponentNames = new Set<string>();
   for (const doc of [spec.api, spec.variants, spec.examples]) {
     for (const k of Object.keys(objAt(doc, 'subcomponents'))) subcomponentNames.add(k);
@@ -240,7 +258,7 @@ export function checkReferences(
 
     const inst = node.instanceOf;
     if (typeof inst === 'string') {
-      if (!resolveComponentName(inst)) {
+      if (!resolveComponentName(inst) && !resolveSubcomponentKey(inst)) {
         findings.push({ file, path: `${path}/instanceOf`, message: `component "${inst}" is not in this workspace` });
       }
     } else if (isObj(inst) && typeof inst.$ref === 'string') {
