@@ -75,7 +75,16 @@ function specsMountsIntegration() {
         for (const [prefix, source] of MOUNTS) {
           const from = path.join(workspaceRoot, source);
           if (!fs.existsSync(from)) continue;
-          fs.cpSync(from, path.join(out, ...prefix.split('/').filter(Boolean)), { recursive: true });
+          fs.cpSync(from, path.join(out, ...prefix.split('/').filter(Boolean)), {
+            recursive: true,
+            // Copy a symlink as a link rather than walking it: a mounted
+            // directory is the workspace's, and a self-referential link in it
+            // (an npm artifact, say) would otherwise abort the whole build
+            // with "too many levels of symbolic links".
+            dereference: false,
+            // Dependencies are never part of a published mount.
+            filter: (src) => path.basename(src) !== 'node_modules',
+          });
         }
       },
     },
