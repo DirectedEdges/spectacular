@@ -25,8 +25,24 @@ licence involved.
 | Section | Holds |
 |---|---|
 | **Home** | The Getting Started page, and the refresh loop |
-| **Foundations** | [Color, Icons, Images, Typography](/site/foundations/) — generated from your library, never hand-written — plus the [Tokens and Props](/site/foundations/#tokens) reports |
-| **Components** | [Inventory](/site/components/#inventory), Testing Status, and one page per component with an Overview and Visual Test Cases tab |
+| **Foundations** | [Color, Icons, Images, Typography](/site/foundations/) — generated from your library, never hand-written — plus the [Tokens, Props and Slots](/site/foundations/#tokens) reports |
+| **Components** | [The card directory](/site/components/#the-directory), the dependency [Graph](/site/components/#graph), Testing Status, and one page per component |
+| **Compositions** | [Whole screens](/site/compositions/), shown at the size they were drawn |
+| **Versions** | Every version you have cut, with its release report and changelog — appears once `specs version cut` has run |
+
+Each section's home page is a directory of cards whose artwork is generated
+from that section's own data, so the landing page is never a list that has
+drifted from what the workspace holds.
+
+## Navigating
+
+Three columns, and the outer two collapse:
+
+| Column | Is |
+|---|---|
+| **The rail** | One icon per section on the left edge, the current one filled. The chevron at its foot opens the section's own list of pages beside it, and the choice follows you from page to page |
+| **The page** | Whatever you opened, capped and centred |
+| **Page contents** | A list icon on the right edge, on pages that have headings. It opens that page's table of contents; pages without headings — the card directories — have no column at all |
 
 ## How it stays current
 

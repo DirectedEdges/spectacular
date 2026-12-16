@@ -17,7 +17,7 @@ Then paste this into Claude Code:
 Follow the specs-cli.workspace.setup skill to set up a Spectacular workspace here.
 ```
 
-It handles install, config, token setup, fetch, curation, the first build, and a running Storybook — asking only the decisions that actually need you. See [`skills install`](/cli/commands/skills/) for what else it writes.
+It handles install, config, token setup, fetch, curation, the first build, and a running site — asking only the decisions that actually need you. See [`skills install`](/cli/commands/skills/) for what else it writes.
 :::
 
 **Quick nav:**
@@ -164,7 +164,7 @@ specs generate data/library.file \
 
 ## Step 6: Generate code (optional)
 
-Specs are also the input to the experimental code generators. Each command emits a working component for every spec — its contract, stylesheet, and Storybook stories — into a directory shaped like the package it could become:
+Specs are also the input to the experimental code generators. Each command emits a working component for every spec — its contract, stylesheet, and stories — into a directory shaped like the package it could become:
 
 ```bash
 specs react            # React components into react/
@@ -175,7 +175,7 @@ No arguments — the target is the command. Both read the default file layout `g
 
 ## Once you have done it the long way
 
-Steps 4 to 6 are the same chain every time: scan, generate, emit each platform, publish Storybook. Two experimental commands do all of it in order, working out what your workspace has from what is on disk:
+Steps 4 to 6 are the same chain every time: scan, generate, emit each platform, publish the site. Two experimental commands do all of it in order, working out what your workspace has from what is on disk:
 
 ```bash
 specs build    # run the chain once

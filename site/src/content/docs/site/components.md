@@ -1,17 +1,29 @@
 ---
 title: "Components"
-description: "Inventory, Testing Status, and one page per component with an Overview and a Visual Test Cases tab."
+description: "The card directory, the dependency Graph, Testing Status, and one page per component."
 ---
 
-The Components section's left nav carries two section pages, then the component
-list — each component once, not once per framework.
+The Components section opens on a directory of cards — every component once,
+not once per framework — and its left nav carries the section pages and the
+component list.
 
-## Inventory
+## The directory
 
-The dependencies analysis, rendered, and the section's home page. It opens on
-the catalogue — every component in alphabetical columns, under pills that
-filter to roots, leaves, isolated components, or names referenced but not
-specced here.
+The section's home page. Each component gets a card rendering its own emitted
+React default story, live: the real component, scaled down to fit, with its
+title and a short line of metadata (story count, subcomponents, whether a
+visual report covers it). Six cards to a row at full width, fewer as the
+window narrows. Clicking one opens that component's page.
+
+The cards are generated, so the directory is never out of step with the
+catalogue: a component that gains a story or a subcomponent says so on its
+next publish.
+
+## Graph
+
+The dependencies analysis, rendered. It opens on the catalogue — every
+component in alphabetical columns, under pills that filter to roots, leaves,
+isolated components, or names referenced but not specced here.
 
 Choosing one centres it. What that component holds sits on the left, what holds
 it on the right, each wing grouped so the kinds of tie stay apart:
@@ -26,8 +38,7 @@ it on the right, each wing grouped so the kinds of tie stay apart:
 
 Clicking any neighbour re-centres the diagram on it, so a chain can be walked
 one component at a time. It appears once `specs analyze` has written the
-dependency documents; until then the section home is the plain component
-directory.
+dependency documents.
 
 ## Testing Status
 
@@ -37,15 +48,19 @@ a re-diff updates it on reload. It publishes once a report exists.
 
 ## A component's page
 
-Two tabs for now:
+A row of tabs, each present when the workspace has produced what it shows:
 
 | Tab | Shows | Present when |
 |---|---|---|
 | **Overview** | The interactive spec resolution — the rendered component, its anatomy, props, and styling panes, and its dependency diagram | The spec has a variants document |
-| **Visual Test Cases** | This component's variants diffed against its Figma exports (React) | The fidelity report covers this component |
+| **Stories** | Every emitted React story, in the module's own order | The React tree holds stories for it |
+| **Test Cases** | This component's variants diffed against its Figma exports (React) | The fidelity report covers this component |
+| **Specs** | The authored documents themselves — api, variants, examples — read live | Always |
 
-The Visual Test Cases tab shows one component's variants in full, where
-Testing Status ranks every component against each other.
+Guidelines and Supplemental appear inert, reserved for a later release.
+
+The Test Cases tab shows one component's variants in full, where Testing
+Status ranks every component against each other.
 
 The emitted platform code itself — the React and Web Components story files —
 stays valid CSF in the emitted trees (`react/`, `webcomponents/`), where any
@@ -59,5 +74,5 @@ subcomponent gets its own Overview page under the component's entry in the nav.
 
 ## Compositions
 
-Compositions list after components in the left nav. A composition's page today
-is its Visual Test Cases, published when the fidelity report covers it.
+Compositions are their own section, not a tail on this one — see
+[Compositions](/site/compositions/).

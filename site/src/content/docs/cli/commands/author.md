@@ -22,7 +22,7 @@ Prints the authoring startup digest. Read-only — it starts nothing and repairs
 | `catalogue` | Component and composition folder keys — what exists to nest or emulate |
 | `analysis` | Path and last-write date for `props`, `dependencies.byComponent`, and `foundations`, plus `stale: true` when any is missing or predates the newest fetched payload |
 | `conventions` | The `config/conventions/` file paths |
-| `posture` | The pinned Storybook port read from `storybook/package.json` (never guessed) and whether it answers |
+| `posture` | The pinned site port read from `site/astro.config.mjs` (never guessed) and whether it answers |
 
 The digest is an index, not a context dump: it names what to read and whether it is fresh, and never carries token names, prop vocabularies, or conventions content.
 

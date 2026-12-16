@@ -102,8 +102,8 @@ ran `fetch` gets no Foundations pages rather than empty ones.
 ### `analysis`
 
 The rendered analysis reports, where their data exists in `specs/analysis/`:
-[Tokens and Props](/site/foundations/#tokens) under Foundations,
-[Inventory](/site/components/#inventory) as the Components home. Running
+[Tokens, Props and Slots](/site/foundations/#tokens) under Foundations, and
+the dependency [Graph](/site/components/#graph) under Components. Running
 `specs analyze` is what creates them.
 
 ### `components`

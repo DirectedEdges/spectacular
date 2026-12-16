@@ -45,7 +45,7 @@ Three layers, in order.
 
 A spec has one scope for itself and one per [subcomponent](/guides/subcomponent-scoping/). A `#/props/<name>` pointer written inside `subcomponents.<name>` resolves against that subcomponent's own props, never the parent component's.
 
-`instanceExamples` are held to the same contract as a variant's `configuration`. Unchecked, a stale example — `size: Large` after the enum dropped `Large` — validates clean and reaches Storybook as a silently wrong story.
+`instanceExamples` are held to the same contract as a variant's `configuration`. Unchecked, a stale example — `size: Large` after the enum dropped `Large` — validates clean and reaches the site as a silently wrong story.
 
 **The semantic rule catalogue.** The specification's validator-class rules ([SPECIFICATION §9](/schema/specification/)) run over the whole document the concern files carry between them — one default slot per component, `contentStyles` only on slots, `compareTo` matching its operation's arity, fills honouring a slot's `anyOf` and child bounds, and the rest. Each finding is tagged with its rule, e.g. `[DSPEC-29]`, so a failure can be cited and looked up. Rules the reference layer already covers across files are not re-reported.
 

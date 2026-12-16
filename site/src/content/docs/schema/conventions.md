@@ -53,7 +53,7 @@ glyphs:
 
 Because the filename is the platform id, two files cannot declare the same key and there is no merge rule. Absence of a member means that platform declares no such convention, and the capability it enables does not apply — there is no separate on-switch.
 
-Three basenames in the directory are reserved and are not platforms: `specs.yaml` (conventions about [the spec itself](#specs)), `figma.primitives.yaml` (the [promotion table](#primitives)), and `storybook.yaml` ([the workspace Storybook's presentation and host](#storybook)).
+Three basenames in the directory are reserved and are not platforms: `specs.yaml` (conventions about [the spec itself](#specs)), `figma.primitives.yaml` (the [promotion table](#primitives)), and `site.yaml` ([the workspace site’s presentation and host](#site)).
 
 ## Platform members
 
@@ -326,7 +326,7 @@ A promoted container's children become the target's slot content, so **that comp
 Neither failure raises an error. Where the constraint does not hold, declare no `container` entry; `text` and `glyph` are unaffected.
 :::
 
-## `storybook`
+## `site`
 
 Conventions for the workspace site (`specs site`) — how its pages
 present, and where it serves. Authored at `config/conventions/site.yaml` —
@@ -337,7 +337,7 @@ concern's feature settings:
 ```yaml
 # config/conventions/site.yaml
 host:
-  port: 6101          # the address this workspace's Storybook answers at
+  port: 6101          # the address this workspace's site answers at
 color:
   rowGroup: []        # names of variable hierarchy levels to collapse into one row
   groupLeaves: false  # group all the leaves
@@ -353,8 +353,8 @@ than here.
 
 ### `host`
 
-The one concern about serving the Storybook rather than about what a page
-shows. `host.port` is the port this workspace's Storybook runs on, and the
+The one concern about serving the site rather than about what a page
+shows. `host.port` is the port this workspace's site runs on, and the
 reason to declare it is that it stops moving: someone maintaining several
 workspaces gets a localhost per workspace that is the same every day and can
 be bookmarked.
@@ -366,7 +366,7 @@ the browser at it. Resolution runs most-explicit-first:
 
 1. a `--port` flag, which answers for that one run
 2. `host.port` here — the workspace's own answer
-3. the port already in the scaffolded `storybook/package.json` script
+3. the port already in the scaffolded `site/astro.config.mjs`
 4. `6006`
 
 The declaration outranks the scaffolded script deliberately. The script is a
@@ -402,4 +402,4 @@ metadata:
 
 `specs` rides along beside it, and is omitted when the run declared no spec conventions. It is recorded because a reader can be unable to recover a spec convention from the spec it holds: when `specs render` meets nested children under an instance, the slot to fill belongs to *that instance's* component, whose own spec and `defaultSlot` marker the render does not have — so it matches `slots.default.match` against the instance's slot names instead.
 
-`primitives` and `storybook` are never recorded: the promotion table is spent by the time a spec exists, and Storybook presentation bears on no reader of one.
+`primitives` and `site` are never recorded: the promotion table is spent by the time a spec exists, and site presentation bears on no reader of one.

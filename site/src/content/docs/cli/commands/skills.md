@@ -29,7 +29,7 @@ Thirteen skills, in three groups. `specs-cli.workspace.setup` is the one a new w
 
 | Skill | Orchestrates |
 |-------|--------------|
-| `specs-cli.workspace.setup` | A workspace from nothing: [`init`](/cli/commands/init/), config and Figma sources, secrets, [`fetch`](/cli/commands/fetch/), [`scan`](/cli/commands/scan/) → human curates → [`run`](/cli/commands/run/) with Storybook live → human picks which improvement passes to run |
+| `specs-cli.workspace.setup` | A workspace from nothing: [`init`](/cli/commands/init/), config and Figma sources, secrets, [`fetch`](/cli/commands/fetch/), [`scan`](/cli/commands/scan/) → human curates → [`run`](/cli/commands/run/) with the site live → human picks which improvement passes to run |
 | [`specs-cli.icons.setup`](/cli/skills/icons-setup/) | [`specs scan`](/cli/commands/scan/) → decide which components are the icon set → derive a [`glyphs`](/settings/glyphs/) convention by name pattern or child structure → add `icons` to the source and refetch → [`specs generate`](/cli/commands/generate/) to prove the glyph names resolve |
 | [`specs-cli.images.setup`](/cli/skills/images-setup/) | Check what published fill styles already give you → decide which laid-out frames are library images → derive an [`images`](/settings/images/) convention → add `images` to the source and refetch → read `data/cache/images.yaml` and the Foundations Images page to prove they resolved |
 | [`specs-cli.states.setup`](/cli/skills/states-setup/) | [`specs analyze props`](/cli/analyze/props/) → sort every variant prop into a state concept, a visibility toggle or a presentation flag → human clears the rows they disagree with → paste the [`states`](/settings/states/) block and [`specs react`](/cli/commands/react/) to prove the selectors emit |
@@ -41,9 +41,9 @@ Thirteen skills, in three groups. `specs-cli.workspace.setup` is the one a new w
 | Skill | Orchestrates |
 |-------|--------------|
 | [`specs-cli.component.author`](/cli/skills/component-author/) | [`specs author start`](/cli/commands/author/) → split the requirements → correlate against the catalogue → `api` → [`validate`](/cli/commands/validate/) → `variants` → validate → `examples` → validate → `component.compile` → the two authored documents → a structured report |
-| [`specs-cli.component.compile`](/cli/skills/component-compile/) | [`specs render`](/cli/commands/render/) once → observe Storybook and the canvas → classify the render's warnings into spec defects, platform limits and expected rows. Invoked by `component.author`, and again after any later change that should reach the canvas |
+| [`specs-cli.component.compile`](/cli/skills/component-compile/) | [`specs render`](/cli/commands/render/) once → observe the site and the canvas → classify the render's warnings into spec defects, platform limits and expected rows. Invoked by `component.author`, and again after any later change that should reach the canvas |
 | [`specs-cli.guidelines.propose`](/cli/skills/guidelines-propose/) | [`specs analyze`](/cli/commands/analyze/) → synthesize one foundations concern's rules from its own evidence → write `specs/foundations/<concern>/guidelines.yaml` at `status: proposed` plus dated ratifier notes → human ratifies |
-| [`specs-cli.posture`](/cli/skills/posture/) | Read the pinned Storybook port → check it → start [`specs run`](/cli/commands/run/) detached if it is down → verify. Idempotent; the canvas is deliberately not watched |
+| [`specs-cli.posture`](/cli/skills/posture/) | Read the pinned site port → check it → start [`specs run`](/cli/commands/run/) detached if it is down → verify. Idempotent; the canvas is deliberately not watched |
 | `specs-cli.version.figmapremerge` | [`specs version figmapremerge`](/cli/commands/version/#specs-version-figmapremerge) fetches, generates, and reports → human reviews the report → merge proceeds or not |
 | `specs-cli.version.release` | [`specs version report`](/cli/commands/version/#specs-version-report) → human review → [`specs version cut`](/cli/commands/version/#specs-version-cut) → [`specs version tag`](/cli/commands/version/#specs-version-tag) → publish |
 

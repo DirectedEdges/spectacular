@@ -332,6 +332,7 @@ export default defineConfig({
                 { label: 'Getting Started', slug: 'site/overview' },
                 { label: 'Foundations', slug: 'site/foundations' },
                 { label: 'Components', slug: 'site/components' },
+                { label: 'Compositions', slug: 'site/compositions' },
                 { label: 'Customization', slug: 'site/customization' },
                 { label: 'Technical Details', slug: 'site/technical-details' },
                 { label: 'Commands', slug: 'cli/commands/site' },
