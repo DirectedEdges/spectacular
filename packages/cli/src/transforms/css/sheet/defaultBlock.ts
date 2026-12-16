@@ -2,7 +2,8 @@
 import { styleToCSS } from '../style/styleToCSS.js';
 import { layoutToCSS } from '../style/layoutToCSS.js';
 import { coversParent } from '../analysis/layoutQueries.js';
-import { composedSelector, elemSelector, rootSelector } from './selectors.js';
+import { toKebab } from '../../naming.js';
+import { composedSelector, elemSelector, rootSelector, splitChildrenLayout } from './selectors.js';
 import {
   TEXT_PROPERTIES, backgroundImageDecls, gradientRingRule, inlineBlockIfBoxed, isGlyphLike, overlapRule,
   preserveLineBreaks,
@@ -124,9 +125,20 @@ export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult 
       continue;
     }
 
-    if (decls.length > 0) {
+    // A composed instance's children-layout declarations land on the target's
+    // own slot wrapper: the instance root holds that wrapper and nothing else,
+    // so a gap or a wrap written there governs one box and is invisible.
+    const host = facts.slotHost(elemKey);
+    const split = host ? splitChildrenLayout(decls) : { onSlot: [], onRoot: decls };
+    if (split.onRoot.length > 0) {
       lines.push(`${selector} {`);
-      for (const d of decls) lines.push(`  ${d};`);
+      for (const d of split.onRoot) lines.push(`  ${d};`);
+      lines.push('}');
+      lines.push('');
+    }
+    if (host && split.onSlot.length > 0) {
+      lines.push(`${selector} > ${elemSelector(toKebab(host.componentKey), host.slotKey)} {`);
+      for (const d of split.onSlot) lines.push(`  ${d};`);
       lines.push('}');
       lines.push('');
     }

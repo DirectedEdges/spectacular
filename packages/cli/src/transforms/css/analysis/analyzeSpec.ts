@@ -69,6 +69,13 @@ export interface SpecAnalysis {
   contentStylesOf(elemKey: string): SlotContentStyles;
   /** Which axes a composed instance's own root pins (see ./instanceRootSize.ts). */
   instanceRootSize(elemKey: string): InstanceRootSize;
+  /**
+   * Where a composed instance's slot content actually lands: the target's
+   * class and the element key binding its default slot, or null when this
+   * element is not an instance or the target wraps nothing. A children-layout
+   * declaration belongs on that box, not on the instance root.
+   */
+  slotHost(elemKey: string): { componentKey: string; slotKey: string } | null;
 }
 
 export function analyzeSpec(
@@ -150,6 +157,20 @@ export function analyzeSpec(
     return (
       slotDirection(instanceOf, (element.propConfigurations ?? {}) as Record<string, unknown>) ?? {}
     );
+  };
+  /**
+   * This element's own slot host, when it is an instance of a component that
+   * wraps its default slot in an element of its own.
+   */
+  const slotHost = (elemKey: string): { componentKey: string; slotKey: string } | null => {
+    const element = (defaultElements[elemKey] ?? {}) as Record<string, unknown>;
+    const instanceOf = element.instanceOf;
+    if (typeof instanceOf !== 'string') return null;
+    const resolved = slotDirection(instanceOf, (element.propConfigurations ?? {}) as Record<string, unknown>);
+    // `root` binds the slot on the instance root itself — already the box the
+    // rule is written against, so there is nothing to retarget.
+    if (!resolved?.slotKey || resolved.slotKey === 'root') return null;
+    return { componentKey: instanceOf, slotKey: resolved.slotKey };
   };
   const parentLayoutMode = (
     elemKey: string,
@@ -269,5 +290,6 @@ export function analyzeSpec(
     consumedByCollapse,
     contentStylesOf,
     instanceRootSize,
+    slotHost,
   };
 }

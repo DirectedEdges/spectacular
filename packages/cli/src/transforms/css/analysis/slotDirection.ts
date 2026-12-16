@@ -25,6 +25,15 @@ import yaml from 'yaml';
 export interface SlotDirection {
   layoutMode?: string;
   crossAxisAlignment?: string;
+  /**
+   * The target's element key that binds the default slot — `children` for a
+   * component that wraps its slot, `root` for one that binds it on the root.
+   * The composition's own stylesheet needs it to reach the box the slot
+   * content actually lands in: a children-layout declaration (a gap, a wrap,
+   * a cross-axis alignment) written on the instance root governs that one
+   * wrapper rather than the content, and does nothing.
+   */
+  slotKey?: string;
 }
 
 /**
@@ -67,7 +76,7 @@ export function slotDirectionResolver(componentsDir: string): SlotDirectionResol
   return (instanceOf, propConfigurations) => {
     const target = read(instanceOf);
     if (!target?.slotKey) return undefined;
-    const direction: SlotDirection = { ...target.defaultDirection };
+    const direction: SlotDirection = { ...target.defaultDirection, slotKey: target.slotKey };
     // Later variants win, exactly as the stylesheet's own cascade orders them.
     for (const variant of target.variants) {
       if (!configurationSatisfies(variant.configuration, propConfigurations)) continue;

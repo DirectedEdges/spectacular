@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A composed instance's children-layout styles reach its content.** A gap, wrap, cross-axis alignment or justification declared on an instance now emits against the target component's own slot wrapper — the box the content actually lands in — rather than the instance root, which holds that wrapper and nothing else. A wrapping card grid gets its gutters and a bottom-aligned header row aligns, where both previously emitted CSS that governed one box and did nothing.
 - **`specs site build` survives whatever sits in a mounted directory.** The static copy no longer walks symlinks or carries `node_modules`, so a self-referential link under `testing/visual/` stops aborting the build with "too many levels of symbolic links."
 - **One owner per workspace.** `specs run` and `specs site dev` record themselves in a workspace pidfile and refuse to start while another is alive, naming it; the site's port is checked before anything starts; and the dev server and its watchers share one fate — either dying ends both. A narrow emit command (`react`, `webcomponents`, `site publish`) run under a live owner still runs, with one warning naming the owner and the habit that avoids racing it.
 - **A slot element establishes its own positioning context** in the emitted stylesheet, so absolutely positioned slot content anchors to the slot the way Figma anchors an absolute child to its parent frame.

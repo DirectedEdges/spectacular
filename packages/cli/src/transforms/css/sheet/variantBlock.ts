@@ -7,6 +7,8 @@ import { layoutToCSS } from '../style/layoutToCSS.js';
 import { parseLayout } from '../style/layoutTree.js';
 import { childOrder, collectLayoutKeys } from '../analysis/layoutQueries.js';
 import { composedSelector, elemSelector, rootSelector, hasProxyInput, splitRelocatedSuffix, proxyInputSelector } from './selectors.js';
+import { splitChildrenLayout } from './selectors.js';
+import { toKebab } from '../../naming.js';
 import { expandVariantSelectors } from './variantSelectors.js';
 import { backgroundImageDecls, gradientRingRule, inlineBlockIfBoxed, overlapRule } from './elementRules.js';
 import { imageRoleTakesFill, imageElementFitDecls } from './imageRole.js';
@@ -309,10 +311,21 @@ export function variantBlockLines(input: VariantBlockInput): string[] {
       const reverse = reverseDecls.get(elemKey);
       if (reverse && !decls.some(d => d.startsWith('flex-direction:'))) decls.push(reverse);
 
-      if (decls.length > 0) {
+      // As in the default block: a composed instance's children-layout delta
+      // belongs on the target's slot wrapper, not on the instance root.
+      const host = facts.slotHost(elemKey);
+      const split = host ? splitChildrenLayout(decls) : { onSlot: [], onRoot: decls };
+      if (split.onRoot.length > 0) {
         lines.push(`/* ${variantLabel(configuration)}${elemKey === 'root' ? '' : ` — ${elemKey}`} */`);
         lines.push(`${selector} {`);
-        for (const d of decls) lines.push(`  ${d};`);
+        for (const d of split.onRoot) lines.push(`  ${d};`);
+        lines.push('}');
+        lines.push('');
+      }
+      if (host && split.onSlot.length > 0) {
+        lines.push(`/* ${variantLabel(configuration)} — ${elemKey} slot content */`);
+        lines.push(`${selector} > ${elemSelector(toKebab(host.componentKey), host.slotKey)} {`);
+        for (const d of split.onSlot) lines.push(`  ${d};`);
         lines.push('}');
         lines.push('');
       }
