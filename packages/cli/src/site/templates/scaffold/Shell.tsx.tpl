@@ -448,6 +448,11 @@ function TocRail() {
     });
   };
 
+  // Where the page body begins below the title block: main's padding, the
+  // title's top margin, the 28px/1.2 title line, and its bottom gap. The rail
+  // aligns its icon and list with that line rather than the page top.
+  const BODY_TOP = 24 + 8 + 34 + 24;
+
   return (
     <aside
       aria-label="On this page"
@@ -455,46 +460,47 @@ function TocRail() {
         position: 'sticky',
         top: 0,
         height: '100vh',
-        width: open ? 240 : 40,
+        width: open ? 196 : 40,
         transition: 'width 150ms ease',
         flexShrink: 0,
         display: 'flex',
-        flexDirection: 'column',
-        borderLeft: '1px solid rgba(128,128,128,0.25)',
-        backgroundColor: 'rgba(128,128,128,0.04)',
+        flexDirection: 'row',
         boxSizing: 'border-box',
         overflow: 'hidden',
-        font: '13px/1.6 system-ui, sans-serif',
+        font: '12px/1.5 system-ui, sans-serif',
+        paddingTop: BODY_TOP,
       }}
     >
-      <button
-        type="button"
-        onClick={toggle}
-        title={open ? 'Hide page contents' : 'Show page contents'}
-        aria-label={open ? 'Hide page contents' : 'Show page contents'}
-        aria-expanded={open}
-        disabled={headings.length === 0}
-        style={{
-          width: 32,
-          height: 32,
-          margin: '8px 4px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: 6,
-          background: 'none',
-          border: 'none',
-          color: 'inherit',
-          cursor: headings.length === 0 ? 'default' : 'pointer',
-          opacity: headings.length === 0 ? 0.3 : 0.8,
-          flexShrink: 0,
-        }}
-      >
-        <TocListIcon />
-      </button>
+      {/* The icon keeps a column of its own; the list opens beside it. */}
+      <div style={{ width: 40, flexShrink: 0 }}>
+        <button
+          type="button"
+          onClick={toggle}
+          title={open ? 'Hide page contents' : 'Show page contents'}
+          aria-label={open ? 'Hide page contents' : 'Show page contents'}
+          aria-expanded={open}
+          disabled={headings.length === 0}
+          style={{
+            width: 32,
+            height: 32,
+            margin: '0 4px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 6,
+            background: 'none',
+            border: 'none',
+            color: 'inherit',
+            cursor: headings.length === 0 ? 'default' : 'pointer',
+            opacity: headings.length === 0 ? 0.3 : 0.8,
+          }}
+        >
+          <TocListIcon />
+        </button>
+      </div>
       {open && headings.length > 0 && (
-        <nav style={{ overflowY: 'auto', padding: '0 12px 16px' }}>
-          <div style={{ fontWeight: 700, fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.6, margin: '4px 0 8px', whiteSpace: 'nowrap' }}>
+        <nav style={{ flex: 1, minWidth: 0, overflowY: 'auto', padding: '0 16px 16px 4px' }}>
+          <div style={{ fontWeight: 700, fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.6, margin: '6px 0 6px', whiteSpace: 'nowrap' }}>
             On this page
           </div>
           {headings.map((h) => (
@@ -508,7 +514,7 @@ function TocRail() {
               }}
               style={{
                 display: 'block',
-                padding: `2px 0 2px ${h.level === 3 ? 12 : 0}px`,
+                padding: `1px 0 1px ${h.level === 3 ? 12 : 0}px`,
                 color: 'inherit',
                 textDecoration: 'none',
                 overflow: 'hidden',
