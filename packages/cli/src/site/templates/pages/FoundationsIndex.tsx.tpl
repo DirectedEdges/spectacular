@@ -187,7 +187,7 @@ function FoundationsIndexPage() {
   return (
     <div style={{ font: '15px/1.5 system-ui, sans-serif' }}>
       <PageTitle>Foundations</PageTitle>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 16, marginTop: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 16 }}>
         {CARDS.map((entry) => (
           <Card key={entry.key} entry={entry} />
         ))}

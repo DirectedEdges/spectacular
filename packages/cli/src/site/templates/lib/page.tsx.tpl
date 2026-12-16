@@ -10,7 +10,9 @@ import { FONT_BODY } from './styles/text';
 export const PAGE_MAX_WIDTH = 1200;
 
 export function PageTitle({ children }: { children: React.ReactNode }) {
-  return <h1 style={{ font: `700 28px/1.2 ${FONT_BODY}`, margin: '8px 0 0' }}>{children}</h1>;
+  // The title owns the gap to whatever follows — pages never restate it, so a
+  // new page cannot ship without the conventional breathing room.
+  return <h1 style={{ font: `700 28px/1.2 ${FONT_BODY}`, margin: '8px 0 24px' }}>{children}</h1>;
 }
 
 export interface TabSpec {
@@ -48,7 +50,8 @@ export function TabBar({ tabs }: { tabs: TabSpec[] }) {
         gap: 32,
         flexWrap: 'wrap',
         borderBottom: '1px solid rgba(128,128,128,0.35)',
-        marginTop: 16,
+        // The title's own bottom margin carries the gap above.
+        marginTop: 0,
         marginBottom: 16,
       }}
     >

@@ -44,6 +44,42 @@ function ImagesPage() {
   ).length;
   const unaccounted = images.present.filter((i) => i.origin.length === 0).length;
 
+  // Nothing fetched yet is an ordinary starting state, not a defect — the
+  // crimson inconsistency box below is for specific files gone missing from a
+  // workspace that otherwise has them.
+  if (images.present.length === 0) {
+    return (
+      <PageBody>
+        <PageTitle>Images</PageTitle>
+        <div
+          style={{
+            border: '1px solid rgba(128,128,128,0.3)',
+            borderRadius: 8,
+            padding: '20px 24px',
+            maxWidth: 640,
+          }}
+        >
+          <p style={{ fontWeight: 600, marginTop: 0 }}>No images fetched yet</p>
+          {images.missing.length > 0 ? (
+            <p>
+              The specs reference {images.missing.length}{' '}
+              {images.missing.length === 1 ? 'image' : 'images'} that{' '}
+              {images.missing.length === 1 ? 'has' : 'have'} not been downloaded.
+              They land under <code>assets/images/</code> on the next fetch.
+            </p>
+          ) : (
+            <p>Nothing in the workspace references an image yet.</p>
+          )}
+          <p style={{ marginBottom: 0 }}>
+            Images arrive with <code>specs fetch</code> when the source&apos;s{' '}
+            <code>fetch</code> list includes <code>images</code>; images found on
+            components also download with <code>specs generate --get-images</code>.
+          </p>
+        </div>
+      </PageBody>
+    );
+  }
+
   return (
     <PageBody>
       <PageTitle>Images</PageTitle>

@@ -125,32 +125,37 @@ function specsPublishOnChange() {
     ((file.startsWith(path.join(workspaceRoot, 'config') + path.sep) ||
       file.startsWith(path.join(workspaceRoot, 'specs') + path.sep) ||
       file.startsWith(path.join(workspaceRoot, 'assets') + path.sep) ||
-      // Publish reads more than specs/: the story index comes from the
-      // emitted trees, the testing pages from the visual reports, and the
-      // Versions pages from the cut ledgers — each a producer that can move
-      // without a spec moving.
-      file.startsWith(path.join(workspaceRoot, 'react') + path.sep) ||
-      file.startsWith(path.join(workspaceRoot, 'webcomponents') + path.sep) ||
-      file.startsWith(path.join(workspaceRoot, 'testing') + path.sep) ||
+      // Publish reads more than specs/, but only slivers of it: the story
+      // index reads the emitted stories modules, the testing pages the visual
+      // report JSON, the Versions pages the cut ledgers. Only those slivers
+      // retrigger — an emit touches hundreds of files, and republishing per
+      // file starved the dev server.
+      /[\\/]stories\.tsx?$/.test(file) ||
+      file.startsWith(path.join(workspaceRoot, 'testing', 'visual', 'report') + path.sep) ||
       file.startsWith(path.join(workspaceRoot, 'versions') + path.sep)) &&
       !file.includes(`${path.sep}site${path.sep}`));
   return {
     name: 'specs-publish-on-change',
     configureServer(server) {
+      // Never the whole testing/ tree: the baselines and screenshots are
+      // thousands of images, and registering them with the watcher starves
+      // page serving. The emitted trees are already in Vite's module graph;
+      // adding them here only feeds the stories-module filter above.
       server.watcher.add([
         path.join(workspaceRoot, 'config'),
         path.join(workspaceRoot, 'specs'),
         path.join(workspaceRoot, 'assets'),
         path.join(workspaceRoot, 'react'),
         path.join(workspaceRoot, 'webcomponents'),
-        path.join(workspaceRoot, 'testing'),
+        path.join(workspaceRoot, 'testing', 'visual', 'report'),
         path.join(workspaceRoot, 'versions'),
         path.join(here, 'content-overrides'),
       ]);
       server.watcher.on('all', (_event, file) => {
         if (typeof file !== 'string' || !relevant(file)) return;
         clearTimeout(timer);
-        timer = setTimeout(run, 300);
+        // Long enough to coalesce a whole emit burst into one republish.
+        timer = setTimeout(run, 1000);
       });
     },
   };
