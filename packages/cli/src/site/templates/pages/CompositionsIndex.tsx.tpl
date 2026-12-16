@@ -135,7 +135,7 @@ function CompositionsIndexPage() {
   return (
     <div style={{ font: '15px/1.5 system-ui, sans-serif' }}>
       <PageTitle>Compositions</PageTitle>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '32px 16px' }}>
         {ENTRIES.map((entry) => (
           <Card key={entry.key} entry={entry} />
         ))}
