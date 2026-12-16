@@ -360,6 +360,172 @@ function LeftNav({ pathname }: { pathname: string }) {
   );
 }
 
+const TOC_OPEN_KEY = 'specs-site-toc-open';
+
+function TocListIcon() {
+  return (
+    <svg {...ICON_STROKE} aria-hidden="true">
+      <circle cx="5" cy="6" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="5" cy="12" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="5" cy="18" r="1.1" fill="currentColor" stroke="none" />
+      <path d="M9.5 6h10M9.5 12h10M9.5 18h10" />
+    </svg>
+  );
+}
+
+interface TocHeading {
+  id: string;
+  text: string;
+  level: number;
+}
+
+/**
+ * The right rail: a thin reserved strip whose list icon expands it into the
+ * current page's table of contents. Pages render as client islands, so the
+ * headings are read from the live DOM — a MutationObserver keeps the list
+ * current as async content arrives — and a heading without an id is given one
+ * from its own text.
+ */
+function TocRail() {
+  const [open, setOpen] = React.useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(TOC_OPEN_KEY) === 'open';
+    } catch {
+      return false;
+    }
+  });
+  const [headings, setHeadings] = React.useState<TocHeading[]>([]);
+
+  React.useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const slugify = (text: string) =>
+      text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const collect = () => {
+      const main = document.querySelector('main');
+      if (!main) return;
+      const seen = new Set<string>();
+      const found: TocHeading[] = [];
+      for (const el of main.querySelectorAll('h2, h3')) {
+        const text = (el.textContent ?? '').trim();
+        if (!text) continue;
+        // A heading in a closed panel or hidden pane would be a dead link.
+        if (!(el as HTMLElement).offsetParent) continue;
+        if (!el.id) {
+          let id = slugify(text) || 'section';
+          while (seen.has(id) || document.getElementById(id)) id += '-2';
+          el.id = id;
+        }
+        seen.add(el.id);
+        found.push({ id: el.id, text, level: el.tagName === 'H3' ? 3 : 2 });
+      }
+      setHeadings((prev) =>
+        prev.length === found.length && prev.every((h, i) => h.id === found[i].id && h.text === found[i].text)
+          ? prev
+          : found,
+      );
+    };
+    collect();
+    const observer = new MutationObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(collect, 300);
+    });
+    const main = document.querySelector('main');
+    if (main) observer.observe(main, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+    };
+  }, []);
+
+  const toggle = () => {
+    setOpen((o) => {
+      try {
+        window.localStorage.setItem(TOC_OPEN_KEY, o ? 'closed' : 'open');
+      } catch {
+        // Storage unavailable — the toggle still works for this page.
+      }
+      return !o;
+    });
+  };
+
+  return (
+    <aside
+      aria-label="On this page"
+      style={{
+        position: 'sticky',
+        top: 0,
+        height: '100vh',
+        width: open ? 240 : 40,
+        transition: 'width 150ms ease',
+        flexShrink: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        borderLeft: '1px solid rgba(128,128,128,0.25)',
+        backgroundColor: 'rgba(128,128,128,0.04)',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+        font: '13px/1.6 system-ui, sans-serif',
+      }}
+    >
+      <button
+        type="button"
+        onClick={toggle}
+        title={open ? 'Hide page contents' : 'Show page contents'}
+        aria-label={open ? 'Hide page contents' : 'Show page contents'}
+        aria-expanded={open}
+        disabled={headings.length === 0}
+        style={{
+          width: 32,
+          height: 32,
+          margin: '8px 4px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: 6,
+          background: 'none',
+          border: 'none',
+          color: 'inherit',
+          cursor: headings.length === 0 ? 'default' : 'pointer',
+          opacity: headings.length === 0 ? 0.3 : 0.8,
+          flexShrink: 0,
+        }}
+      >
+        <TocListIcon />
+      </button>
+      {open && headings.length > 0 && (
+        <nav style={{ overflowY: 'auto', padding: '0 12px 16px' }}>
+          <div style={{ fontWeight: 700, fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.6, margin: '4px 0 8px', whiteSpace: 'nowrap' }}>
+            On this page
+          </div>
+          {headings.map((h) => (
+            <a
+              key={h.id}
+              href={`#${h.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById(h.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                history.replaceState(null, '', `#${h.id}`);
+              }}
+              style={{
+                display: 'block',
+                padding: `2px 0 2px ${h.level === 3 ? 12 : 0}px`,
+                color: 'inherit',
+                textDecoration: 'none',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+              title={h.text}
+            >
+              {h.text}
+            </a>
+          ))}
+        </nav>
+      )}
+    </aside>
+  );
+}
+
 export default function Shell({ children }: { children: React.ReactNode }) {
   const pathname = typeof window === 'undefined' ? '/' : window.location.pathname;
   return (
@@ -369,6 +535,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         {/* One content column for every page: capped and centered. */}
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>{children}</div>
       </main>
+      <TocRail />
     </div>
   );
 }
