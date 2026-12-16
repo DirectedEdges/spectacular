@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`strokeIncludedInLayout` accepts `null`**, the removed-by-this-variant form every other stroke property already takes — a variant clearing its stroke validates.
+
 ### Removed
 
 
