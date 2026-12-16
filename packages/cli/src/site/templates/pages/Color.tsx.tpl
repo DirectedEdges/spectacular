@@ -29,6 +29,8 @@ interface Row {
   count?: number | null;
   /** Fixed track count for a wrapped category, so a partial row's swatches keep full-row width. */
   tracks?: number;
+  /** True when the category continues on the next row — no divider between them. */
+  continues?: boolean;
 }
 
 const layoutConfig = (data as { layout?: { default?: Layout; overrides?: Record<string, Layout> } }).layout ?? {};
@@ -71,6 +73,7 @@ function chunked(label: string, swatches: Swatch[]): Row[] {
       label: i === 0 ? label : '',
       count: i === 0 ? swatches.length : null,
       tracks: MAX_ROW,
+      continues: i + MAX_ROW < swatches.length,
       swatches: swatches.slice(i, i + MAX_ROW),
     });
   }
@@ -145,7 +148,7 @@ function SwatchRow({ row }: { row: Row }) {
   const single = row.label === null;
   const head = single ? row.swatches[0] : null;
   return (
-    <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
+    <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', padding: '10px 0', borderBottom: row.continues ? 'none' : '1px solid rgba(0,0,0,0.06)' }}>
       <div style={{ width: 220, flexShrink: 0, paddingTop: 10 }}>
         <strong style={{ overflowWrap: 'break-word' }}>{single ? head!.name : row.label}</strong>
         <div style={{ fontSize: 12, opacity: 0.65 }}>
