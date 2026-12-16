@@ -125,7 +125,13 @@ function specsPublishOnChange() {
     ((file.startsWith(path.join(workspaceRoot, 'config') + path.sep) ||
       file.startsWith(path.join(workspaceRoot, 'specs') + path.sep) ||
       file.startsWith(path.join(workspaceRoot, 'assets') + path.sep) ||
-      // A version cut writes only here, and the Versions pages read it.
+      // Publish reads more than specs/: the story index comes from the
+      // emitted trees, the testing pages from the visual reports, and the
+      // Versions pages from the cut ledgers — each a producer that can move
+      // without a spec moving.
+      file.startsWith(path.join(workspaceRoot, 'react') + path.sep) ||
+      file.startsWith(path.join(workspaceRoot, 'webcomponents') + path.sep) ||
+      file.startsWith(path.join(workspaceRoot, 'testing') + path.sep) ||
       file.startsWith(path.join(workspaceRoot, 'versions') + path.sep)) &&
       !file.includes(`${path.sep}site${path.sep}`));
   return {
@@ -135,6 +141,9 @@ function specsPublishOnChange() {
         path.join(workspaceRoot, 'config'),
         path.join(workspaceRoot, 'specs'),
         path.join(workspaceRoot, 'assets'),
+        path.join(workspaceRoot, 'react'),
+        path.join(workspaceRoot, 'webcomponents'),
+        path.join(workspaceRoot, 'testing'),
         path.join(workspaceRoot, 'versions'),
         path.join(here, 'content-overrides'),
       ]);
