@@ -13,6 +13,8 @@ import fs from 'fs-extra';
 import path from 'path';
 import { resolveWorkspace, type Workspace } from '../site/workspace.js';
 import { serveSite } from '../site/serve.js';
+import { assertPortFree, claimOwner, releaseOwner } from '../site/owner.js';
+import { resolveSitePort, scaffoldedPort } from '../site/port.js';
 import type { Step, StepContext } from './types.js';
 import { StepError } from './types.js';
 import { entryFor, fromEntry, resolvePlan, watchPaths, writtenBy, type PlanOptions } from './plan.js';
@@ -141,6 +143,9 @@ export async function build(workspace: Workspace, options: DriveOptions = {}): P
 
 /** `specs run` — one pass, then watch. Returns only if setup fails. */
 export async function run(workspace: Workspace, options: DriveOptions = {}): Promise<number> {
+  // One owner per workspace: a second run (or a site dev) racing this one's
+  // re-emits is how stale output overwrites current output (specs#1155).
+  if (!options.dryRun) claimOwner(workspace.root, 'specs run');
   const plan = resolvePlan(workspace, options);
   const components = options.components ?? [];
   const context: StepContext = {
@@ -180,16 +185,26 @@ export async function run(workspace: Workspace, options: DriveOptions = {}): Pro
   // starts against a half-written tree. Skipping the site step skips the
   // server with it — asking not to publish and getting a server anyway would be
   // a server showing content nothing is maintaining.
-  const siteChild = plan.steps.some(step => step.id === 'site')
-    ? serveSite(workspace, 'specs run')
-    : null;
+  const servesSite = plan.steps.some(step => step.id === 'site');
+  if (servesSite) {
+    const port = scaffoldedPort(workspace) ?? resolveSitePort(workspace).port;
+    if (port) await assertPortFree(port, 'specs run');
+  }
+  const siteChild = servesSite ? serveSite(workspace, 'specs run') : null;
   if (siteChild) {
-    const stop = () => {
+    const stop = (code = 0) => {
       siteChild.kill('SIGINT');
-      process.exit(0);
+      releaseOwner(workspace.root);
+      process.exit(code);
     };
-    process.on('SIGINT', stop);
-    process.on('SIGTERM', stop);
+    process.on('SIGINT', () => stop());
+    process.on('SIGTERM', () => stop());
+    // The server dying ends the run: a watcher emitting into a site nobody
+    // serves is an orphan overwriting current output (specs#1155).
+    siteChild.on('exit', (code) => {
+      console.warn('[specs run] site server exited — stopping with it.');
+      stop(code ?? 0);
+    });
   }
 
   const watched = watchPaths(plan, workspace);

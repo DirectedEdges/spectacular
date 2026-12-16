@@ -13,6 +13,7 @@ import { Command } from 'commander';
 import { resolveWorkspace } from '../site/workspace.js';
 import { init } from '../site/init.js';
 import { publish } from '../site/publish.js';
+import { warnIfOwned } from '../site/owner.js';
 import { dev } from '../site/dev.js';
 import { build } from '../site/build.js';
 import { concernNames } from '../site/concerns/registry.js';
@@ -25,6 +26,9 @@ interface SharedOptions {
 async function runPublish(concern: string | undefined, options: SharedOptions): Promise<void> {
   try {
     const ws = resolveWorkspace(options.config);
+    // The owner's own publish-on-change children are exempt via the env the
+    // owner sets; a manual publish under a live owner warns and proceeds.
+    warnIfOwned(ws.root, 'specs site publish');
 
     if (!ws.scaffolded) {
       console.error('No site host in this workspace — nothing to publish into.');

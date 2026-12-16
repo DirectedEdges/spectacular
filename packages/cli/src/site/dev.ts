@@ -22,6 +22,8 @@ import path from 'path';
 import type { Workspace } from './workspace.js';
 import { publish } from './publish.js';
 import { serveSite } from './serve.js';
+import { assertPortFree, claimOwner, releaseOwner } from './owner.js';
+import { resolveSitePort, scaffoldedPort } from './port.js';
 
 export async function dev(ws: Workspace): Promise<void> {
   if (!ws.scaffolded) {
@@ -29,6 +31,12 @@ export async function dev(ws: Workspace): Promise<void> {
       'No site host here yet. Run `specs site init`, then the one install it prints, then `specs site dev`.',
     );
   }
+
+  // One owner per workspace, and a port nothing else holds — checked before
+  // anything starts, so a duplicate refuses instead of racing (specs#1155).
+  claimOwner(ws.root, 'specs site dev');
+  const port = scaffoldedPort(ws) ?? resolveSitePort(ws).port;
+  if (port) await assertPortFree(port, 'specs dev');
 
   // One publish up front so the server starts against current content — this
   // also prints the stale-scaffold warning when the host needs `init --force`.
@@ -53,12 +61,19 @@ export async function dev(ws: Workspace): Promise<void> {
   const server = serveSite(ws, 'specs dev');
   if (server) children.push(server);
 
-  const stop = () => {
+  const stop = (code = 0) => {
     for (const child of children) child.kill('SIGINT');
-    process.exit(0);
+    releaseOwner(ws.root);
+    process.exit(code);
   };
-  process.on('SIGINT', stop);
-  process.on('SIGTERM', stop);
+  process.on('SIGINT', () => stop());
+  process.on('SIGTERM', () => stop());
+  // The server dying ends the whole posture: watchers emitting into a site
+  // nobody serves is how orphaned processes overwrite current output.
+  server?.on('exit', (code) => {
+    console.warn('[specs dev] site server exited — stopping the watchers with it.');
+    stop(code ?? 0);
+  });
 
   console.log('[specs dev] watching — edit specs or config; fetch, generate, and render are yours to run.');
   await new Promise(() => {}); // runs until Ctrl-C
