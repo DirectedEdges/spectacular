@@ -145,7 +145,9 @@ export function checkReferences(
         ...Object.keys(objAt(target.api, 'images')),
       ]);
     };
-    const IMG_FULL = /^#\/components\/([^/]+)\/images\/([a-zA-Z0-9_-]+)$/;
+    // Compositions address their registries with their own kind segment, the
+    // same grammar the emitters' resolvers accept.
+    const IMG_FULL = /^#\/(?:components|compositions)\/([^/]+)\/images\/([a-zA-Z0-9_-]+)$/;
     const IMG_ROOT = /^#\/images\/([a-zA-Z0-9_-]+)$/;
     const walk = (node: unknown, file: 'api' | 'variants' | 'examples', pathSoFar: string): void => {
       if (Array.isArray(node)) { node.forEach((item, i) => walk(item, file, `${pathSoFar}/${i}`)); return; }
@@ -168,7 +170,7 @@ export function checkReferences(
               findings.push({ file, path, message: `images registry declares no "${root[1]}"` });
             }
           } else {
-            findings.push({ file, path, message: `image pointer "${value}" resolves nowhere — the resolving form is '#/components/<specKey>/images/<key>' ('#/images/<key>' in a single-file spec)` });
+            findings.push({ file, path, message: `image pointer "${value}" resolves nowhere — the resolving form is '#/components/<specKey>/images/<key>' or '#/compositions/<specKey>/images/<key>' ('#/images/<key>' in a single-file spec)` });
           }
           continue;
         }
