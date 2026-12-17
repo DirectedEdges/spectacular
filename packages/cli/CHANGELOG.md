@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A theme panel in the site's left nav sets the mode of every example.** The swatch-book icon opens it, with one control per variable collection carrying more than one mode — segmented where the options fit the column, a dropdown where they do not. The selection dresses the component and composition stages and the directory cards, lasts the browser session, and starts each session at every collection's default. No configuration: the controls come from the collections themselves, and a `modes.collections` list from an earlier release is no longer read.
+- **`stage.surfaceColor` in `conventions/site.yaml` paints the stages with the library's own surface**, behind their dot grid. It names a variable rather than a colour, so the surface follows whichever mode the reader picked; a name the generated stylesheet does not declare is ignored with a warning naming both spellings.
+- **`stage.darkMode` puts a light/dark button on the stage**, beside Spacing, flipping the collection it names between its default and its dark mode. It and the theme panel drive one selection, so either moves the other.
 - Component pages carry a Show code viewer on the stage: the JSX for the configuration the props panel is driving, slot-filled content included, highlighted by Shiki in the VS Code dark theme.
+- The Foundations landing page's Props, Tokens and Slots cards show the names occurring most often in each, as pills, instead of a count.
 
 ### Changed
 

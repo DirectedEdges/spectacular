@@ -13,6 +13,17 @@ import { Butterfly } from './lib/Butterfly';
 import { overviewHref } from './lib/nav';
 import { PageTitle, TabBar, PAGE_MAX_WIDTH } from './lib/page';
 import { highlight } from './lib/code';
+import { choiceControl, CHOICE_CSS } from './lib/choice';
+import { applyModes, publishModes, readModes, MODES_EVENT, type ModeControl } from './lib/modes';
+import modesJson from './modes.json';
+
+const MODE_CONTROLS: ModeControl[] = (modesJson as { controls: ModeControl[] }).controls ?? [];
+const STAGE: { surfaceProperty?: string; darkMode?: { attr: string; light: string; dark: string } } =
+  (modesJson as { stage?: Record<string, any> }).stage ?? {};
+
+/* lucide: sun / moon — paths verbatim from lucide-static, drawn for 24×24. */
+const SUN_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
+const MOON_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>`;
 
 // Parked with the token picker — restore the ./tokenCatalog.json import to re-enable.
 const TOKEN_CATALOG: any = {};
@@ -52,6 +63,9 @@ const CSS = `
 .sxov .code-panel code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
 .sxov .code-panel.sx-plain { color:#d4d4d4; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; line-height:1.55; padding:14px 16px; white-space:pre-wrap; word-break:break-word; overflow-x:hidden; }
 .sxov .space-toggle[aria-pressed="true"] { background:var(--bar); border-color:var(--bar); color:#fff; }
+.sxov .theme-toggle { display:inline-flex; align-items:center; justify-content:center; color:var(--ink-2);
+  background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:4px 8px; cursor:pointer; }
+.sxov .theme-toggle:hover { color:var(--ink); }
 .sxov .space-layer { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
 /* Chrome-inspector hatching for padding and flex-gap regions. Blocks take the
    pointer so a region can name and open its owning anatomy element. */
@@ -108,12 +122,9 @@ const CSS = `
 .sxov .plegend { display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-top:14px; font-size:12px; color:var(--ink-2); }
 .sxov .plegend .li { display:inline-flex; align-items:center; gap:5px; }
 .sxov .ro { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; color:var(--muted); }
-.sxov .seg { display:inline-flex; flex-wrap:wrap; border:1px solid var(--border); border-radius:6px; overflow:hidden; }
-.sxov .seg button { font:inherit; font-size:13px; padding:3px 10px; border:none; background:none; color:var(--ink-2); cursor:pointer; border-left:1px solid var(--border); }
-.sxov .seg button:first-child { border-left:none; }
-.sxov .seg button:hover:not(:disabled) { background:var(--wash); }
-.sxov .seg button[aria-pressed="true"] { background:var(--bar); color:#fff; }
-.sxov .seg button:disabled { opacity:0.35; cursor:not-allowed; }
+/* The shared pick-one control (lib/choice) wears the overview's palette. */
+.sxov { --sx-choice-line:var(--border); --sx-choice-ink:var(--ink-2); --sx-choice-wash:var(--wash);
+  --sx-choice-accent:var(--bar); --sx-choice-accent-ink:#fff; --sx-choice-field:var(--page); }
 .sxov select { font:inherit; font-size:13px; color:var(--ink); background:var(--page); border:1px solid var(--border); border-radius:6px; padding:3px 8px; max-width:240px; }
 .sxov .toggle { font:inherit; font-size:13.5px; display:inline-flex; align-items:center; gap:8px; border:none; background:none; color:var(--ink-2); cursor:pointer; padding:2px 0; }
 .sxov .toggle:disabled { opacity:0.35; cursor:not-allowed; }
@@ -336,6 +347,44 @@ const ELEMENT_ICON_PATHS: any = {
 function engine(root: HTMLElement): void {
   const q = (sel: string): any => root.querySelector(sel);
 
+  // The theme panel's selection dresses the stage and nothing else on the
+  // page, so the attributes land there rather than on the document. The stage
+  // and not the render host, because the surface below the dot grid is a
+  // library variable too and has to switch with the component standing on it.
+  // Re-stamped on every change the shell announces.
+  if (STAGE.surfaceProperty) q(".stage").style.backgroundColor = `var(${STAGE.surfaceProperty})`;
+
+  // The stage's own light/dark button, where the workspace declared which
+  // collection and mode that means. It writes through the same selection the
+  // theme panel does, so the two always agree.
+  let themeToggle: any = null;
+  if (STAGE.darkMode) {
+    const { attr, light, dark } = STAGE.darkMode;
+    themeToggle = document.createElement("button");
+    themeToggle.type = "button";
+    themeToggle.className = "theme-toggle";
+    const paint = () => {
+      const on = readModes()[attr] === dark;
+      themeToggle.setAttribute("aria-pressed", String(on));
+      themeToggle.setAttribute("aria-label", on ? "Light" : "Dark");
+      themeToggle.title = on ? "Light" : "Dark";
+      themeToggle.innerHTML = on ? SUN_SVG : MOON_SVG;
+    };
+    themeToggle.addEventListener("click", () => {
+      const selected = readModes();
+      publishModes({ ...selected, [attr]: selected[attr] === dark ? light : dark });
+    });
+    paint();
+    window.addEventListener(MODES_EVENT, paint);
+    q(".stage-actions").insertBefore(themeToggle, q(".stage-actions").firstChild);
+  }
+
+  if (MODE_CONTROLS.length) {
+    const wear = () => applyModes(q(".stage"), MODE_CONTROLS, readModes());
+    wear();
+    window.addEventListener(MODES_EVENT, wear);
+  }
+
   if (isComposition) {
     // The stage shows the whole composition scaled down. Overlay positions stay
     // correct because every measurement is a screen-pixel delta against the
@@ -355,6 +404,7 @@ function engine(root: HTMLElement): void {
     const actions = document.createElement("div");
     actions.className = "comp-actions";
     section.insertBefore(actions, section.firstChild);
+    if (themeToggle) actions.appendChild(themeToggle);
     actions.appendChild(q(".space-toggle"));
     const scaleToggle = document.createElement("button");
     scaleToggle.type = "button";
@@ -691,32 +741,16 @@ function engine(root: HTMLElement): void {
       row.appendChild(label);
 
       const ctl = document.createElement("div");
-      if (def.type === "enum" && def.options.length <= 4) {
-        const seg = document.createElement("div");
-        seg.className = "seg";
-        for (const opt of def.options) {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.textContent = opt;
-          b.setAttribute("aria-pressed", String(state[name] === opt));
-          const bad = state[name] !== opt && wouldBeInvalid(name, opt);
-          if (bad) { b.disabled = true; b.title = invalidWhy(bad, name); }
-          b.addEventListener("click", () => { state[name] = opt; update(); });
-          seg.appendChild(b);
-        }
-        ctl.appendChild(seg);
-      } else if (def.type === "enum") {
-        const sel = document.createElement("select");
-        sel.setAttribute("aria-label", name);
-        for (const opt of def.options) {
-          const o = document.createElement("option");
-          o.value = opt; o.textContent = opt; o.selected = state[name] === opt;
-          const bad = state[name] !== opt && wouldBeInvalid(name, opt);
-          if (bad) { o.disabled = true; o.title = invalidWhy(bad, name); }
-          sel.appendChild(o);
-        }
-        sel.addEventListener("change", () => { state[name] = sel.value; update(); });
-        ctl.appendChild(sel);
+      if (def.type === "enum") {
+        ctl.appendChild(choiceControl({
+          label: name,
+          value: state[name],
+          options: def.options.map((opt: string) => {
+            const bad = state[name] !== opt && wouldBeInvalid(name, opt);
+            return bad ? { value: opt, disabled: true, title: invalidWhy(bad, name) } : { value: opt };
+          }),
+          onPick: (opt) => { state[name] = opt; update(); },
+        }));
       } else if (def.type === "boolean") {
         const b = document.createElement("button");
         b.type = "button";
@@ -1600,7 +1634,7 @@ function StylingUsage() {
     <div className="section">
       <div className="su-head">
         <h2>Styling</h2>
-        <div className="seg" role="tablist">
+        <div className="sx-seg" role="tablist">
           {(['property', 'token'] as const).map((m) => (
             <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
               {m === 'token' ? 'By token' : 'By property'}
@@ -1652,7 +1686,7 @@ function OverviewPage() {
   }, []);
   return (
     <div style={{ maxWidth: PAGE_MAX_WIDTH, margin: '0 auto' }}>
-      <style>{isComposition ? CSS + COMP_CSS : CSS}</style>
+      <style>{(isComposition ? CSS + COMP_CSS : CSS) + CHOICE_CSS}</style>
       <PageTitle>{pageHeading}</PageTitle>
       <TabBar tabs={tabs} />
       <div>

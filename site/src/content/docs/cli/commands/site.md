@@ -115,8 +115,8 @@ manifests the host reads at build time:
 
 - One page per component per view it owns — **Overview**, and **Visual Test
   Cases** where the React fidelity report covers the spec.
-- `modes.json` — which variable collections get header mode controls, from
-  `conventions/site.yaml`.
+- `modes.json` — the theme panel's controls (every variable collection
+  carrying more than one mode) and the stage surface from `stage.surfaceColor`.
 - `compositions.json` — which compositions exist and what each is built from.
 - The shared page library under `content/components/lib/`.
 

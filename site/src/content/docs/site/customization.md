@@ -41,8 +41,8 @@ divergence is visible rather than a surprise.
 |---|---|---|
 | Home, Foundations, Tokens, Props, Inventory, Testing Status | A `.tsx` page module under `content/` | Copy to `content-overrides/` — the mechanism above |
 | A component's **Overview** and **Visual Test Cases** | A `.tsx` under `content/components/`, one per view per component | Copy to `content-overrides/` — the mechanism above, and the only per-component customization there is |
-| The shell — top nav, left nav, mode controls | `src/components/Shell.tsx`, a host file reading the published `content/nav.json` | Edit the host file; it is yours after `init` |
-| Mode controls' contents | Generated `content/components/modes.json` | Which controls exist via `modes.collections` in the conventions file |
+| The shell — top nav, left nav, theme panel | `src/components/Shell.tsx`, a host file reading the published `content/nav.json` | Edit the host file; it is yours after `init` |
+| The theme panel's contents | Generated `content/components/modes.json` | Nothing to configure — every variable collection with more than one mode gets a control |
 
 Host-file edits (`Shell.tsx`, `astro.config.mjs`) are yours until the next
 `init --force`, which rewrites host files wholesale. Re-apply after an
@@ -87,9 +87,7 @@ If you add the declaration to a workspace that is already scaffolded, `dev`
 says so and names the command that moves the host onto it — the running server
 listens on whatever the Astro config says, not on what you just declared.
 
-### `color` and `modes` — what the pages show
-
-For colour:
+### `color` — what the colour page shows
 
 ```yaml
 color:
@@ -100,9 +98,6 @@ color:
     - "Color Primitives" #   …for just these collections (true = all of them)
   rowGroup:              # a whole group as ONE row — for ramps
     - "Palette"
-modes:
-  collections:           # collections whose modes become header controls
-    - "Color"
 ```
 
 | Feature | Value | Effect |
@@ -110,7 +105,49 @@ modes:
 | `color.collections` | ordered list of collection names | Which collections render, and their order. Absent = every local collection |
 | `color.groupLeaves` | `true`/`false`, **or a list of keys** | One row per *folder* of variable names, side by side — for the listed collections, or everywhere with `true` |
 | `color.rowGroup` | list of keys | The whole group as a single row — for ramps, whose steps mean something next to each other |
-| `modes.collections` | list of collection names | Each becomes a header dropdown switching the attribute the generated stylesheet carries |
+
+The theme panel takes no configuration. Every variable collection carrying
+more than one mode becomes a control in it, switching the attribute the
+generated stylesheet already declares; a collection with one mode has nothing
+to choose between and is left out. A `modes.collections` list from an earlier
+release is no longer read, and the publish output says so by name.
+
+### `stage` — what a component stands on
+
+The component and composition stages draw a dot grid over an unpainted
+background. Name a variable and they paint it behind the dots, so a component
+sits on its library's own surface instead of the page's.
+
+```yaml
+stage:
+  surfaceColor: "DS Color/Surface/Primary"   # painted behind the dot grid
+  darkMode: "DS Color/Dark"                  # what the stage's own button switches to
+```
+
+| Feature | Value | Effect |
+|---|---|---|
+| `stage.surfaceColor` | one variable name, as the library writes it | The stages paint it behind the dot grid |
+| `stage.darkMode` | `"<collection>/<mode>"` | Puts a light/dark button on the stage beside Spacing, flipping that collection between its default and the named mode |
+
+**A variable, not a colour.** The stages carry whatever the theme panel has
+selected, so a literal `#FFFFFF` would stay white while the component on it
+went dark. Naming a variable lets the surface switch along with everything
+else — and means this setting never has to know modes exist.
+
+The name is the variable's, slashes and all; publish converts it to the custom
+property the stylesheet declares (`DS Color/Surface/Primary` →
+`--ds-color-surface-primary`). A name the stylesheet does not carry is ignored
+**with a warning naming both spellings**, and the stage keeps its default.
+
+**Why `darkMode` is declared rather than guessed.** Which collection carries
+the light/dark axis is not something a mode name can be trusted to say — a
+library can easily have two collections offering Light and Dark, and nothing
+in the data says which one the stage means. Declaring it also fixes the
+direction, since the button needs to know which of the two is dark. Without
+the line there is no button; the theme panel still offers every collection.
+A collection or mode the workspace does not have is ignored **with a warning
+naming it**, as is naming the collection's own default, which would leave the
+button with one state.
 
 **What a layout key may name** — exactly two shapes, nothing deeper:
 

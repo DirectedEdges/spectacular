@@ -5,7 +5,7 @@ import os from 'os';
 import { fileURLToPath } from 'url';
 import { Site } from '../../../src/commands/site.js';
 import { registry, concernNames } from '../../../src/site/concerns/registry.js';
-import { deriveCompositions, deriveModes, navSlug } from '../../../src/site/concerns/components/index.js';
+import { deriveCompositions, deriveModes, deriveStage, navSlug } from '../../../src/site/concerns/components/index.js';
 import { specNavFolder } from '../../../src/site/concerns/components/navTitle.js';
 import { kebabizePath } from '../../../src/transforms/css/values/tokens.js';
 import { buildColorData } from '../../../src/site/concerns/foundations/color.js';
@@ -121,7 +121,7 @@ describe('mode names kebabize identically for the shell and the stylesheet', () 
     fs.writeJsonSync(path.join(dir, 'cssvars', 'modes.json'), {
       Theme: { attr: 'data-theme', modes: modeNames, default: modeNames[0] },
     });
-    const { controls } = deriveModes(modesWorkspace(dir), { collections: ['Theme'] });
+    const { controls } = deriveModes(modesWorkspace(dir), undefined);
     fs.removeSync(dir);
     return controls[0].modes;
   };
@@ -144,6 +144,53 @@ describe('mode names kebabize identically for the shell and the stylesheet', () 
       { name: 'Dark Mode', value: 'dark-mode' },
       { name: 'Light Mode', value: 'light-mode' },
     ]);
+  });
+
+  it('resolves the stage surface to a property the stylesheet declares, and refuses one it does not', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-'));
+    fs.ensureDirSync(path.join(dir, 'cssvars'));
+    fs.writeFileSync(
+      path.join(dir, 'cssvars', 'cssvars.css'),
+      ':root {\n  --ds-color-surface-primary: #fff;\n}\n',
+    );
+    const ws = modesWorkspace(dir);
+    expect(deriveStage(ws, { surfaceColor: 'DS Color/Surface/Primary' })).toEqual({
+      surfaceProperty: '--ds-color-surface-primary',
+    });
+    expect(deriveStage(ws, { surfaceColor: 'DS Color/Surface/Nope' })).toBeUndefined();
+    expect(deriveStage(ws, undefined)).toBeUndefined();
+    fs.removeSync(dir);
+  });
+
+  it('resolves the stage light/dark button against the controls, and refuses what it cannot', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-'));
+    const ws = modesWorkspace(dir);
+    const controls = [
+      { name: 'DS Color', attr: 'data-theme-ds-color', modes: [{ name: 'Light', value: 'light' }, { name: 'Dark', value: 'dark' }], default: 'Light' },
+    ];
+    expect(deriveStage(ws, { darkMode: 'DS Color/Dark' }, controls)?.darkMode).toEqual({
+      attr: 'data-theme-ds-color',
+      light: 'light',
+      dark: 'dark',
+    });
+    // Its own default would leave the button with one state.
+    expect(deriveStage(ws, { darkMode: 'DS Color/Light' }, controls)?.darkMode).toBeUndefined();
+    expect(deriveStage(ws, { darkMode: 'DS Color/Dusk' }, controls)?.darkMode).toBeUndefined();
+    expect(deriveStage(ws, { darkMode: 'Nothing/Dark' }, controls)?.darkMode).toBeUndefined();
+    fs.removeSync(dir);
+  });
+
+  it('offers every collection with a choice to make, and no others', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modes-'));
+    fs.ensureDirSync(path.join(dir, 'cssvars'));
+    fs.writeJsonSync(path.join(dir, 'cssvars', 'modes.json'), {
+      Color: { attr: 'data-theme-color', modes: ['Light', 'Dark'], default: 'Light' },
+      Constants: { attr: 'data-theme-constants', modes: ['Mode 1'], default: 'Mode 1' },
+      Space: { attr: 'data-theme-space', modes: ['Cozy', 'Compact'], default: 'Cozy' },
+    });
+    const { controls } = deriveModes(modesWorkspace(dir), undefined);
+    fs.removeSync(dir);
+    expect(controls.map((c) => c.name)).toEqual(['Color', 'Space']);
   });
 });
 

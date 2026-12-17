@@ -14,8 +14,7 @@ import {
   ASTRO_REACT_VERSION,
   STORYBOOK_VERSION,
 } from './templates.js';
-import { deriveModes } from './concerns/components/index.js';
-import { siteConventions } from './workspace.js';
+import { modesManifest } from './concerns/components/index.js';
 import { resolveSitePort, type PortSource } from './port.js';
 
 declare const __SPECS_CLI_VERSION__: string;
@@ -134,7 +133,7 @@ export function init(ws: Workspace, options: InitOptions): InitResult {
   const seeds: Array<{ file: string; content: string }> = [
     { file: path.join('content', 'nav.json'), content: JSON.stringify({ ...EMPTY_NAV, siteTitle: workspaceName }, null, 2) + '\n' },
     { file: path.join('content', 'storyIndex.json'), content: JSON.stringify({ stories: {} }, null, 2) + '\n' },
-    { file: path.join('content', 'components', 'modes.json'), content: JSON.stringify(deriveModes(ws, siteConventions(ws).modes), null, 2) + '\n' },
+    { file: path.join('content', 'components', 'modes.json'), content: JSON.stringify(modesManifest(ws), null, 2) + '\n' },
     { file: path.join('content', 'components', 'lib', 'csf.ts'), content: readTemplate('lib/csf.ts.tpl') },
     { file: path.join('public', 'index.json'), content: JSON.stringify({ v: 5, entries: {} }, null, 2) + '\n' },
   ];

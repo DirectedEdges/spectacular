@@ -222,7 +222,7 @@ export async function publish(ws: Workspace, concernName?: string): Promise<Publ
   // `host` is legitimate and deliberately not a publish concern: it says where
   // the site is served, which publish has no part in writing.
   const conventionKeys = Object.keys(siteConventions(ws));
-  const legitimate = new Set([...concernNames(), 'host', 'color', 'typography', 'icons', 'modes']);
+  const legitimate = new Set([...concernNames(), 'host', 'color', 'typography', 'icons', 'modes', 'stage']);
   for (const key of conventionKeys) {
     if (!legitimate.has(key)) {
       console.warn(`⚠ conventions/site.yaml: unknown concern "${key}" ignored (known: ${[...legitimate].join(', ')})`);

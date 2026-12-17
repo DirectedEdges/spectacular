@@ -9,6 +9,7 @@
 import * as React from 'react';
 import { composeStory } from './lib/csf';
 import { PageTitle } from './lib/page';
+import { useStageTheme } from './lib/stageTheme';
 
 interface CardEntry {
   key: string;
@@ -44,6 +45,7 @@ function Preview({ entry }: { entry: CardEntry }) {
   const [failed, setFailed] = React.useState(false);
   const [scale, setScale] = React.useState(1);
   const wellRef = React.useRef<HTMLDivElement>(null);
+  const themed = useStageTheme(wellRef);
   const probeRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -103,6 +105,9 @@ function Preview({ entry }: { entry: CardEntry }) {
         // The preview is artwork: the card is the link, the component's own
         // hover and click behavior stays out of the way.
         pointerEvents: 'none',
+        // The workspace's own surface, where it declared one — after the
+        // default wash, so it replaces it rather than sitting behind it.
+        ...themed,
       }}
     >
       {Story ? (

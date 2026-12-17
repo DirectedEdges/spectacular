@@ -30,6 +30,9 @@ const LIB_FILES = [
   'markdown.tsx',
   'csf.ts',
   'jsx.ts',
+  'choice.ts',
+  'modes.ts',
+  'stageTheme.tsx',
   'docblocks.tsx',
   'Dot.tsx',
   'Swatch.tsx',
@@ -66,6 +69,12 @@ export interface ModeControl {
 
 export interface ModesJson {
   controls: ModeControl[];
+  stage?: {
+    /** What the stages paint behind their dot grid, as a CSS custom property. */
+    surfaceProperty?: string;
+    /** The two attribute values the stage's own light/dark button flips between. */
+    darkMode?: { attr: string; light: string; dark: string };
+  };
 }
 
 /**
@@ -83,34 +92,29 @@ function kebabMode(name: string): string {
 }
 
 /**
- * Mode header controls (specs#636): the author lists collections in
- * conventions/site.yaml under `modes.collections`, and each becomes a header
- * dropdown driving the attribute the emitted stylesheet already switches on.
- * Nothing is inferred — no list, no controls; a listed name the manifest does
- * not carry warns by name (ADR-098).
+ * Theme controls: every variable collection the cssvars manifest records with
+ * more than one mode, in the manifest's own order. Each drives the data
+ * attribute the emitted stylesheet already switches on.
+ *
+ * A single-mode collection has nothing to choose between and is left out —
+ * the cssvars emitter writes no mode block for one, so a control would set an
+ * attribute no selector matches.
  */
 export function deriveModes(ws: Workspace, modesConventions: Record<string, unknown> | undefined): ModesJson {
   const where = 'conventions/site.yaml modes';
-  const controls: ModeControl[] = [];
-  if (!modesConventions) return { controls };
-  for (const key of Object.keys(modesConventions)) {
-    if (key !== 'collections') console.warn(`⚠ ${where}: unknown feature "${key}" ignored (known: collections)`);
-  }
-  const list = modesConventions.collections;
-  if (list === undefined) return { controls };
-  if (!Array.isArray(list) || !list.every((n) => typeof n === 'string')) {
-    console.warn(`⚠ ${where}.collections: expected an ordered list of collection names. Ignoring.`);
-    return { controls };
+  for (const key of Object.keys(modesConventions ?? {})) {
+    if (key === 'collections') {
+      console.warn(`⚠ ${where}.collections: no longer read — every collection with more than one mode now gets a control.`);
+    } else {
+      console.warn(`⚠ ${where}: unknown feature "${key}" ignored.`);
+    }
   }
   const manifestPath = path.join(ws.assetsDir, 'cssvars', 'modes.json');
   const manifest: Record<string, { attr?: string; modes?: string[]; default?: string }> =
     fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) : {};
-  for (const name of list as string[]) {
-    const entry = manifest[name];
-    if (!entry?.attr || !Array.isArray(entry.modes) || entry.modes.length < 2 || !entry.default) {
-      console.warn(`⚠ ${where}.collections: "${name}" has no switchable modes in assets/cssvars/modes.json — ignored.`);
-      continue;
-    }
+  const controls: ModeControl[] = [];
+  for (const [name, entry] of Object.entries(manifest)) {
+    if (!entry?.attr || !Array.isArray(entry.modes) || entry.modes.length < 2 || !entry.default) continue;
     controls.push({
       name,
       attr: entry.attr,
@@ -119,6 +123,104 @@ export function deriveModes(ws: Workspace, modesConventions: Record<string, unkn
     });
   }
   return { controls };
+}
+
+/**
+ * The stage surface (ADR-098 `stage.surfaceColor`): the library variable the
+ * component and composition stages paint behind their dot grid.
+ *
+ * A variable name rather than a colour, deliberately. The stages carry the
+ * reader's theme selection, so a literal colour would stay light while the
+ * component on it went dark; naming a variable lets the surface switch with
+ * everything else, and lets this concern stay ignorant of modes.
+ */
+export function deriveStage(
+  ws: Workspace,
+  stageConventions: Record<string, unknown> | undefined,
+  controls: ModeControl[] = [],
+): ModesJson['stage'] {
+  const where = 'conventions/site.yaml stage';
+  if (!stageConventions) return undefined;
+  const known = ['surfaceColor', 'darkMode'];
+  for (const key of Object.keys(stageConventions)) {
+    if (!known.includes(key)) console.warn(`⚠ ${where}: unknown feature "${key}" ignored (known: ${known.join(', ')})`);
+  }
+  const stage: NonNullable<ModesJson['stage']> = {};
+
+  const surface = stageConventions.surfaceColor;
+  if (surface !== undefined) {
+    if (typeof surface !== 'string' || !surface.trim()) {
+      console.warn(`⚠ ${where}.surfaceColor: expected a variable name, as the library writes it. Ignoring.`);
+    } else {
+      const surfaceProperty = `--${kebabizePath(surface.trim())}`;
+      const cssvarsPath = path.join(ws.assetsDir, 'cssvars', 'cssvars.css');
+      const stylesheet = fs.existsSync(cssvarsPath) ? fs.readFileSync(cssvarsPath, 'utf-8') : '';
+      if (new RegExp(`^\\s*${surfaceProperty}\\s*:`, 'm').test(stylesheet)) {
+        stage.surfaceProperty = surfaceProperty;
+      } else {
+        console.warn(
+          `⚠ ${where}.surfaceColor: "${surface}" would be ${surfaceProperty}, which assets/cssvars/cssvars.css does not declare — the stage keeps its default surface.`,
+        );
+      }
+    }
+  }
+
+  const dark = stageConventions.darkMode;
+  if (dark !== undefined) {
+    if (typeof dark !== 'string' || !dark.trim()) {
+      console.warn(`⚠ ${where}.darkMode: expected "<collection>/<mode>". Ignoring.`);
+    } else {
+      stage.darkMode = resolveDarkMode(dark.trim(), controls, where);
+    }
+  }
+
+  return stage.surfaceProperty || stage.darkMode ? stage : undefined;
+}
+
+/**
+ * `"<collection>/<mode>"` against the controls this workspace actually has.
+ * Matched by trying each control's name as the prefix rather than by cutting
+ * at a slash, because both a collection and a mode may carry one.
+ */
+function resolveDarkMode(
+  declared: string,
+  controls: ModeControl[],
+  where: string,
+): NonNullable<ModesJson['stage']>['darkMode'] {
+  for (const control of controls) {
+    if (!declared.startsWith(`${control.name}/`)) continue;
+    const modeName = declared.slice(control.name.length + 1);
+    const mode = control.modes.find((m) => m.name === modeName);
+    if (!mode) {
+      console.warn(
+        `⚠ ${where}.darkMode: "${control.name}" has no mode "${modeName}" (it has ${control.modes.map((m) => m.name).join(', ')}) — no light/dark button on the stage.`,
+      );
+      return undefined;
+    }
+    if (mode.name === control.default) {
+      console.warn(
+        `⚠ ${where}.darkMode: "${declared}" is that collection's default, so the button would have one state — no light/dark button on the stage.`,
+      );
+      return undefined;
+    }
+    const light = control.modes.find((m) => m.name === control.default);
+    return { attr: control.attr, light: light?.value ?? control.modes[0].value, dark: mode.value };
+  }
+  console.warn(
+    `⚠ ${where}.darkMode: "${declared}" names no collection with switchable modes — no light/dark button on the stage.`,
+  );
+  return undefined;
+}
+
+/**
+ * The whole theme manifest the shell and the stages read. One function
+ * because `site init` seeds the file before any publish exists and must seed
+ * the same shape publish writes.
+ */
+export function modesManifest(ws: Workspace): ModesJson {
+  const conventions = siteConventions(ws);
+  const { controls } = deriveModes(ws, conventions.modes);
+  return { controls, stage: deriveStage(ws, conventions.stage, controls) };
 }
 
 /** One composition, and the components it is built from. */
@@ -606,7 +708,7 @@ export const components: Concern = {
     return [
       {
         path: 'modes.json',
-        content: JSON.stringify(deriveModes(ws, siteConventions(ws).modes), null, 2) + '\n',
+        content: JSON.stringify(modesManifest(ws), null, 2) + '\n',
       },
       // The workspace token catalogue, published once and imported by every
       // Overview page — baking it per page multiplied ~130KB across the

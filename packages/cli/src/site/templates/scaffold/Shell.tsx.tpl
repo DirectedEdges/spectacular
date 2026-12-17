@@ -1,12 +1,14 @@
 // Scaffolded by `specs site init`. Yours after that — publish never touches
 // it. The site chrome: the left nav (an icon rail, with the section's link
-// list in its open state), the mode controls, and the content area.
+// list in its open state), the theme panel, and the content area.
 // Everything it shows comes from the published manifests (content/nav.json,
 // content/components/modes.json), so publish changes navigation without
 // touching this file.
 import * as React from 'react';
 import nav from '../../content/nav.json';
 import modesJson from '../../content/components/modes.json';
+import { choiceControl, CHOICE_CSS } from '../../content/components/lib/choice';
+import { defaultValue, publishModes, readModes, MODES_EVENT, type ModeControl } from '../../content/components/lib/modes';
 
 interface NavLink {
   label: string;
@@ -21,12 +23,6 @@ interface ComponentEntry {
   subs: Array<{ title: string; href: string }>;
 }
 
-interface ModeControl {
-  name: string;
-  attr: string;
-  modes: Array<{ name: string; value: string }>;
-  default: string;
-}
 
 const NAV = nav as {
   siteTitle: string;
@@ -39,63 +35,126 @@ const NAV = nav as {
 };
 
 const MODE_CONTROLS: ModeControl[] = (modesJson as { controls: ModeControl[] }).controls ?? [];
-const MODE_STORAGE_KEY = 'specs-site-modes';
 const NAV_OPEN_KEY = 'specs-site-nav-open';
 
+/** The nav panel's column, less its own side padding and the mode stack's. */
+const NAV_PANEL_WIDTH = 232;
+const THEME_CONTROL_WIDTH = NAV_PANEL_WIDTH - 8 * 2 - 10 * 2;
+
 /**
- * Apply each selected mode as its attribute on <html>; the default clears it.
- * The attribute values come from the cssvars emitter's own kebabization, so
- * the stylesheet's `:root[data-…]` blocks match exactly (specs#689).
+ * One collection's row in the theme panel. The control is the one the Overview
+ * props panel uses, built as plain DOM, so it is mounted into a ref rather
+ * than written as JSX — the point is that the two surfaces cannot drift.
  */
-function applyModes(selected: Record<string, string>): void {
-  for (const control of MODE_CONTROLS) {
-    const value = selected[control.attr];
-    const def = control.modes.find((m) => m.name === control.default)?.value;
-    const root = document.documentElement;
-    if (!value || value === def) root.removeAttribute(control.attr);
-    else root.setAttribute(control.attr, value);
-  }
-}
-
-function storedModes(): Record<string, string> {
-  try {
-    return JSON.parse(window.localStorage.getItem(MODE_STORAGE_KEY) ?? '{}') as Record<string, string>;
-  } catch {
-    return {};
-  }
-}
-
-function ModeSelects() {
-  const [selected, setSelected] = React.useState<Record<string, string>>(() => storedModes());
+function ModeRow({
+  control,
+  value,
+  onPick,
+}: {
+  control: ModeControl;
+  value: string;
+  onPick: (value: string) => void;
+}) {
+  const slot = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
-    applyModes(selected);
-    try {
-      window.localStorage.setItem(MODE_STORAGE_KEY, JSON.stringify(selected));
-    } catch {
-      // Storage unavailable — the selection still applies for this page.
-    }
-  }, [selected]);
-  if (!MODE_CONTROLS.length) return null;
+    if (!slot.current) return;
+    slot.current.innerHTML = '';
+    slot.current.appendChild(
+      choiceControl({
+        label: control.name,
+        value,
+        availableWidth: THEME_CONTROL_WIDTH,
+        fill: true,
+        options: control.modes.map((m) => ({ value: m.value, label: m.name })),
+        onPick,
+      }),
+    );
+  }, [control, value, onPick]);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 10px', borderTop: '1px solid rgba(128,128,128,0.25)' }}>
-      {MODE_CONTROLS.map((control) => {
-        const def = control.modes.find((m) => m.name === control.default)?.value ?? control.modes[0].value;
-        return (
-          <label key={control.attr} style={{ display: 'flex', flexDirection: 'column', gap: 2, font: '11px system-ui', whiteSpace: 'nowrap' }}>
-            {control.name}
-            <select
-              value={selected[control.attr] ?? def}
-              onChange={(e) => setSelected((s) => ({ ...s, [control.attr]: e.target.value }))}
-            >
-              {control.modes.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        );
-      })}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <span style={{ font: '11px/1 system-ui, sans-serif', opacity: 0.7, whiteSpace: 'nowrap' }}>{control.name}</span>
+      <div ref={slot} />
+    </div>
+  );
+}
+
+/**
+ * The theme view of the nav panel: one control per variable collection with
+ * more than one mode, stacked at the bottom of the column, every collection at
+ * its default until the reader says otherwise. The selection reaches the
+ * component and composition stages, which listen for it and stamp the
+ * attributes the emitted stylesheet already switches on; the site chrome
+ * around them is deliberately untouched.
+ */
+function ThemeControls() {
+  const [selected, setSelected] = React.useState<Record<string, string>>(() =>
+    typeof window === 'undefined' ? {} : readModes(),
+  );
+  React.useEffect(() => {
+    publishModes(selected);
+  }, [selected]);
+
+  // The stage carries its own light/dark button, writing the same selection.
+  // Returning the previous object when nothing differs is what stops the
+  // publish above from bouncing the event back and forth.
+  React.useEffect(() => {
+    const sync = (event: Event) => {
+      const detail = (event as CustomEvent).detail as Record<string, string>;
+      setSelected((prev) => (JSON.stringify(prev) === JSON.stringify(detail) ? prev : detail));
+    };
+    window.addEventListener(MODES_EVENT, sync);
+    return () => window.removeEventListener(MODES_EVENT, sync);
+  }, []);
+
+  const atDefault = MODE_CONTROLS.every((c) => !selected[c.attr] || selected[c.attr] === defaultValue(c));
+  // The shared control reads its palette from custom properties, which React's
+  // style type does not model — hence the cast rather than a wrapper rule.
+  const stack = {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 14,
+    padding: '14px 10px',
+    '--sx-choice-line': 'rgba(0,0,0,0.22)',
+    '--sx-choice-ink': 'inherit',
+    '--sx-choice-wash': 'rgba(0,0,0,0.06)',
+    '--sx-choice-accent': '#256abf',
+    '--sx-choice-accent-ink': '#fff',
+    '--sx-choice-field': 'rgba(255,255,255,0.6)',
+  } as React.CSSProperties;
+  return (
+    <div style={stack}>
+      <style>{CHOICE_CSS}</style>
+      <div>
+        <div style={{ fontWeight: 700, fontSize: 14 }}>Theme</div>
+        <div style={{ font: '11.5px/1.4 system-ui, sans-serif', opacity: 0.65, marginTop: 2 }}>
+          Set the mode of examples
+        </div>
+      </div>
+      {MODE_CONTROLS.map((control) => (
+        <ModeRow
+          key={control.attr}
+          control={control}
+          value={selected[control.attr] ?? defaultValue(control)}
+          onPick={(value) => setSelected((s) => ({ ...s, [control.attr]: value }))}
+        />
+      ))}
+      <button
+        type="button"
+        onClick={() => setSelected({})}
+        disabled={atDefault}
+        style={{
+          alignSelf: 'flex-start',
+          font: '11px system-ui, sans-serif',
+          background: 'none',
+          border: 'none',
+          color: 'inherit',
+          cursor: atDefault ? 'default' : 'pointer',
+          opacity: atDefault ? 0.35 : 0.7,
+          padding: 0,
+        }}
+      >
+        Reset to defaults
+      </button>
     </div>
   );
 }
@@ -178,6 +237,18 @@ function LogoMark() {
   );
 }
 
+function SwatchBookIcon() {
+  return (
+    <svg {...ICON_STROKE} aria-hidden="true">
+      {/* lucide: swatch-book */}
+      <path d="M11 17a4 4 0 0 1-8 0V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2Z" />
+      <path d="M16.7 13H19a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H7" />
+      <path d="M7 17h.01" />
+      <path d="m11 8 2.3-2.3a2.4 2.4 0 0 1 3.404.004L18.6 7.6a2.4 2.4 0 0 1 .026 3.434L9.9 19.8" />
+    </svg>
+  );
+}
+
 function ChevronIcon({ direction }: { direction: 'left' | 'right' }) {
   return (
     <svg {...ICON_STROKE} aria-hidden="true">
@@ -200,12 +271,13 @@ function shortcutKey(): string {
 }
 
 /**
- * The hover label beside a rail icon: the section's name and the shortcut
- * that goes there. Positioned against the icon cell rather than the rail, so
- * it sits beside the icon whether the panel is open or closed, and it never
- * takes the pointer.
+ * The hover label beside a rail icon: the name, and the shortcut that goes
+ * there where there is one — the theme icon has no destination to jump to.
+ * Positioned against the icon cell rather than the rail, so it sits beside
+ * the icon whether the panel is open or closed, and it never takes the
+ * pointer.
  */
-function RailTip({ label, index }: { label: string; index: number }) {
+function RailTip({ label, index }: { label: string; index?: number }) {
   return (
     <span
       role="tooltip"
@@ -244,17 +316,19 @@ function RailTip({ label, index }: { label: string; index: number }) {
         }}
       />
       {label}
-      <kbd
-        style={{
-          font: '11px/1 ui-monospace, SFMono-Regular, Menlo, monospace',
-          padding: '3px 6px',
-          borderRadius: 4,
-          background: 'rgba(0,0,0,0.09)',
-          color: 'inherit',
-        }}
-      >
-        {shortcutKey()} {index + 1}
-      </kbd>
+      {index === undefined ? null : (
+        <kbd
+          style={{
+            font: '11px/1 ui-monospace, SFMono-Regular, Menlo, monospace',
+            padding: '3px 6px',
+            borderRadius: 4,
+            background: 'rgba(0,0,0,0.09)',
+            color: 'inherit',
+          }}
+        >
+          {shortcutKey()} {index + 1}
+        </kbd>
+      )}
     </span>
   );
 }
@@ -337,6 +411,10 @@ function storedNavOpen(): boolean {
  * toggles, and the choice persists), the section's link list sits beside the
  * icons on the same colored background, under the section title. Navigation
  * is click only; nothing expands on hover.
+ *
+ * The swatch-book icon above the chevron opens the theme panel, anchored to
+ * the bottom beside the rail. A workspace with no switchable modes gets no
+ * icon at all.
  */
 function LeftNav({ pathname }: { pathname: string }) {
   const section = sectionOf(pathname);
@@ -353,6 +431,9 @@ function LeftNav({ pathname }: { pathname: string }) {
   };
   const links = sectionLinks(pathname);
   const [hovered, setHovered] = React.useState<string | null>(null);
+  // The panel shows one of two things: the current section's links, or the
+  // theme controls. The swatch-book icon swaps to the theme view and back.
+  const [themeView, setThemeView] = React.useState(false);
 
   // ⌘1…⌘n go to the sections in rail order — the shortcut the tip advertises.
   // Bound on the document so it works wherever focus is, and skipped while a
@@ -403,7 +484,7 @@ function LeftNav({ pathname }: { pathname: string }) {
         zIndex: 10,
       }}
     >
-      <div style={{ width: 56, flexShrink: 0, display: 'flex', flexDirection: 'column', padding: '6px 0' }}>
+      <div style={{ width: 56, flexShrink: 0, display: 'flex', flexDirection: 'column', padding: '6px 0', position: 'relative' }}>
         <a href="/" style={{ ...cell, height: 44 }} title={NAV.siteTitle} aria-label={`${NAV.siteTitle} home`}>
           <LogoMark />
         </a>
@@ -428,9 +509,41 @@ function LeftNav({ pathname }: { pathname: string }) {
           );
         })}
         <div style={{ marginTop: 'auto' }} />
+        {MODE_CONTROLS.length ? (
+          <button
+            type="button"
+            onClick={() => {
+              // Picking Theme while the panel is shut opens it on the theme view.
+              if (!open) toggle();
+              setThemeView((t) => (open ? !t : true));
+            }}
+            aria-label="Theme"
+            aria-pressed={open && themeView}
+            onMouseEnter={() => setHovered('theme')}
+            onMouseLeave={() => setHovered((h) => (h === 'theme' ? null : h))}
+            onFocus={() => setHovered('theme')}
+            onBlur={() => setHovered((h) => (h === 'theme' ? null : h))}
+            style={{
+              ...cell,
+              position: 'relative',
+              background: open && themeView ? 'rgba(128,128,128,0.22)' : 'none',
+              border: 'none',
+              cursor: 'pointer',
+              font: 'inherit',
+            }}
+          >
+            <SwatchBookIcon />
+            {hovered === 'theme' && <RailTip label="Theme" />}
+          </button>
+        ) : null}
         <button
           type="button"
-          onClick={toggle}
+          onClick={() => {
+            // Collapsing leaves the theme view behind, so reopening is the
+            // section's links again rather than wherever the reader last was.
+            if (open) setThemeView(false);
+            toggle();
+          }}
           title={open ? 'Collapse navigation' : 'Expand navigation'}
           aria-label={open ? 'Collapse navigation' : 'Expand navigation'}
           aria-expanded={open}
@@ -439,10 +552,10 @@ function LeftNav({ pathname }: { pathname: string }) {
           <ChevronIcon direction={open ? 'left' : 'right'} />
         </button>
       </div>
-      {open && links ? (
+      {open && (themeView || links) ? (
         <div
           style={{
-            width: 232,
+            width: NAV_PANEL_WIDTH,
             display: 'flex',
             flexDirection: 'column',
             overflowY: 'auto',
@@ -451,10 +564,20 @@ function LeftNav({ pathname }: { pathname: string }) {
             boxSizing: 'border-box',
           }}
         >
-          <div style={{ padding: '0 10px 8px', fontWeight: 700, fontSize: 14 }}>{SECTION_TITLES[section]}</div>
-          <div>{links}</div>
-          <div style={{ marginTop: 'auto' }} />
-          <ModeSelects />
+          {themeView ? (
+            <>
+              {/* Title, blurb and controls travel together at the bottom of
+                  the column — a heading alone at the top reads as a section
+                  whose list failed to load. */}
+              <div style={{ marginTop: 'auto' }} />
+              <ThemeControls />
+            </>
+          ) : (
+            <>
+              <div style={{ padding: '0 10px 8px', fontWeight: 700, fontSize: 14 }}>{SECTION_TITLES[section]}</div>
+              <div>{links}</div>
+            </>
+          )}
         </div>
       ) : null}
     </nav>
