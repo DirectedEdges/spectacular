@@ -193,6 +193,59 @@ interface RailItem {
   href: string;
 }
 
+/** The ⌘-digit hint, spelled the way the platform spells it. */
+function shortcutKey(): string {
+  if (typeof navigator === 'undefined') return 'Ctrl';
+  return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl';
+}
+
+/**
+ * The hover label beside a rail icon: the section's name and the shortcut
+ * that goes there. Positioned against the icon cell rather than the rail, so
+ * it sits beside the icon whether the panel is open or closed, and it never
+ * takes the pointer.
+ */
+function RailTip({ label, index }: { label: string; index: number }) {
+  return (
+    <span
+      role="tooltip"
+      style={{
+        position: 'absolute',
+        left: 'calc(100% + 6px)',
+        top: '50%',
+        transform: 'translateY(-50%)',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 8,
+        padding: '5px 8px',
+        borderRadius: 6,
+        whiteSpace: 'nowrap',
+        font: '12px/1 system-ui, sans-serif',
+        // Reads against the page in either theme: the inverse of the body's
+        // own ink, the way a tooltip is expected to invert.
+        background: 'rgba(28,28,28,0.95)',
+        color: '#fff',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
+        pointerEvents: 'none',
+        zIndex: 30,
+      }}
+    >
+      {label}
+      <kbd
+        style={{
+          font: '11px/1 ui-monospace, SFMono-Regular, Menlo, monospace',
+          padding: '2px 5px',
+          borderRadius: 4,
+          background: 'rgba(255,255,255,0.18)',
+          color: 'inherit',
+        }}
+      >
+        {shortcutKey()} {index + 1}
+      </kbd>
+    </span>
+  );
+}
+
 function railItems(): RailItem[] {
   const items: RailItem[] = [];
   const topHref = (label: string, fallback: string) =>
@@ -213,15 +266,14 @@ function railItems(): RailItem[] {
 }
 
 /**
- * The open panel's link list for the current page, or null where there is
- * none: the home page, and the card directories — there the whole catalogue
- * is the page.
+ * The open panel's link list for the current page, or null on the home page,
+ * which belongs to no section. A section's own landing page lists the section
+ * too: the panel is a persistent choice, and a reader who opened it does not
+ * expect it to vanish on one page of the section.
  */
 function sectionLinks(pathname: string): React.ReactNode[] | null {
   const section = sectionOf(pathname);
   if (section === 'home') return null;
-  const base = pathname.replace(/\/+$/, '');
-  if (base === '/components' || base === '/compositions' || base === '/foundations') return null;
   const active = (href: string) => pathname === href;
   const link = (entry: NavLink, indent = 0) => (
     <a
@@ -287,6 +339,26 @@ function LeftNav({ pathname }: { pathname: string }) {
     });
   };
   const links = sectionLinks(pathname);
+  const [hovered, setHovered] = React.useState<string | null>(null);
+
+  // ⌘1…⌘n go to the sections in rail order — the shortcut the tip advertises.
+  // Bound on the document so it works wherever focus is, and skipped while a
+  // field has focus so it never steals a browser or text shortcut.
+  React.useEffect(() => {
+    const items = railItems();
+    const onKey = (event: KeyboardEvent) => {
+      if (!event.metaKey && !event.ctrlKey) return;
+      if (event.altKey || event.shiftKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      const index = Number(event.key) - 1;
+      if (!Number.isInteger(index) || index < 0 || index >= items.length) return;
+      event.preventDefault();
+      window.location.href = items[index].href;
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   // One centered 40px cell per icon, whatever surrounds it.
   const cell: React.CSSProperties = {
@@ -323,18 +395,22 @@ function LeftNav({ pathname }: { pathname: string }) {
           <LogoMark />
         </a>
         <div style={{ height: 10 }} />
-        {railItems().map((item) => {
+        {railItems().map((item, index) => {
           const active = item.key === section;
           return (
             <a
               key={item.key}
               href={item.href}
-              title={item.label}
               aria-label={item.label}
               aria-current={active ? 'true' : undefined}
-              style={{ ...cell, background: active ? 'rgba(128,128,128,0.22)' : undefined }}
+              onMouseEnter={() => setHovered(item.key)}
+              onMouseLeave={() => setHovered((h) => (h === item.key ? null : h))}
+              onFocus={() => setHovered(item.key)}
+              onBlur={() => setHovered((h) => (h === item.key ? null : h))}
+              style={{ ...cell, position: 'relative', background: active ? 'rgba(128,128,128,0.22)' : undefined }}
             >
               {ICONS[item.key]}
+              {hovered === item.key && <RailTip label={item.label} index={index} />}
             </a>
           );
         })}

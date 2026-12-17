@@ -23,7 +23,7 @@ const CARDS: CardEntry[] = {{CARDS}};
 const DATA: Record<string, any> = import.meta.glob('./data/*.json', { eager: true });
 const data = (name: string): any => (DATA[`./data/${name}.json`] as any)?.default ?? DATA[`./data/${name}.json`];
 
-const WELL_HEIGHT = 280;
+const WELL_HEIGHT = 187;
 
 function Well({ children, padded = true }: { children: React.ReactNode; padded?: boolean }) {
   return (

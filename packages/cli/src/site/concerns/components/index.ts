@@ -332,6 +332,10 @@ function viewPages(ws: Workspace): BuiltFile[] {
       ...subSpecs.flatMap(({ parent, subs }) =>
         subs.map((sub) => [sub.key, [parent.navFolder, subLeafTitle(sub)].join('/')] as [string, string])),
       ...componentSpecs.map((s) => [s.key, s.navFolder] as [string, string]),
+      // Compositions too: the butterfly rails them on the right as "In
+      // compositions", and a composition has a page of its own to reach.
+      // `overviewHref` already routes a `Compositions/…` folder.
+      ...specs.filter((s) => s.kind === 'composition').map((s) => [s.key, s.navFolder] as [string, string]),
     ]),
   };
 
