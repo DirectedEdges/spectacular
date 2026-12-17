@@ -12,8 +12,14 @@ import * as React from 'react';
 // runtime's spec-drawn approximation is only the fallback.
 {{REACT_STORIES_IMPORT}}
 
+// The emitted contract's description of its own props: which members came from a
+// role or an action, which spec prop the contract discarded, and what edits each.
+// Imported rather than re-derived, so the panel describes the component the stage
+// is actually rendering.
+{{PROPS_META_IMPORT}}
+
 const DATA: any = {{OVERVIEW_DATA}};
 
-const OverviewPage = makeOverviewPage({{PAGE_HEADING}}, DATA, reactStories, GLYPHS, {{TABS}}, {{OPTIONS}});
+const OverviewPage = makeOverviewPage({{PAGE_HEADING}}, DATA, reactStories, GLYPHS, {{TABS}}, {{OPTIONS}}, propsMeta);
 
 export default OverviewPage;

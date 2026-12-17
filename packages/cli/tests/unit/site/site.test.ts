@@ -448,6 +448,52 @@ describe('site conventions (ADR-098)', () => {
 });
 
 /**
+ * The authored documents decide their own tabs. `guidelines.yaml` and
+ * `supplemental.yaml` are optional at every scope, and a tab standing in for a
+ * document nobody wrote reads as a page the site failed to publish.
+ */
+describe('the Guidelines and Supplemental tabs', () => {
+  async function tabsFor(docs: string[]): Promise<Array<Record<string, unknown>>> {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'site-authored-'));
+    const dir = path.join(root, 'specs', 'components', 'dsButton');
+    fs.ensureDirSync(dir);
+    fs.writeFileSync(path.join(dir, 'api.yaml'), 'title: DS Button\nanatomy:\n  root:\n    type: container\n', 'utf-8');
+    for (const name of docs) fs.writeFileSync(path.join(dir, name), 'web: {}\n', 'utf-8');
+    const ws = {
+      root,
+      specsDir: path.join(root, 'specs'),
+      siteDir: path.join(root, 'site'),
+      dataDir: path.join(root, 'data'),
+      assetsDir: path.join(root, 'assets'),
+      sources: [],
+      config: { conventions: {} },
+      hasReact: false,
+      componentKeys: ['dsButton'],
+      compositionKeys: [],
+    } as unknown as Workspace;
+    const { components } = await import('../../../src/site/concerns/components/index.js');
+    const built = await components.build(ws);
+    // The Specs page is the one view every spec publishes, so its row is the
+    // row to read whatever else the workspace does or does not carry.
+    const specsPage = built.find((f) => f.path === path.join('component', 'dsButton', 'Specs.tsx'))!;
+    expect(specsPage).toBeDefined();
+    return JSON.parse(specsPage.content.match(/^const TABS: any\[\] = (\[.*\]);$/m)![1]);
+  }
+
+  it('omits both when the spec folder carries neither document', async () => {
+    const labels = (await tabsFor([])).map((t) => t.label);
+    expect(labels).not.toContain('Guidelines');
+    expect(labels).not.toContain('Supplemental');
+  });
+
+  it('publishes each one the spec folder carries, in the product\'s order', async () => {
+    expect((await tabsFor(['guidelines.yaml', 'supplemental.yaml'])).map((t) => t.label))
+      .toEqual(['Guidelines', 'Supplemental', 'Specs']);
+    expect((await tabsFor(['supplemental.yml'])).map((t) => t.label)).toEqual(['Supplemental', 'Specs']);
+  });
+});
+
+/**
  * The compositions half of the navigation contract (specs#662). A composition states what
  * it is built from, which is the question a screen raises and a component page has no
  * equivalent of.

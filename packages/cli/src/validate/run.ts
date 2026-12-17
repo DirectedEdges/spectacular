@@ -415,15 +415,15 @@ function collectResolvedTokens(
 
 /** The filenames each platform's emitter owns — anything else in a component's folder is authored. */
 const EMITTED_FILES: Record<string, ReadonlySet<string>> = {
-  react: new Set(['contract.ts', 'metadata.ts', 'scaffold.tsx', 'stories.tsx', 'styles.css']),
-  webcomponents: new Set(['api.ts', 'contract.ts', 'host.css', 'light.css', 'metadata.ts', 'scaffold.ts', 'stories.ts']),
+  react: new Set(['contract.ts', 'scaffold.tsx', 'stories.tsx', 'styles.css']),
+  webcomponents: new Set(['api.ts', 'contract.ts', 'host.css', 'light.css', 'scaffold.ts', 'stories.ts']),
 };
 
 /**
- * This list restates another package's output roster and has drifted once
- * already (metadata.ts arrived and authored specs were warned about generated
- * files) — so the header the emitters stamp on every file they own is the
- * authoritative check, and the list is only a fast path.
+ * This list restates another package's output roster and has drifted before,
+ * warning about generated files as though they were authored — so the header the
+ * emitters stamp on every file they own is the authoritative check, and the list
+ * is only a fast path.
  */
 function isGeneratedFile(file: string): boolean {
   try {

@@ -26,14 +26,12 @@ react/
 │   ├── _runtime.ts                 shared helpers, one per tree
 │   └── components/
 │       └── ActionList/
-│           ├── contract.ts         props, defaults, enums
-│           ├── metadata.ts         slot shapes and rules, when it has slots
+│           ├── contract.ts         props, defaults, enums, slot rules
 │           ├── scaffold.tsx        the component
 │           ├── styles.css          the stylesheet the scaffold imports
 │           ├── stories.tsx         Storybook CSF
 │           └── Item/               a subcomponent, nested as its spec is
 │               ├── contract.ts
-│               ├── metadata.ts
 │               ├── scaffold.tsx
 │               ├── styles.css
 │               └── stories.tsx
@@ -61,8 +59,7 @@ The directory is already named for the component, so the files inside it do not 
 
 | File | What it carries |
 |---|---|
-| [`contract.ts`](/code/contract/) | The props interface, the enums those props draw from, and a defaults constant. Both targets emit it identically |
-| [`metadata.ts`](/code/contract/#metadatats) | Slot shapes and the visibility rule governing each — emitted only when the component has slots |
+| [`contract.ts`](/code/contract/) | The props interface, the enums those props draw from, a defaults constant, the [slot rules](/code/contract/#slot-rules) where the component has slots, and a [props description](/code/contract/#props-description) naming each member's origin. Both targets emit it identically |
 | [`scaffold.tsx`](/code/scaffold/) | The working component: BEM markup from the merged layout tree, `data-*` variant attributes, ARIA state attributes, conditional slots, subcomponent calls |
 | [`styles.css`](/code/styles/) | A rule per anatomy element, token references as `var()`, a selector per variant, and structural presence and stacking fixes |
 | [`stories.tsx`](/code/stories/) | Storybook CSF: controls typed from the contract, a story per variant axis, a sticker sheet |

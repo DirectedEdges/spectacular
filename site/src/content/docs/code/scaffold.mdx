@@ -109,7 +109,7 @@ export function TextInput(props: TextInputScaffoldProps) {
 | `restProps(props, Owned)` | Everything the component does not own — `id`, `onFocus`, `data-testid` — passes through to the root |
 | `className` merged, not replaced | A caller places and sizes the component without losing its own class |
 | `data-<prop>` on the root | What the [stylesheet's](/code/styles/) variant selectors match. A boolean prop emits presence, an enum emits a value |
-| `{p.x != null && …}` | The slot rule from [`metadata.ts`](/code/contract/#metadatats), compiled into a conditional |
+| `{p.x != null && …}` | The [slot rule](/code/contract/#slot-rules) from the contract, compiled into a conditional |
 | `aria-hidden` on a decorative element | A glyph beside a labelled control adds nothing to the accessible name |
 | `<input type="text">` in place of a `<div>` | The `textbox` role names a native control, and React can replace the tag with it |
 | `value` / `onChange` / `useState` | A native input is stateful; an uncontrolled one would ignore a `value` prop after first paint. The `prevValue` comparison re-syncs when the prop changes, without an effect |

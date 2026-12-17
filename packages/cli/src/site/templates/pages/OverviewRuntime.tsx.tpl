@@ -28,7 +28,7 @@ const STAGE: { surfaceProperty?: string; darkMode?: { attr: string; light: strin
 // Parked with the token picker — restore the ./tokenCatalog.json import to re-enable.
 const TOKEN_CATALOG: any = {};
 
-export function makeOverviewPage(pageHeading: string, DATA: any, reactStories: any, GLYPHS: any[] = [], tabs: any[] = [], options: any = {}) {
+export function makeOverviewPage(pageHeading: string, DATA: any, reactStories: any, GLYPHS: any[] = [], tabs: any[] = [], options: any = {}, propsMeta: any = null) {
 const COMPOSED: any = reactStories ? composeAll(reactStories as any) : null;
 const DefaultStory: any = COMPOSED ? (COMPOSED.Default ?? Object.values(COMPOSED)[0]) : null;
 // Composition mode: a whole page, so it renders scaled down by default — the
@@ -119,7 +119,7 @@ const CSS = `
 .sxov .tref a:hover { text-decoration:underline; }
 .sxov .excluded { display:flex; flex-direction:column; gap:2px; }
 .sxov .excluded .tnode { opacity:0.75; }
-.sxov .prow { display:grid; grid-template-columns:18px 180px 1fr; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--grid); }
+.sxov .prow { display:grid; grid-template-columns:18px 180px 1fr; gap:10px; align-items:center; padding:6px 0; border-top:1px solid var(--grid); }
 /* And a hair more under the control itself, so a segmented control's border
    never reads as touching the row divider above or below it. */
 .sxov .prow .sx-seg { margin:2px 0; }
@@ -132,6 +132,18 @@ const CSS = `
 .sxov .picon.slot { color:var(--t-slot); }
 .sxov .picon.number { color:var(--t-number); }
 .sxov .picon.image { color:var(--t-image); }
+/* Origins the props analysis does not evaluate get the secondary ink rather than
+   a type's — there is no prop type behind a role's handler or a Figma boolean to
+   borrow a colour from. */
+.sxov .picon.role, .sxov .picon.action, .sxov .picon.figma { color:var(--ink-2); }
+/* A group heading inside the panel. Lighter than the pane's own h3, which titles
+   the pane rather than dividing it. */
+.sxov .pgroup { font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase;
+  color:var(--muted); margin:18px 0 6px; padding-top:12px; border-top:1px solid var(--border); }
+.sxov .prow.ro .pname { color:var(--ink-2); }
+.sxov .prow.ro .picon { opacity:0.75; }
+/* The read-only value cell: what the member is, where a control would be. */
+.sxov .pmeta { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--muted); }
 .sxov .plegend { display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-top:14px; font-size:12px; color:var(--ink-2); }
 .sxov .plegend .li { display:inline-flex; align-items:center; gap:5px; }
 .sxov .ro { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; color:var(--muted); }
@@ -328,6 +340,11 @@ const MARKUP = `
 `;
 
 // Prop-binding icon paths from spectacular-plugin src/Output/Foundations/Icons.ts (propReferences).
+//
+// `role` and `figma` are drawn at other scales than the rest: the lucide glyph is
+// a 24-unit stroke and the Figma mark is 380 × 570, so both carry a `scale` that
+// brings them to the ~16 units every other entry is drawn at. `scale` shrinks the
+// stroke width with the path, which is why `role` declares lucide's own 2.
 const PROP_ICON_PATHS: any = {
   variant: { x: 2, y: 2, d: ["M 11.654440259558008 12.4072265625 L 8.061622619628906 16 L 4.468804979699803 12.4072265625 L 8.061622619628906 8.8134765625 L 11.654440259558008 12.4072265625 Z M 5.881908302607498 12.40625 L 8.061622619628906 14.5859375 L 10.240360362135519 12.40625 L 8.061622619628906 10.2275390625 L 5.881908302607498 12.40625 Z M 7.186611854373 8 L 3.5928176399291027 11.5927734375 L 0 8 L 3.5928176399291027 4.4072265625 L 7.186611854373 8 Z M 16.123245239257812 8 L 12.530427599328709 11.5927734375 L 8.937609959399605 8 L 12.530427599328709 4.4072265625 L 16.123245239257812 8 Z M 1.41407989742249 8 L 3.5928176399291027 10.1787109375 L 5.771555382435715 8 L 3.5928176399291027 5.8203125 L 1.41407989742249 8 Z M 10.351689856822096 8 L 12.530427599328709 10.1787109375 L 14.709165341835321 8 L 12.530427599328709 5.8212890625 L 10.351689856822096 8 Z M 11.654440259558008 3.5927734375 L 8.061622619628906 7.1865234375 L 4.468804979699803 3.5927734375 L 8.061622619628906 0 L 11.654440259558008 3.5927734375 Z M 5.881908302607498 3.5927734375 L 8.061622619628906 5.771484375 L 10.240360362135519 3.5927734375 L 8.061622619628906 1.4140625 L 5.881908302607498 3.5927734375 Z"] },
   boolean: { x: 2, y: 3, d: ["M 9.142857142857142 5.714285850524902 C 9.142857142857142 7.607833634972008 7.607833453587123 9.142857360839844 5.7142857142857135 9.142857360839844 C 3.8207379749843047 9.142857360839844 2.2857142857142856 7.607833634972008 2.2857142857142856 5.714285850524902 C 2.2857142857142856 3.820738066077797 3.8207379749843047 2.285714340209961 5.7142857142857135 2.285714340209961 C 7.607833453587123 2.285714340209961 9.142857142857142 3.820738066077797 9.142857142857142 5.714285850524902 Z", "M 10.285714285714285 10.285714530944825 L 10.285714285714285 11.428571701049805 L 5.7142857142857135 11.428571701049805 L 5.7142857142857135 10.285714530944825 L 10.285714285714285 10.285714530944825 Z M 14.857142857142856 5.714285850524902 C 14.857142857142856 3.1895556529143505 12.81044442313058 1.1428572437342708 10.285714285714285 1.1428571701049806 L 5.7142857142857135 1.1428571701049806 C 3.189555576869419 1.1428572437353834 1.1428571428571428 3.1895556529143505 1.1428571428571428 5.714285850524902 C 1.1428571428571428 8.239016048135454 3.189555576869419 10.285714457315533 5.7142857142857135 10.285714530944825 L 5.7142857142857135 11.428571701049805 L 5.420758928571428 11.420759200863541 C 2.401263373238699 11.267967577919864 0 8.771748343202853 0 5.714285850524902 C 0 2.6568233578469513 2.401263373238699 0.16060412312994288 5.420758928571428 0.007812500186264516 L 5.7142857142857135 0 L 10.285714285714285 0 L 10.579241071428571 0.007812500186264516 C 13.5987366267613 0.16060412312994288 16 2.6568233578469513 16 5.714285850524902 C 16 8.771748343202853 13.5987366267613 11.267967577919864 10.579241071428571 11.420759200863541 L 10.285714285714285 11.428571701049805 L 10.285714285714285 10.285714530944825 C 12.81044442313058 10.285714457314421 14.857142857142856 8.239016048135454 14.857142857142856 5.714285850524902 Z"] },
@@ -335,6 +352,16 @@ const PROP_ICON_PATHS: any = {
   slot: { x: 2, y: 3, d: ["M 9 5.5 L 9 6.5 L 3 6.5 L 3 5.5 L 9 5.5 Z", "M 6.5 9 L 5.5 9 L 5.500000476837158 3 L 6.500000476837158 3 L 6.5 9 Z", "M 10 11 L 10 12 L 2 12 L 2 11 L 10 11 Z M 11 10 L 11 2 C 11 1.4477153420448303 10.55228465795517 1 10 1 L 2 1 C 1.4477155208587646 1 1.0000001288510418 1.4477152824401855 1 2 L 1 10 C 1 10.552284479141235 1.4477152824401855 10.999999871148958 2 11 L 2 12 C 0.8954306840896606 11.999999871148901 0 11.10456931591034 0 10 L 0 2 C 1.2885320188615879e-7 0.8954306840896606 0.8954306840896606 0 2 0 L 10 0 C 11.104569435119629 0 12 0.8954305648803711 12 2 L 12 10 C 12 11.104569435119629 11.104569435119629 12 10 12 L 10 11 C 10.55228465795517 11 11 10.55228465795517 11 10 Z"] },
   instance: { x: 2, y: 2, d: ["M 7.337497558252723 0.3385886783271548 L 14.00030517578125 7.009174823760986 L 7.000152587890625 14.018349647521973 L 0 7.009174823760986 L 6.662807617528526 0.3385886783271548 L 7.000152587890625 0 L 7.337497558252723 0.3385886783271548 Z M 1.340579577873732 7.009174823760986 L 7.000152587890625 12.675670405879806 L 12.658747786399221 7.009174823760986 L 7.000152587890625 1.34365219761437 L 1.340579577873732 7.009174823760986 Z"] },
   image: { x: 2, y: 3, d: ["M 5.3 3.9 C 5.3 4.5627 4.7627 5.1 4.1 5.1 C 3.4373 5.1 2.9 4.5627 2.9 3.9 C 2.9 3.2373 3.4373 2.7 4.1 2.7 C 4.7627 2.7 5.3 3.2373 5.3 3.9 Z", "M 2 10 L 5 6 L 7.2 8.75 L 8.7 7 L 10 10 L 2 10 Z", "M 10 11 L 10 12 L 2 12 L 2 11 L 10 11 Z M 11 10 L 11 2 C 11 1.4477153420448303 10.55228465795517 1 10 1 L 2 1 C 1.4477155208587646 1 1.0000001288510418 1.4477152824401855 1 2 L 1 10 C 1 10.552284479141235 1.4477152824401855 10.999999871148958 2 11 L 2 12 C 0.8954306840896606 11.999999871148901 0 11.10456931591034 0 10 L 0 2 C 1.2885320188615879e-7 0.8954306840896606 0.8954306840896606 0 2 0 L 10 0 C 11.104569435119629 0 12 0.8954305648803711 12 2 L 12 10 C 12 11.104569435119629 11.104569435119629 12 10 12 L 10 11 C 10.55228465795517 11 11 10.55228465795517 11 10 Z"] },
+  // Lucide `code` (lucide.dev, ISC) — the same glyph the stage bar carries, taken
+  // from `lucide-static` rather than redrawn.
+  role: { x: 2, y: 2, scale: 16 / 24, mode: "stroke", d: ["m16 18 6-6-6-6", "m8 6-6 6 6 6"] },
+  figma: { x: 4.7, y: 2, scale: 16 / 570, d: [
+    "M 190.00006103515625 285.0001220703125 C 190.0000610351563 259.8045539855957 200.00896453857422 235.64093780517578 217.82492065429688 217.82498168945312 C 235.64087677001953 200.00902557373047 259.80449295043945 190.0001220703125 285.00006103515625 190.0001220703125 C 310.19562911987305 190.0001220703125 334.35924530029297 200.00902557373047 352.1752014160156 217.82498168945312 C 369.9911575317383 235.64093780517578 380.0000610351562 259.8045539855957 380.00006103515625 285.0001220703125 C 380.00006103515625 310.1956901550293 369.9911575317383 334.3593063354492 352.1752014160156 352.1752624511719 C 334.35924530029297 369.99121856689453 310.19562911987305 380.0001220703125 285.00006103515625 380.0001220703125 C 259.80449295043945 380.0001220703125 235.64087677001953 369.99121856689453 217.82492065429688 352.1752624511719 C 200.00896453857422 334.3593063354492 190.00006103515625 310.1956901550293 190.00006103515625 285.0001220703125 Z",
+    "M 0 475 C 0 449.8044319152832 10.008899688720703 425.6408157348633 27.82485580444336 407.8248596191406 C 45.640811920166016 390.00890350341797 69.8044319152832 380.00000000000006 95 380 L 190 380 L 190 475 C 190 500.1955680847168 179.99109649658203 524.3592147827148 162.17514038085938 542.1751708984375 C 144.35918426513672 559.9911270141602 120.1955680847168 570 95 570 C 69.8044319152832 570 45.640811920166016 559.9911270141602 27.82485580444336 542.1751708984375 C 10.008899688720703 524.3592147827148 0 500.1955680847168 0 475 Z",
+    "M 190.00006103515625 0.00006103515625 L 190.00006103515625 190.00006103515625 L 285.00006103515625 190.0001220703125 C 310.19562911987305 190.0001220703125 334.35924530029297 179.99115753173828 352.1752014160156 162.17520141601562 C 369.9911575317383 144.35924530029297 380.00006103515625 120.19562911987305 380.00006103515625 95.00006103515625 C 380.00006103515625 69.80449295043945 369.9911575317383 45.640872955322266 352.1752014160156 27.82491683959961 C 334.35924530029297 10.008960723876953 310.19562911987305 0.00006103515626332268 285.00006103515625 0.00006103515625 L 190.00006103515625 0.00006103515625 Z",
+    "M 0.00018310546875 95 C 0.00018310546877109424 120.1955680847168 10.009082794189453 144.35918426513672 27.82503890991211 162.17514038085938 C 45.640995025634766 179.99109649658203 69.80461502075195 189.99999999999997 95.00018310546875 190 L 190.00006103515625 190.00006103515625 L 190.00006103515625 0.00006103515625 L 95.00018310546875 0 C 69.80461502075195 0 45.640995025634766 10.008899688720703 27.82503890991211 27.82485580444336 C 10.009082794189453 45.640811920166016 0.00018310546877553513 69.8044319152832 0.00018310546875 95 Z",
+    "M 0 285.0001220703125 C 0 310.1956901550293 10.008899688720703 334.3593063354492 27.82485580444336 352.1752624511719 C 45.640811920166016 369.99121856689453 69.8044319152832 380 95 380 L 190 380 L 190.00006103515625 190.00006103515625 L 95.00018310546875 190 C 69.80461502075195 190.00000000000006 45.640811920166016 200.00902557373047 27.82485580444336 217.82498168945312 C 10.008899688720703 235.64093780517578 0 259.8045539855957 0 285.0001220703125 Z",
+  ] },
 };
 
 // Element icon paths from spectacular-plugin src/Output/Foundations/Icons.ts (elements).
@@ -598,15 +625,36 @@ function engine(root: HTMLElement): void {
   // contract's own; enum values map onto the story's argType options by
   // normalized match (the React contract may case values differently), and a
   // value with no counterpart is omitted so the story's default stands.
+  // The emitted contract's account of its own props. Declared here rather than
+  // beside the panel because the stage's arg mapping reads it too — a prop the
+  // contract never carried must not be passed to the component.
+  const META: any = propsMeta ?? {};
+
+  /** Whether a spec prop is driven by state rather than emitted as a prop. */
+  const isOmitted = (name: string): boolean => META[name]?.omitted === true;
+
   function mapArgsForReact(props: any): any {
     const argTypes = (reactStories as any)?.default?.argTypes || {};
     const norm = (s: any) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "");
     const out: any = {};
     for (const [k, def] of Object.entries(DATA.props) as any) {
       if (["slot", "instance", "image"].includes(def.type)) continue;
+      // A state-driven prop reaches no contract, so passing it would be passing
+      // a prop the component does not accept.
+      if (isOmitted(k)) continue;
       let v = props[k];
+      // An empty text control on a nullable prop is null, not "". An element
+      // gated on "not null" otherwise stays mounted and renders nothing, which
+      // is the same rule the emitted story applies in its own `assembleArgs`.
+      if (v === "" && (def.nullable === true || META[k]?.nullable === true)) {
+        out[k] = null;
+        continue;
+      }
       if (def.type === "enum") {
-        const options = argTypes[k]?.options;
+        // The contract's own value set, which the emitted description states for
+        // every enum prop; `argTypes` is the fallback for a workspace whose
+        // contract predates the description.
+        const options = META[k]?.options ?? argTypes[k]?.options;
         if (Array.isArray(options)) {
           const hit = options.find((o: any) => norm(o) === norm(v));
           if (hit === undefined) continue;
@@ -646,11 +694,19 @@ function engine(root: HTMLElement): void {
   }
   const elementIcon = (type: string) => TYPE_ICONS[type] || TYPE_ICONS.container;
 
-  const PROP_TYPE_ICON: any = { enum: "variant", boolean: "boolean", string: "text", number: "text", slot: "slot", instance: "instance", image: "image" };
-  const PROP_TYPE_LABEL: any = { enum: "Variant", boolean: "Boolean", string: "Text", number: "Number", slot: "Slot", instance: "Instance", image: "Image" };
+  // The vocabulary keys off the row's kind: a spec prop is named for its type and
+  // keeps its type's ink, and a row the props analysis never evaluates — a role or
+  // action member, a Figma-only property — is named for where it came from and is
+  // drawn in the secondary ink.
+  const PROP_TYPE_ICON: any = { enum: "variant", boolean: "boolean", string: "text", number: "text", slot: "slot", instance: "instance", image: "image", role: "role", action: "role", figma: "figma" };
+  const PROP_TYPE_LABEL: any = { enum: "Enum", boolean: "Boolean", string: "Text", number: "Number", slot: "Slot", instance: "Instance", image: "Image", role: "Role", action: "Action", figma: "Figma only" };
   const PROP_ICONS: any = {};
   for (const [key, p] of Object.entries(PROP_ICON_PATHS) as any) {
-    PROP_ICONS[key] = `<svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">${p.d.map((d: string) => `<path transform="translate(${p.x},${p.y})" d="${d}" fill="currentColor"/>`).join("")}</svg>`;
+    const paint = p.mode === "stroke"
+      ? 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+      : 'fill="currentColor"';
+    const tx = `translate(${p.x},${p.y})` + (p.scale ? ` scale(${p.scale})` : "");
+    PROP_ICONS[key] = `<svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">${p.d.map((d: string) => `<path transform="${tx}" d="${d}" ${paint}/>`).join("")}</svg>`;
   }
 
   // ---------------- anatomy tree
@@ -717,6 +773,77 @@ function engine(root: HTMLElement): void {
   }
 
   // ---------------- props panel
+  //
+  // The panel describes the emitted component, which the spec alone cannot: a
+  // role's `onChange` is a prop no `api.yaml` names, and a state-driven prop is an
+  // `api.yaml` prop no contract carries. `propsMeta` is the emitted contract's own
+  // account of both, imported rather than re-derived.
+  /**
+   * Every row the panel draws, in the order it draws them. A spec prop keeps its
+   * own type for the icon and the legend; a row with no prop type behind it is
+   * named for its origin instead.
+   */
+  const PROP_ROWS: any[] = (() => {
+    const rows: any[] = [];
+    for (const [name, def] of Object.entries(DATA.props) as any) {
+      const meta = META[name] ?? {};
+      rows.push({
+        name,
+        kind: def.type,
+        group: isOmitted(name) ? "specOnly" : "spec",
+        // A slot's value is composed markup and an instance's is another
+        // component, so neither has ever had a control here.
+        interactive: !isOmitted(name) && !["slot", "instance", "image"].includes(def.type),
+        def,
+        options: meta.options,
+        nullable: def.nullable === true,
+      });
+    }
+    // Contract members no spec prop declares. `origin` is the emitter's word for
+    // which concept owes them (ADR-067 roles, ADR-087 actions).
+    for (const [name, meta] of Object.entries(META) as any) {
+      if (DATA.props[name] !== undefined) continue;
+      if (meta.origin !== "role" && meta.origin !== "action") continue;
+      rows.push({
+        name,
+        kind: meta.origin,
+        group: "role",
+        interactive: false,
+        // The concept that owes the member, and only that — "From role:
+        // checkbox". The member's own sentence is in its doc comment, where an
+        // editor shows it on hover; repeating it here made every row a
+        // paragraph.
+        note: `From ${meta.origin}${meta.from ? `: ${meta.from}` : ""}`,
+      });
+    }
+    for (const entry of DATA.figmaOnly ?? []) {
+      rows.push({
+        name: entry.name,
+        kind: "figma",
+        group: "figma",
+        interactive: false,
+        note: `Consolidated with \`${entry.relatedProp}\``,
+      });
+    }
+    // Grouped, not interleaved: a spec-only prop sits in `api.yaml` among props
+    // that do reach the contract, and left in that order it would scatter
+    // read-only rows through the controls and repeat the heading for each one.
+    const ORDER: any = { spec: 0, role: 1, specOnly: 2, figma: 3 };
+    return rows.sort((a, b) => ORDER[a.group] - ORDER[b.group]);
+  })();
+
+  // Only the groups that leave the public API earn a heading. A role's handler IS
+  // in the contract — it simply has nothing here to drive it — so it continues the
+  // prop list rather than being set apart from it.
+  const GROUP_LABEL: any = {
+    specOnly: "Omitted from public API",
+    figma: "Figma only",
+  };
+  const GROUP_NOTE: any = {
+    specOnly: "Declared in the spec and driven by state, so no prop carries it.",
+    figma: "Figma properties the spec records that no platform receives.",
+  };
+
   const state: any = {};
   for (const [k, def] of Object.entries(DATA.props) as any) state[k] = def.default;
 
@@ -730,13 +857,29 @@ function engine(root: HTMLElement): void {
   function renderProps(): void {
     const host = q(".props");
     host.innerHTML = "";
-    for (const [name, def] of Object.entries(DATA.props) as any) {
+    let openGroup = "spec";
+    for (const entry of PROP_ROWS) {
+      const { name, kind, def } = entry;
+
+      // One heading per group after the first, so a read-only row is never read
+      // as a control that stopped working.
+      if (entry.group !== openGroup) {
+        openGroup = entry.group;
+        if (GROUP_LABEL[entry.group]) {
+          const heading = document.createElement("div");
+          heading.className = "pgroup";
+          heading.textContent = GROUP_LABEL[entry.group];
+          heading.title = GROUP_NOTE[entry.group] ?? "";
+          host.appendChild(heading);
+        }
+      }
+
       const row = document.createElement("div");
-      row.className = "prow";
+      row.className = entry.interactive ? "prow" : "prow ro";
       const icon = document.createElement("span");
-      icon.className = `picon ${def.type}`;
-      icon.title = PROP_TYPE_LABEL[def.type] || def.type;
-      icon.innerHTML = PROP_ICONS[PROP_TYPE_ICON[def.type]] || PROP_ICONS.text;
+      icon.className = `picon ${kind}`;
+      icon.title = PROP_TYPE_LABEL[kind] || kind;
+      icon.innerHTML = PROP_ICONS[PROP_TYPE_ICON[kind]] || PROP_ICONS.text;
       row.appendChild(icon);
       const label = document.createElement("div");
       label.className = "pname";
@@ -744,7 +887,18 @@ function engine(root: HTMLElement): void {
       row.appendChild(label);
 
       const ctl = document.createElement("div");
-      if (def.type === "enum") {
+      if (!entry.interactive) {
+        // What the member is, where a control would be. An omitted prop still
+        // shows its value set, because the spec still declares one; a Figma-only
+        // row shows its sentence here instead, because naming its group twice on
+        // one row says nothing the heading above has not.
+        const span = document.createElement("span");
+        span.className = "pmeta";
+        if (entry.note) span.textContent = entry.note;
+        else if (entry.group === "specOnly" && def?.options) span.textContent = def.options.join(" | ");
+        else span.textContent = PROP_TYPE_LABEL[kind] || kind;
+        ctl.appendChild(span);
+      } else if (def.type === "enum") {
         ctl.appendChild(choiceControl({
           label: name,
           value: state[name],
@@ -789,7 +943,7 @@ function engine(root: HTMLElement): void {
       row.appendChild(ctl);
       host.appendChild(row);
     }
-    const used = [...new Set((Object.values(DATA.props) as any[]).map((d) => d.type))];
+    const used = [...new Set(PROP_ROWS.map((r: any) => r.kind))];
     const legend = document.createElement("div");
     legend.className = "plegend";
     legend.innerHTML = used.map((t) =>
@@ -985,6 +1139,11 @@ function engine(root: HTMLElement): void {
   let selectedEl: string | null = null;
   let currentResolved: any = null;
 
+  // The configuration pills, over every enum and boolean the spec declares —
+  // omitted props included. A prop the contract leaves out still selects a
+  // variant's styling, which is what the pills configure and what the anatomy
+  // and styling panes resolve against; only `mapArgsForReact` has to drop it,
+  // because only the React component cannot accept it.
   const SIG_PROPS = Object.keys(DATA.props).filter((k) => ["enum", "boolean"].includes(DATA.props[k].type));
 
   function renderSignature(): void {

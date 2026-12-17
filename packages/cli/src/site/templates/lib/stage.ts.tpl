@@ -31,8 +31,14 @@ export const ICONS: Record<string, string> = {
 };
 
 /**
- * The bar sits inside the stage, so its right inset has to clear a scrollbar
- * the stage may be showing — close to it, never under it.
+ * The bar is positioned against `.stage-wrap`, not the stage: the stage is the
+ * scroll container, and an absolutely positioned child of a scroller is laid
+ * out against its scrolled content, so a bar inside it rides up out of view as
+ * the stage scrolls. The wrap is the same box and does not scroll.
+ *
+ * Its insets are therefore measured from the stage's border edge, which a
+ * scrollbar occupies the outer edge of — hence 16px rather than something
+ * tighter, so the bar stays beside a classic scrollbar and never under it.
  */
 export const STAGE_CSS = `
 .sx-stage-bar { position:absolute; bottom:16px; right:16px; z-index:6; display:flex; flex-direction:column; gap:8px; }
@@ -110,6 +116,6 @@ export function stage(options: { bar?: HTMLElement } = {}): HTMLElement {
         <div class="anno-layer"></div>
       </div>
     </div>`;
-  if (options.bar) wrap.querySelector('.stage')!.appendChild(options.bar);
+  if (options.bar) wrap.appendChild(options.bar);
   return wrap;
 }

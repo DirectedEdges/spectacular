@@ -67,27 +67,63 @@ function collectTokens(node: unknown, into: Set<string>): void {
   for (const v of Object.values(node as Dict)) collectTokens(v, into);
 }
 
-/** api.yaml props to the page's control model. */
+/**
+ * api.yaml props to the page's control model.
+ *
+ * `nullable` travels because a cleared text control has to produce null rather
+ * than `""` — an element gated on "not null" otherwise stays mounted and renders
+ * empty instead of disappearing, which is the rule the emitted story applies in
+ * its own `assembleArgs`.
+ */
 function normalizeProps(apiProps: Dict = {}): Dict {
   const out: Dict = {};
   for (const [name, raw] of Object.entries(apiProps)) {
     const def = (raw ?? {}) as Dict;
     const type = String(def.type ?? 'string').toLowerCase();
     const options = Array.isArray(def.enum) ? def.enum.map(String) : undefined;
+    // ADR-065's per-type default for an absent `nullable`: an open value set
+    // accepts null, a closed one already enumerates everything it accepts.
+    const nullable = typeof def.nullable === 'boolean'
+      ? def.nullable
+      : !options?.length && type !== 'boolean';
     if (options?.length) {
-      out[name] = { type: 'enum', options, default: String(def.default ?? options[0]) };
+      out[name] = { type: 'enum', options, default: String(def.default ?? options[0]), nullable };
     } else if (type === 'boolean') {
-      out[name] = { type: 'boolean', default: Boolean(def.default) };
+      out[name] = { type: 'boolean', default: Boolean(def.default), nullable };
     } else if (type === 'number') {
-      out[name] = { type: 'number', default: typeof def.default === 'number' ? def.default : 0 };
+      out[name] = { type: 'number', default: typeof def.default === 'number' ? def.default : 0, nullable };
     } else if (['slot', 'instance', 'image'].includes(type)) {
-      out[name] = { type, default: null };
+      out[name] = { type, default: null, nullable };
     } else {
       const example = Array.isArray(def.examples) ? String(def.examples[0] ?? '') : '';
-      out[name] = { type: 'string', default: String(def.default ?? example.replace(/^\{|\}$/g, '')) };
+      out[name] = { type: 'string', default: String(def.default ?? example.replace(/^\{|\}$/g, '')), nullable };
     }
   }
   return out;
+}
+
+/**
+ * The Figma properties a spec records but no platform receives.
+ *
+ * A library that gates an element's visibility with its own boolean carries that
+ * boolean in `$extensions['com.figma'].visibilityProp`, and the generator folds
+ * it into the gated prop's nullability — so the React contract has one prop
+ * where Figma has two. The panel says so rather than leaving the second one
+ * unaccounted for.
+ *
+ * Read here rather than in the emitters, which never read `com.figma` at all.
+ * The key is untyped passthrough on `FigmaPropExtension`, which is what
+ * `$extensions` is for; a missing or oddly-typed value is simply no entry.
+ */
+function figmaOnlyProps(apiProps: Dict = {}): Array<Dict> {
+  const rows: Array<Dict> = [];
+  for (const [name, raw] of Object.entries(apiProps)) {
+    const figma = (((raw ?? {}) as Dict).$extensions as Dict | undefined)?.['com.figma'] as Dict | undefined;
+    const gate = figma?.visibilityProp;
+    if (typeof gate !== 'string' || !gate) continue;
+    rows.push({ name: gate, relatedProp: name });
+  }
+  return rows;
 }
 
 /** Token name → resolved default value, from the foundations analysis parts. */
@@ -387,6 +423,29 @@ function stylingUsage(folder: string): Dict | null {
 }
 
 /** Nav folders for the components an anatomy's instance elements point at, for parenthetical links. */
+/**
+ * One anatomy map with every `instanceOf` reduced to the name to show.
+ *
+ * `instanceOf` is a component name or a pointer at a subcomponent of this same
+ * spec (`{ $ref: '#/subcomponents/control' }`). The page prints it as text, so a
+ * pointer arriving unresolved rendered as `[object Object]`. The last pointer
+ * segment is the subcomponent's key, which is what the tree should name.
+ */
+function resolveInstanceRefs(anatomy: Dict = {}): Dict {
+  const out: Dict = {};
+  for (const [key, raw] of Object.entries(anatomy)) {
+    const el = (raw ?? {}) as Dict;
+    const target = el.instanceOf;
+    if (target && typeof target === 'object' && typeof (target as Dict).$ref === 'string') {
+      const pointer = String((target as Dict).$ref);
+      out[key] = { ...el, instanceOf: pointer.slice(pointer.lastIndexOf('/') + 1) };
+      continue;
+    }
+    out[key] = el;
+  }
+  return out;
+}
+
 function anatomyNavs(anatomy: Dict, ctx: OverviewContext): Dict {
   const out: Dict = {};
   for (const raw of Object.values(anatomy)) {
@@ -422,10 +481,11 @@ export function buildSubcomponentOverviewData(sub: SubcomponentSpec, ctx: Overvi
   return {
     name: sub.key,
     title: sub.title,
-    anatomy: sub.api.anatomy ?? {},
+    anatomy: resolveInstanceRefs((sub.api.anatomy as Dict) ?? {}),
     anatomyNavs: anatomyNavs((sub.api.anatomy as Dict) ?? {}, ctx),
     glyphProps: glyphProps((sub.api.anatomy as Dict) ?? {}, elementsDefault, variants),
     props: normalizeProps((sub.api.props as Dict) ?? {}),
+    figmaOnly: figmaOnlyProps((sub.api.props as Dict) ?? {}),
     invalid: [],
     layoutDefault: variantsDoc.default.layout ?? [],
     elementsDefault,
@@ -498,10 +558,11 @@ export function buildOverviewData(
   return {
     name: key,
     title: typeof api.title === 'string' ? api.title : key,
-    anatomy: api.anatomy ?? {},
+    anatomy: resolveInstanceRefs(api.anatomy as Dict),
     anatomyNavs: anatomyNavs((api.anatomy as Dict) ?? {}, ctx),
     glyphProps: glyphProps((api.anatomy as Dict) ?? {}, elementsDefault, variants),
     props: normalizeProps(api.props as Dict),
+    figmaOnly: figmaOnlyProps(api.props as Dict),
     invalid: api.invalidPropCombinations ?? [],
     layoutDefault: variantsDoc.default.layout ?? [],
     elementsDefault,

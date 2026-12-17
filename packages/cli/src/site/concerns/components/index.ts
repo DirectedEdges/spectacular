@@ -2,10 +2,10 @@
 // contract between what the workspace emitted and how the site routes it.
 //
 // A component is an entry in the component list and every view of it is a tab
-// on its page. Two tabs for now — Overview, and Visual Test Cases (React
-// fidelity) — per the project 058 scope: the platform docs, spec-document,
-// and remaining testing views return as their pages are designed for the
-// site's navigation.
+// on its page: Overview, Guidelines, Supplemental, Stories, Test Cases, Specs.
+// Every one of them is published only when the spec has the thing behind it —
+// an emitted stories module, a fidelity result, an authored document — so a tab
+// row describes one spec rather than the full set of views a spec could have.
 import fs from 'fs-extra';
 import path from 'path';
 import yaml from 'yaml';
@@ -13,6 +13,7 @@ import type { Concern, BuiltFile } from '../types.js';
 import type { Workspace } from '../../workspace.js';
 import { siteConventions } from '../../workspace.js';
 import { resolveSpecsLayout, SPEC_KINDS, type SpecKind } from '../../../utilities/specsLayout.js';
+import { authoredFilesIn, type AuthoredKind } from '../../../utilities/authoredScopes.js';
 import { kebabizePath } from '../../../transforms/css/values/tokens.js';
 import { toPascalCase } from '../../../transforms/naming.js';
 import { readTemplate, renderTemplate } from '../../templates.js';
@@ -392,6 +393,36 @@ function slugFor(taken: Map<string, string>, specKey: string, displayName: strin
 }
 
 /**
+ * The import line for one spec's emitted props description, or a null stand-in.
+ *
+ * The export is named for the component, so the page aliases it to a fixed local
+ * name and the runtime takes it as an argument. A workspace that has not emitted
+ * React has no contract to read, and the panel falls back to the spec alone.
+ */
+function propsMetaImport(
+  ws: Workspace,
+  /** The emitted component's directory, relative to `react/src/`. */
+  componentDir: string,
+  /** The prefix the emitter named the exports with — a subcomponent's carries its parent's. */
+  prefix: string,
+  pageDir: string,
+): string {
+  const contractFile = path.join(ws.root, 'react', 'src', componentDir, 'contract.ts');
+  if (!ws.hasReact || !fs.existsSync(contractFile)) return 'const propsMeta: any = null;';
+  const rel = path.relative(pageDir, contractFile).replace(/\\/g, '/').replace(/\.ts$/, '');
+  return `import { ${prefix}PropsMeta as propsMeta } from '${rel}';`;
+}
+
+/**
+ * Which of `guidelines.yaml` and `supplemental.yaml` one spec folder carries.
+ * Most specs carry neither, so their tabs are published per spec rather than as
+ * a fixed pair of placeholders.
+ */
+function authoredDocs(folder: string): Set<AuthoredKind> {
+  return new Set(authoredFilesIn({ dir: folder, label: '' }).map((found) => found.kind));
+}
+
+/**
  * One file per view, per spec: the Overview page (components only — the spec
  * resolver needs the variants document), and the Visual Test Cases page where
  * the React fidelity report holds results for the spec.
@@ -494,6 +525,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
     // Whether this spec gets a Visual Test Cases page, decided up front: the
     // whole tab row needs the answer before any page bakes it.
     const hasVisualTests = ws.hasReact && reportHasSpec(ws, reportCandidates(), kindDir, spec.key);
+    const authored = authoredDocs(spec.folder);
 
     // The emitted React stories module, imported relative to where each page
     // is published — the Overview artwork and the Stories page both render
@@ -510,6 +542,9 @@ function viewPages(ws: Workspace): BuiltFile[] {
     const reactImport = hasStories
       ? `import * as reactStories from '${path.relative(pageDir, storiesFile).replace(/\\/g, '/').replace(/\.tsx$/, '')}';`
       : 'const reactStories: any = null;';
+    const metaImport = propsMetaImport(
+      ws, path.join(kindDir, toPascalCase(spec.key)), toPascalCase(spec.key), pageDir,
+    );
 
     const data = buildOverviewData(spec.key, spec.folder, overviewCtx);
     const hasOverview = data !== null && data !== undefined;
@@ -538,8 +573,8 @@ function viewPages(ws: Workspace): BuiltFile[] {
     const tabsFor = (active: 'overview' | 'stories' | 'visual-tests' | 'specs'): string =>
       JSON.stringify([
         ...(hasOverview ? [{ label: 'Overview', href: `/${routeBase}/`, active: active === 'overview' }] : []),
-        { label: 'Guidelines', disabled: true },
-        { label: 'Supplemental', disabled: true },
+        ...(authored.has('guidelines') ? [{ label: 'Guidelines', disabled: true }] : []),
+        ...(authored.has('supplemental') ? [{ label: 'Supplemental', disabled: true }] : []),
         ...(hasStories && spec.kind !== 'composition'
           ? [{ label: 'Stories', href: `/${routeBase}/stories/`, active: active === 'stories' }]
           : []),
@@ -556,6 +591,7 @@ function viewPages(ws: Workspace): BuiltFile[] {
           PAGE_HEADING: JSON.stringify(displayName),
           OVERVIEW_DATA: JSON.stringify(data),
           REACT_STORIES_IMPORT: reactImport,
+          PROPS_META_IMPORT: metaImport,
           RUNTIME_IMPORT: "import { makeOverviewPage } from '../../overviewRuntime';\nimport GLYPHS from '../../glyphs.json';",
           TABS: tabsFor('overview'),
           OPTIONS: JSON.stringify({ composition: spec.kind === 'composition' }),
@@ -591,11 +627,21 @@ function viewPages(ws: Workspace): BuiltFile[] {
             PAGE_HEADING: JSON.stringify(specDisplayName(subNav)),
             OVERVIEW_DATA: JSON.stringify(subData),
             REACT_STORIES_IMPORT: subReactImport,
+            // A subcomponent block is emitted as its own directory under the
+            // parent's, so it has a contract of its own to describe.
+            PROPS_META_IMPORT: propsMetaImport(
+              ws,
+              path.join(kindDir, toPascalCase(spec.key), subDirName),
+              `${toPascalCase(spec.key)}${subDirName}`,
+              subPageDir,
+            ),
             RUNTIME_IMPORT: "import { makeOverviewPage } from '../../../overviewRuntime';\nimport GLYPHS from '../../../glyphs.json';",
             TABS: JSON.stringify([
               { label: 'Overview', active: true },
-              { label: 'Guidelines', disabled: true },
-              { label: 'Supplemental', disabled: true },
+              // The parent's documents, as the comment above says — a
+              // subcomponent has no folder of its own to carry them.
+              ...(authored.has('guidelines') ? [{ label: 'Guidelines', disabled: true }] : []),
+              ...(authored.has('supplemental') ? [{ label: 'Supplemental', disabled: true }] : []),
             ]),
             OPTIONS: '{}',
           }),
