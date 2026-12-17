@@ -93,7 +93,7 @@ const CSS = `
 .styling-report .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 16px 0; border-bottom: 1px solid rgba(128,128,128,0.35); }
 .styling-report .ptabs { display: flex; gap: 32px; }
 .styling-report .ptab { padding: 10px 0; border: none; background: none; color: inherit; opacity: 0.75; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.styling-report .ptab[aria-selected="true"] { opacity: 1; border-bottom-color: currentColor; }
+.styling-report .ptab[aria-pressed="true"] { opacity: 1; border-bottom-color: currentColor; }
 .styling-report input[type=search] { border: 1px solid var(--sx-line-strong); border-radius: 6px; padding: 7px 11px; font: inherit; width: 200px; background: inherit; color: inherit; }
 .styling-report .pills { display: flex; gap: 8px; align-items: center; margin: 2px 0 14px; flex-wrap: wrap; }
 .styling-report .sub { font-size: 13px; opacity: 0.75; margin: 2px 0 14px; }
@@ -288,9 +288,11 @@ function StylingPage() {
     <div className="styling-report sx-lib sb-unstyled">
       <style>{LIB_CSS + CSS}</style>
       <div className="head-row">
-        <div className="ptabs" role="tablist">
+        {/* In-page view switches, not a tab widget — no panels, no arrow-key
+            movement, no roving tab stop. */}
+        <div className="ptabs" role="group" aria-label="Pivot">
           {([['token', 'By token'], ['property', 'By property'], ['component', 'By component']] as [Tab, string][]).map(([t, label]) => (
-            <button key={t} className="ptab" role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setSearch(''); }}>{label}</button>
+            <button key={t} type="button" className="ptab" aria-pressed={tab === t} onClick={() => { setTab(t); setSearch(''); }}>{label}</button>
           ))}
         </div>
         <input type="search" aria-label="Filter"

@@ -187,9 +187,9 @@ function DependenciesPage() {
       <div className="deps-report sx-lib">
         <style>{LIB_CSS + CSS}</style>
         <div className="cat-head">
-          <div className="tabs" role="tablist">
+          <div className="tabs">
             {TABS.map((t) => (
-              <FilterChip key={t.id} tab label={t.label} active={tab === t.id} count={t.names().length} onClick={() => setTab(t.id)} />
+              <FilterChip key={t.id} label={t.label} active={tab === t.id} count={t.names().length} onClick={() => setTab(t.id)} />
             ))}
           </div>
           <span className="lib">{GRAPH.summary.components} components, {GRAPH.summary.externals} external · {GRAPH.edges.length} ties</span>
@@ -213,11 +213,18 @@ function DependenciesPage() {
         <button className="backbtn" onClick={() => setView('catalogue')}>&larr; View all</button>
         <div className="finder">
           <input type="search" placeholder="Find a component…" aria-label="Find a component" value={query} onChange={(e) => setQuery(e.target.value)} />
+          {/* Was role="listbox" over a stack of buttons — no option roles, no
+              active option, no arrow keys. A filtered list of links to
+              components is what it is. The count is announced because the
+              list appearing and changing under the field is otherwise silent. */}
           {query.trim() ? (
-            <div className="results" role="listbox">
+            <div className="results">
               {hits.length ? hits.map(pick) : <div className="no-hits">No component matches “{query.trim()}”.</div>}
             </div>
           ) : null}
+          <div role="status" aria-live="polite" className="sx-vh">
+            {query.trim() ? `${hits.length} component${hits.length === 1 ? '' : 's'} match` : ''}
+          </div>
         </div>
       </div>
 

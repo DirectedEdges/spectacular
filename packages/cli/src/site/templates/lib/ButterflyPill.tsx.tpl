@@ -2,6 +2,7 @@
 // regenerate with `specs site publish components`.
 import * as React from 'react';
 import { Dot } from './Dot';
+import { VisuallyHidden } from './a11y';
 import { EDGE_COLOR, NODE_FILL, NODE_LINE } from './styles/colors';
 import type { NodeKind, PillAction, Row } from './butterfly.contract';
 
@@ -29,6 +30,10 @@ export function ButterflyPill({
     <>
       <span className="bf-nm">{row.other}</span>
       <span className="bf-dots">{row.kinds.map((k) => <Dot color={EDGE_COLOR[k]} size={7} key={k} />)}</span>
+      {/* How the two components are tied was in the dot colors and the title
+          alone — the one place on this page where a color is the whole fact,
+          and a title reaches a pointer and nothing else. */}
+      {row.kinds.length ? <VisuallyHidden>({row.kinds.join(', ')})</VisuallyHidden> : null}
       {count > 1 ? <span className="bf-ct">×{count}</span> : null}
       {depth ? <span className="bf-hop">+{depth}</span> : null}
     </>

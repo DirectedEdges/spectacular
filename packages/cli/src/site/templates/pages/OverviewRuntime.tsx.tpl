@@ -15,6 +15,7 @@ import { PageTitle, TabBar, PAGE_MAX_WIDTH } from './lib/page';
 import { highlight } from './lib/code';
 import { choiceControl, CHOICE_CSS } from './lib/choice';
 import { iconButton, stage, stageBar, STAGE_CSS } from './lib/stage';
+import { A11Y_CSS } from './lib/a11y';
 import { TOOLTIP_CSS } from './lib/tooltip';
 import { applyModes, publishModes, readModes, MODES_EVENT, type ModeControl } from './lib/modes';
 import modesJson from './modes.json';
@@ -814,12 +815,31 @@ function engine(root: HTMLElement): void {
   // ---------------- glyph autocomplete
   // The token picker's popover shape, bound to a text input: a fixed menu of
   // glyph keys filtered as you type, arrow keys moving the active row.
+  //
+  // The keys always worked; nothing announced what they were doing. Focus
+  // stays in the input, so the active row cannot be the focused element — it
+  // is named by aria-activedescendant, and the input declares the listbox it
+  // controls. The active row was marked with aria-current on an element
+  // nothing was reading.
+  let autocompleteSeq = 0;
   function attachGlyphAutocomplete(inp: any, propName: string): void {
     let menu: any = null;
     let active = 0;
     let shown: any[] = [];
+    const listId = `sx-glyphs-${autocompleteSeq++}`;
+    const optionId = (i: number) => `${listId}-opt-${i}`;
 
-    const close = () => { if (menu) { menu.remove(); menu = null; } };
+    inp.setAttribute("role", "combobox");
+    inp.setAttribute("aria-expanded", "false");
+    inp.setAttribute("aria-controls", listId);
+    inp.setAttribute("aria-autocomplete", "list");
+    inp.setAttribute("autocomplete", "off");
+
+    const close = () => {
+      if (menu) { menu.remove(); menu = null; }
+      inp.setAttribute("aria-expanded", "false");
+      inp.removeAttribute("aria-activedescendant");
+    };
     const pick = (key: string) => {
       inp.value = key;
       state[propName] = key;
@@ -829,12 +849,17 @@ function engine(root: HTMLElement): void {
     const paint = () => {
       const list = menu.querySelector(".tokopts");
       list.innerHTML = shown.map((g, i) =>
-        `<button type="button" data-key="${escapeHtml(g.key)}" aria-current="${i === active}">` +
+        `<button type="button" role="option" id="${optionId(i)}" data-key="${escapeHtml(g.key)}" aria-selected="${i === active}">` +
         `<span class="tn">${escapeHtml(g.key)}</span>` +
         (g.name && g.name.toLowerCase() !== g.key.toLowerCase() ? `<span class="tv">${escapeHtml(g.name)}</span>` : "") +
         `</button>`).join("") || `<div class="tokempty">No glyph matches.</div>`;
-      const cur = list.querySelector('[aria-current="true"]');
-      if (cur) cur.scrollIntoView({ block: "nearest" });
+      const cur = list.querySelector('[aria-selected="true"]');
+      if (cur) {
+        cur.scrollIntoView({ block: "nearest" });
+        inp.setAttribute("aria-activedescendant", cur.id);
+      } else {
+        inp.removeAttribute("aria-activedescendant");
+      }
     };
     const open = () => {
       const needle = String(inp.value || "").trim().toLowerCase();
@@ -844,7 +869,7 @@ function engine(root: HTMLElement): void {
       if (!menu) {
         menu = document.createElement("div");
         menu.className = "tokmenu";
-        menu.innerHTML = `<div class="tokopts"></div>`;
+        menu.innerHTML = `<div class="tokopts" role="listbox" id="${listId}" aria-label="Glyphs"></div>`;
         placePopover(menu, inp);
         root.appendChild(menu);
         menu.addEventListener("mousedown", (e: any) => {
@@ -853,6 +878,7 @@ function engine(root: HTMLElement): void {
           if (opt) pick(opt.dataset.key);
         });
       }
+      inp.setAttribute("aria-expanded", "true");
       paint();
     };
 
@@ -1662,7 +1688,9 @@ function StylingUsage() {
     <div className="section">
       <div className="su-head">
         <h2>Styling</h2>
-        <div className="sx-seg" role="tablist">
+        {/* Its buttons already reported pressed state, which a tablist's tabs
+            do not — it was never a tab widget in anything but the role. */}
+        <div className="sx-seg" role="group" aria-label="Styling summary pivot">
           {(['property', 'token'] as const).map((m) => (
             <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
               {m === 'token' ? 'By token' : 'By property'}
@@ -1714,7 +1742,7 @@ function OverviewPage() {
   }, []);
   return (
     <div style={{ maxWidth: PAGE_MAX_WIDTH, margin: '0 auto' }}>
-      <style>{(isComposition ? CSS + COMP_CSS : CSS) + CHOICE_CSS + STAGE_CSS + TOOLTIP_CSS}</style>
+      <style>{(isComposition ? CSS + COMP_CSS : CSS) + CHOICE_CSS + STAGE_CSS + TOOLTIP_CSS + A11Y_CSS}</style>
       <PageTitle>{pageHeading}</PageTitle>
       <TabBar tabs={tabs} />
       <div>

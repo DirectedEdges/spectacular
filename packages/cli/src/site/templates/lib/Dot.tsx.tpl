@@ -10,6 +10,10 @@ export const DOT_CSS = `
  * A color dot naming a concept value — a prop type, a token facet, an edge
  * kind. The caller resolves the color through the concept maps in
  * styles/colors; the dot never guesses from a label.
+ *
+ * The element is empty, so it adds nothing to an accessible name and needs no
+ * hiding. Where the color is the ONLY thing saying which concept applies, the
+ * caller owes the reader text — see ButterflyPill.
  */
 export function Dot({ color, size }: { color: string; size?: number }) {
   return <i className="sx-dot" style={{ background: color, ...(size ? { width: size, height: size } : {}) }} />;
