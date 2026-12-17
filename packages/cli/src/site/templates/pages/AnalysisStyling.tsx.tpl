@@ -307,7 +307,10 @@ function StylingPage() {
             : 'How much styling each component draws from tokens. Click a row for its tokens and the properties each is applied as.'}
       </p>
 
-      <TableGrid columns={tab === 'token' ? TOKEN_COLS : tab === 'property' ? PROP_COLS : COMP_COLS}>
+      <TableGrid
+        columns={tab === 'token' ? TOKEN_COLS : tab === 'property' ? PROP_COLS : COMP_COLS}
+        label={tab === 'token' ? 'Tokens applied' : tab === 'property' ? 'Style properties' : 'Styling by component'}
+      >
       <TableHead>
         {tab === 'token' ? (
           <>

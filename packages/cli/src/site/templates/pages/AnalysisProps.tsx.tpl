@@ -348,7 +348,7 @@ function PropsPage() {
           : 'How much API each component carries. A type tile filters to components carrying that type; a discordance tile to components involved in one. Click a row for its props.'}
       </p>
 
-      <TableGrid columns={cols}>
+      <TableGrid columns={cols} label={isName ? 'Prop names' : 'Component API surface'}>
       <TableHead>
         {isName ? (
           <>

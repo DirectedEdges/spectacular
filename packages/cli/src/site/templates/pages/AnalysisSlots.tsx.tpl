@@ -60,9 +60,9 @@ function SlotsPage() {
               {rows.length} of {SLOTS.length} slots · {constrained} constrained, {SLOTS.length - constrained} open
             </span>
           </div>
-          <div className="table-scroll">
+          <div className="table-scroll" role="region" aria-label="Slots" tabIndex={0}>
             <table className="data">
-              <thead><tr><th>Component</th><th>Slot</th><th>Accepts</th></tr></thead>
+              <thead><tr><th scope="col">Component</th><th scope="col">Slot</th><th scope="col">Accepts</th></tr></thead>
               <tbody>
                 {rows.map((sl, i) => (
                   <tr key={i}>

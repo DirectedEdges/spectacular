@@ -30,10 +30,10 @@ function VersionsIndexPage() {
       <table style={{ borderCollapse: 'collapse' }}>
         <thead>
           <tr>
-            <th style={cell}>Version</th>
-            <th style={cell}>Date</th>
-            <th style={cell}>Change</th>
-            <th style={cell}>Components changed</th>
+            <th scope="col" style={cell}>Version</th>
+            <th scope="col" style={cell}>Date</th>
+            <th scope="col" style={cell}>Change</th>
+            <th scope="col" style={cell}>Components changed</th>
           </tr>
         </thead>
         <tbody>

@@ -102,7 +102,7 @@ function GroupTable({ group }: { group: Group }) {
   });
   return (
     <>
-      <TableGrid columns={STYLE_COLS}>
+      <TableGrid columns={STYLE_COLS} label={`${group.name} text styles`}>
         <TableHead>
           <span />
           <HeadCell label="Style" sortKey="name" state={state} textual />
@@ -117,6 +117,7 @@ function GroupTable({ group }: { group: Group }) {
           <TableRow
             key={s.id + s.source}
             rowKey={s.id + s.source}
+            rowLabel={s.name}
             state={state}
             detail={
               s.style ? (
