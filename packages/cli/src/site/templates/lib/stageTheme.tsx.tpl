@@ -15,6 +15,10 @@ const STAGE: { surfaceProperty?: string } = (modesJson as { stage?: { surfacePro
  * Stamps the reader's theme selection onto the element the ref names, and
  * returns the surface style the box should carry. Both are nothing at all in
  * a workspace with no modes and no declared surface.
+ *
+ * The hairline comes with the surface. A card's edge was the translucent wash
+ * it was filled with, and an opaque surface — white on a white page — leaves
+ * nothing to see it by.
  */
 export function useStageTheme(ref: React.RefObject<HTMLElement | null>): React.CSSProperties {
   React.useEffect(() => {
@@ -24,5 +28,9 @@ export function useStageTheme(ref: React.RefObject<HTMLElement | null>): React.C
     window.addEventListener(MODES_EVENT, wear);
     return () => window.removeEventListener(MODES_EVENT, wear);
   }, [ref]);
-  return STAGE.surfaceProperty ? { background: `var(${STAGE.surfaceProperty})` } : {};
+  if (!STAGE.surfaceProperty) return {};
+  return {
+    background: `var(${STAGE.surfaceProperty})`,
+    boxShadow: 'inset 0 0 0 1px rgba(128,128,128,0.25)',
+  };
 }

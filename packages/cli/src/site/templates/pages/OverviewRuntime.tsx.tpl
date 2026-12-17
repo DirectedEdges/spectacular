@@ -363,12 +363,14 @@ function engine(root: HTMLElement): void {
     themeToggle = document.createElement("button");
     themeToggle.type = "button";
     themeToggle.className = "theme-toggle";
+    themeToggle.setAttribute("aria-label", "Dark mode");
+    themeToggle.title = "Dark mode";
+    // The icon reports the state the stage is in, not the one clicking would
+    // reach — a moon means you are looking at dark.
     const paint = () => {
       const on = readModes()[attr] === dark;
       themeToggle.setAttribute("aria-pressed", String(on));
-      themeToggle.setAttribute("aria-label", on ? "Light" : "Dark");
-      themeToggle.title = on ? "Light" : "Dark";
-      themeToggle.innerHTML = on ? SUN_SVG : MOON_SVG;
+      themeToggle.innerHTML = on ? MOON_SVG : SUN_SVG;
     };
     themeToggle.addEventListener("click", () => {
       const selected = readModes();
