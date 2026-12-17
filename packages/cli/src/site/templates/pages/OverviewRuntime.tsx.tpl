@@ -77,6 +77,10 @@ const CSS = `
 .sxov .split-handle { position:absolute; top:0; bottom:0; left:var(--split-left, 40%); width:9px; margin-left:-4px; cursor:col-resize; z-index:3; touch-action:none; }
 .sxov .split-handle::after { content:""; position:absolute; top:0; bottom:0; left:4px; width:1px; background:transparent; }
 .sxov .split-handle:hover::after, .sxov .split-handle.dragging::after { background:var(--bar); }
+/* Focusable now, and a 9px transparent strip shows a focus ring nowhere —
+   it wears the same line hovering gives it. */
+.sxov .split-handle:focus-visible { outline:none; }
+.sxov .split-handle:focus-visible::after { background:var(--bar); width:3px; left:3px; }
 @media (max-width:760px) { .sxov .split { grid-template-columns:1fr; } .sxov .pane-left { border-right:none !important; border-bottom:1px solid var(--grid); } .sxov .split-handle { display:none; } }
 .sxov .pane { padding:16px 20px 20px; min-width:0; }
 .sxov .pane-left { border-right:1px solid var(--grid); padding-right:4px; }
@@ -95,7 +99,12 @@ const CSS = `
 @keyframes sxov-flash { 0% { background:var(--flash); } 100% { background:transparent; } }
 @media (prefers-reduced-motion:reduce) { .sxov .tnode.flash { animation:none; } }
 .sxov .ticon { flex:none; width:20px; height:20px; display:inline-flex; align-items:center; justify-content:center; color:var(--ink-2); }
-.sxov .tname { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13.5px; font-weight:600; white-space:nowrap; }
+/* The name is the tree row's keyboard affordance: selecting an element is the
+   page's main interaction, and the row itself is a div that cannot be a button
+   because the instance reference beside the name is a link. The row stays
+   clickable for the mouse — the delegated handler keys off the row either way. */
+.sxov button.tname { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13.5px; font-weight:600; white-space:nowrap;
+  background:none; border:none; padding:0; margin:0; color:inherit; cursor:pointer; text-align:left; }
 .sxov .trole { font-size:12px; color:var(--muted); white-space:nowrap; }
 .sxov .tref { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--muted); white-space:nowrap; }
 .sxov .tref a { color:var(--bar); text-decoration:none; }
@@ -275,7 +284,8 @@ const MARKUP = `
        actions are the engine's to choose. -->
   <div class="code-panel" hidden></div>
   <div class="split">
-    <div class="split-handle" role="separator" aria-orientation="vertical" aria-label="Resize anatomy and props panes"></div>
+    <div class="split-handle" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize anatomy and props panes"
+      aria-valuemin="25" aria-valuemax="50" aria-valuenow="40"></div>
     <div class="pane pane-left">
       <h2>Anatomy</h2>
       <ul class="tree"></ul>
@@ -666,7 +676,7 @@ function engine(root: HTMLElement): void {
       let html = `<li><div class="tnode${changed ? " flash" : ""}" data-el="${name}">
         <span class="amark" style="left:${markLeft}px">${markerIndex.get(name)}</span>
         <span class="ticon">${elementIcon(a.type)}</span>
-        <span class="tname">${escapeHtml(name)}</span>
+        <button type="button" class="tname" aria-pressed="false">${escapeHtml(name)}</button>
         ${instanceRef(a)}
         ${a.role ? `<span class="trole">${escapeHtml(a.role)}</span>` : ""}
       </div>`;
@@ -687,7 +697,7 @@ function engine(root: HTMLElement): void {
       const a = DATA.anatomy[name];
       out.push(`<div class="tnode" data-el="${name}">
         <span class="ticon">${elementIcon(a.type)}</span>
-        <span class="tname">${escapeHtml(name)}</span>
+        <button type="button" class="tname" aria-pressed="false">${escapeHtml(name)}</button>
         ${instanceRef(a)}
         ${a.role ? `<span class="trole">${escapeHtml(a.role)}</span>` : ""}
       </div>`);
@@ -1475,8 +1485,13 @@ function engine(root: HTMLElement): void {
     // button, token pickers and defaults toggle all stay in the tab order.
     if (paneOpen) paneEl.removeAttribute("inert");
     else paneEl.setAttribute("inert", "");
-    for (const n of root.querySelectorAll(".tnode[data-el]"))
-      n.classList.toggle("selected", (n as any).dataset.el === selectedEl);
+    for (const n of root.querySelectorAll(".tnode[data-el]")) {
+      const isSelected = (n as any).dataset.el === selectedEl;
+      n.classList.toggle("selected", isSelected);
+      // The ring around the row is the only thing that said which element the
+      // styling pane is showing.
+      n.querySelector("button.tname")?.setAttribute("aria-pressed", String(isSelected));
+    }
     if (selectedEl) renderStyling();
     syncPaneHeight();
     drawAnnotations();
@@ -1512,15 +1527,22 @@ function engine(root: HTMLElement): void {
   }
 
   // Drag the Anatomy/Props divider between 25% and 50% of the row.
+  const SPLIT_MIN = 25, SPLIT_MAX = 50, SPLIT_STEP = 5;
   const splitEl = q(".split"), handleEl = q(".split-handle");
+  // One writer for both the pointer and the keys, so the value a screen
+  // reader hears cannot drift from the column it set.
+  function setSplit(pct: number): void {
+    const clamped = Math.max(SPLIT_MIN, Math.min(SPLIT_MAX, pct));
+    splitEl.style.setProperty("--split-left", clamped + "%");
+    handleEl.setAttribute("aria-valuenow", String(Math.round(clamped)));
+  }
   handleEl.addEventListener("pointerdown", (e: any) => {
     e.preventDefault();
     handleEl.setPointerCapture(e.pointerId);
     handleEl.classList.add("dragging");
     const onMove = (ev: any) => {
       const r = splitEl.getBoundingClientRect();
-      const pct = Math.max(25, Math.min(50, ((ev.clientX - r.left) / r.width) * 100));
-      splitEl.style.setProperty("--split-left", pct + "%");
+      setSplit(((ev.clientX - r.left) / r.width) * 100);
     };
     const onUp = () => {
       handleEl.classList.remove("dragging");
@@ -1529,6 +1551,18 @@ function engine(root: HTMLElement): void {
     };
     handleEl.addEventListener("pointermove", onMove);
     handleEl.addEventListener("pointerup", onUp);
+  });
+  handleEl.addEventListener("keydown", (e: any) => {
+    const now = Number(handleEl.getAttribute("aria-valuenow")) || 40;
+    const next =
+      e.key === "ArrowLeft" ? now - SPLIT_STEP :
+      e.key === "ArrowRight" ? now + SPLIT_STEP :
+      e.key === "Home" ? SPLIT_MIN :
+      e.key === "End" ? SPLIT_MAX :
+      null;
+    if (next === null) return;
+    e.preventDefault();
+    setSplit(next);
   });
 
   q(".reset").addEventListener("click", () => {
