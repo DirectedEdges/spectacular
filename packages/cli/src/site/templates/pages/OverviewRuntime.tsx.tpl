@@ -38,10 +38,17 @@ const isComposition = !!options.composition;
 const COMP_FIT_SCALE = 0.5;
 let stageScale = isComposition ? COMP_FIT_SCALE : 1;
 const CSS = `
-.sxov { --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+/* --muted carries secondary text in 23 places and sat at 3.5:1; the prop-type
+   inks color the type icons, and three of them were under even the 3:1 a
+   meaningful mark needs. Hue and saturation are the originals — lightness is
+   the only thing that moved. These mirror PROP_TYPE_COLOR in lib/styles.
+   --anno is the one that had to move furthest: the annotation numerals are
+   white on it, and white needs 4.5:1, so the orange carries the whole burden.
+   #ce490c is the lightest value that gets there at the same hue. */
+.sxov { --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#75736d;
   --grid:#e1e0d9; --border:rgba(11,11,11,0.10); --wash:rgba(11,11,11,0.04);
-  --t-string:#2a78d6; --t-enum:#4a3aa7; --t-boolean:#eb6834; --t-slot:#1baf7a; --t-number:#eda100; --t-image:#e87ba4;
-  --bar:#256abf; --stage-dot:rgba(11,11,11,0.07); --flash:rgba(37,106,191,0.14); --over-wash:rgba(37,106,191,0.07); --anno:#f26322;
+  --t-string:#2873ce; --t-enum:#4a3aa7; --t-boolean:#eb6834; --t-slot:#19a170; --t-number:#be8100; --t-image:#e36091;
+  --bar:#256abf; --stage-dot:rgba(11,11,11,0.07); --flash:rgba(37,106,191,0.14); --over-wash:rgba(37,106,191,0.07); --anno:#ce490c;
   color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; font-size:15px; line-height:1.45; }
 .sxov .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.93em; }
 .sxov .section { background:var(--surface); border:1px solid var(--border); border-radius:8px; margin-top:20px; }

@@ -14,31 +14,40 @@ export const CHROME = {
   wash: 'color-mix(in srgb, currentColor 6%, transparent)',
 } as const;
 
-/** Component prop types, as the Props report and the Overview panes color them. */
+/**
+ * Component prop types, as the Props report and the Overview panes color them.
+ *
+ * Every member clears 3:1 against the pages' near-white ground, which is the
+ * bar for a mark carrying meaning; `string` clears 4.5:1 because the Overview
+ * also prints bound values in it. The hues and saturations are the originals —
+ * only lightness moved, and only where a value fell short.
+ */
 export const PROP_TYPE_COLOR: Record<string, string> = {
   enum: '#4a3aa7',
   instance: '#4a3aa7',
-  string: '#2a78d6',
+  string: '#2873ce',
   boolean: '#eb6834',
-  slot: '#1baf7a',
-  number: '#eda100',
-  image: '#e87ba4',
+  slot: '#19a170',
+  number: '#be8100',
+  image: '#e36091',
   object: '#898781',
 };
 
-/** Token categories and DTCG facets, as the Styling report colors them. */
+/** Token categories and DTCG facets, as the Styling report colors them. Same
+ *  3:1 floor; a hex shared with a prop type is a coincidence, not a link, so
+ *  the two maps move independently. */
 export const TOKEN_TYPE_COLOR: Record<string, string> = {
   color: '#2a78d6',
   gradient: '#7b5bd6',
   colorStack: '#4a3aa7',
-  image: '#e87ba4',
-  typography: '#1baf7a',
+  image: '#e36091',
+  typography: '#19a170',
   shadow: '#898781',
   effects: '#6b6963',
-  space: '#eda100',
+  space: '#be8100',
   size: '#8d6e63',
   shape: '#a1548e',
-  dimension: '#c9a227',
+  dimension: '#ab8a21',
   number: '#eb6834',
   string: '#2a9db0',
   boolean: '#c0564f',

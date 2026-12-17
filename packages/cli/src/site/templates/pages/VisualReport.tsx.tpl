@@ -379,7 +379,7 @@ function VisualReport() {
           defaultPassPct={report.settings.passPct}
         />
       ) : null}
-      <p style={{ opacity: 0.55, margin: '8px 0 24px' }}>
+      <p style={{ opacity: 0.6, margin: '8px 0 24px' }}>
         Click a column to sort; “ranking” restores the default order. Click a row to expand its
         worst failures inline.
       </p>

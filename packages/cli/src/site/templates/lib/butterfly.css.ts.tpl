@@ -18,7 +18,7 @@ export const BUTTERFLY_CSS = `
 .sx-butterfly .bf-wing { display: flex; flex-direction: column; gap: 26px; position: relative; z-index: 1; }
 .sx-butterfly .bf-group { display: flex; flex-direction: column; gap: 8px; }
 .sx-butterfly .bf-group-head { display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 600; padding-bottom: 5px; border-bottom: 1px solid var(--sx-line); }
-.sx-butterfly .bf-group-head .bf-ct { opacity: 0.55; font-weight: 500; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sx-butterfly .bf-group-head .bf-ct { opacity: 0.6; font-weight: 500; font-size: 12px; font-variant-numeric: tabular-nums; }
 .sx-butterfly .bf-pills { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
 /* Sized to the data chip Props and Styling share — 11.5px mono, 2px 7px, 6px
    gap — so a component name is the same object across all three reports. The
@@ -30,8 +30,8 @@ export const BUTTERFLY_CSS = `
 .sx-butterfly .bf-group.examples .bf-pill, .sx-butterfly .bf-group.slotDefaults .bf-pill, .sx-butterfly .bf-group.readyMade .bf-pill { opacity: 0.82; }
 .sx-butterfly .bf-group.examples .bf-pill:hover, .sx-butterfly .bf-group.slotDefaults .bf-pill:hover, .sx-butterfly .bf-group.readyMade .bf-pill:hover { opacity: 1; }
 .sx-butterfly .bf-pill .bf-dots { display: inline-flex; gap: 3px; flex: none; }
-.sx-butterfly .bf-pill .bf-ct { font-family: var(--sx-font-mono); font-size: 10.5px; opacity: 0.55; font-variant-numeric: tabular-nums; flex: none; }
-.sx-butterfly .bf-pill .bf-hop { font-size: 10px; opacity: 0.5; font-variant-numeric: tabular-nums; flex: none; }
+.sx-butterfly .bf-pill .bf-ct { font-family: var(--sx-font-mono); font-size: 10.5px; opacity: 0.6; font-variant-numeric: tabular-nums; flex: none; }
+.sx-butterfly .bf-pill .bf-hop { font-size: 10px; opacity: 0.6; font-variant-numeric: tabular-nums; flex: none; }
 .sx-butterfly .bf-center { position: relative; z-index: 2; }
 .sx-butterfly .bf-card { border: 1px solid var(--sx-line-strong); border-top-width: 3px; border-radius: 12px; padding: 16px; background: var(--sx-wash); box-sizing: border-box; max-width: 100%; }
 /* Explicit resets where Storybook's docs typography reaches in: the docs
@@ -48,7 +48,7 @@ export const BUTTERFLY_CSS = `
 .sx-butterfly .bf-stats > div + div { border-top: 1px solid var(--sx-line); }
 .sx-butterfly .bf-stats dt { opacity: 0.7; }
 .sx-butterfly .bf-stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sx-butterfly .bf-stats dd .bf-by { opacity: 0.55; font-weight: 500; }
+.sx-butterfly .bf-stats dd .bf-by { opacity: 0.6; font-weight: 500; }
 .sx-butterfly .bf-stats dd .bf-by::before { content: "· "; }
 .sx-butterfly .bf-legend { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 26px; padding: 11px 14px; border: 1px solid var(--sx-line); border-radius: 9px; font-size: 12px; opacity: 0.9; }
 .sx-butterfly .bf-legend .bf-li { display: inline-flex; align-items: center; gap: 7px; }

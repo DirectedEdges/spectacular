@@ -164,7 +164,7 @@ function ComponentTestingPage() {
       {entry.pairs.map((p) => (
         <PairRow key={p.nodeId} pair={p} />
       ))}
-      <p style={{ opacity: 0.55, margin: '8px 0 24px' }}>
+      <p style={{ opacity: 0.6, margin: '8px 0 24px' }}>
         Every variant the manifest lists, in its order. Each image is baseline, render, diff.
       </p>
     </div>
