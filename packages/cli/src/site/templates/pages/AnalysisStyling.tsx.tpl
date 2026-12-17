@@ -15,6 +15,7 @@ import {
 import { DATA_TABLE_CSS } from '../components/lib/dataTable.css';
 import { COLOR_CSS, TOKEN_TYPE_COLOR, UNTYPED_COLOR } from '../components/lib/styles/colors';
 import { TEXT_CSS, FONT_BODY, FONT_MONO } from '../components/lib/styles/text';
+import { A11Y_CSS } from '../components/lib/a11y';
 
 interface ByTokenEntry { component: string; type?: string; appliedAs: string; appliedTo: Record<string, number> }
 interface ByTokenDoc {
@@ -108,7 +109,7 @@ const CSS = `
 .styling-report .srow .tname { font-family: ${FONT_MONO}; font-size: 11.5px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 `;
 
-const LIB_CSS = [COLOR_CSS, TEXT_CSS, DOT_CSS, DATA_CHIP_CSS, FILTER_CHIP_CSS, DATA_TABLE_CSS].join('\n');
+const LIB_CSS = [COLOR_CSS, TEXT_CSS, A11Y_CSS, DOT_CSS, DATA_CHIP_CSS, FILTER_CHIP_CSS, DATA_TABLE_CSS].join('\n');
 
 const applications = (appliedTo: Record<string, number>): number =>
   Object.values(appliedTo).reduce((a, b) => a + b, 0);

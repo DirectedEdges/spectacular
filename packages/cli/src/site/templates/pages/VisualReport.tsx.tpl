@@ -8,6 +8,7 @@ import * as React from 'react';
 import { PageTitle } from '../components/lib/page';
 import { COLOR_CSS, VERDICT } from '../components/lib/styles/colors';
 import { TEXT_CSS, FONT_BODY } from '../components/lib/styles/text';
+import { A11Y_CSS } from '../components/lib/a11y';
 
 type Pair = {
   nodeId: string;
@@ -50,7 +51,7 @@ type Report = {
   compositions?: Record<string, Entry>;
 };
 
-const LIB_CSS = [COLOR_CSS, TEXT_CSS].join('\n');
+const LIB_CSS = [COLOR_CSS, TEXT_CSS, A11Y_CSS].join('\n');
 const CSS = `
 .vt-report { font-family: ${FONT_BODY}; font-size: 14px; line-height: 1.45; }
 .vt-report table { border-collapse: collapse; }

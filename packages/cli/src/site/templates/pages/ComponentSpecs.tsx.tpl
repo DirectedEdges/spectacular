@@ -10,8 +10,9 @@ import { CodeBlock } from '../../lib/code';
 import { FilterChip, FILTER_CHIP_CSS } from '../../lib/FilterChip';
 import { COLOR_CSS } from '../../lib/styles/colors';
 import { TEXT_CSS, FONT_BODY } from '../../lib/styles/text';
+import { A11Y_CSS } from '../../lib/a11y';
 
-const LIB_CSS = [COLOR_CSS, TEXT_CSS, FILTER_CHIP_CSS].join('\n');
+const LIB_CSS = [COLOR_CSS, TEXT_CSS, A11Y_CSS, FILTER_CHIP_CSS].join('\n');
 
 const TABS: any[] = {{TABS}};
 const DOCS = ['api', 'variants', 'examples'] as const;

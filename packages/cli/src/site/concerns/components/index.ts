@@ -24,6 +24,7 @@ import { buildOverviewData, buildSubcomponentOverviewData, dependencyEdges, depe
 const LIB_FILES = [
   'styles/colors.ts',
   'styles/text.ts',
+  'a11y.tsx',
   'nav.ts',
   'page.tsx',
   'code.tsx',

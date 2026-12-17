@@ -16,6 +16,7 @@ import { SWATCH_CSS } from '../components/lib/Swatch';
 import { DOT_CSS } from '../components/lib/Dot';
 import { COLOR_CSS } from '../components/lib/styles/colors';
 import { TEXT_CSS, FONT_BODY, FONT_MONO } from '../components/lib/styles/text';
+import { A11Y_CSS } from '../components/lib/a11y';
 
 interface EdgeJson {
   from: string;
@@ -147,7 +148,7 @@ const DEFAULT_FOCUS = [...ALL_NAMES].sort((a, b) => {
   return (bn.dependsOn + bn.dependedOnBy) - (an.dependsOn + an.dependedOnBy) || a.localeCompare(b);
 })[0];
 
-const LIB_CSS = [COLOR_CSS, TEXT_CSS, DOT_CSS, SWATCH_CSS, PICK_ROW_CSS, FILTER_CHIP_CSS].join('\n');
+const LIB_CSS = [COLOR_CSS, TEXT_CSS, A11Y_CSS, DOT_CSS, SWATCH_CSS, PICK_ROW_CSS, FILTER_CHIP_CSS].join('\n');
 
 function DependenciesPage() {
   // Two views: the catalogue is where a reader arrives and chooses, the

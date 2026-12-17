@@ -9,6 +9,7 @@ import {
 } from '../components/lib/DataTable';
 import { COLOR_CSS } from '../components/lib/styles/colors';
 import { TEXT_CSS } from '../components/lib/styles/text';
+import { A11Y_CSS } from '../components/lib/a11y';
 import { DATA_TABLE_CSS } from '../components/lib/dataTable.css';
 // Via the workspace-anchored path (not './data/…') so a copy of this file in
 // content-overrides/foundations/ keeps reading the published data.
@@ -86,7 +87,7 @@ function families(): string[] {
   return [...new Set(styles.map((s) => s.style?.fontFamily).filter(Boolean) as string[])].sort();
 }
 
-const LIB_CSS = [COLOR_CSS, TEXT_CSS, DATA_TABLE_CSS].join('\n');
+const LIB_CSS = [COLOR_CSS, TEXT_CSS, A11Y_CSS, DATA_TABLE_CSS].join('\n');
 
 const STYLE_COLS = '16px minmax(180px,1fr) max-content max-content max-content max-content max-content max-content';
 

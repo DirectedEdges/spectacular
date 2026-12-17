@@ -9,6 +9,7 @@ import nav from '../../content/nav.json';
 import modesJson from '../../content/components/modes.json';
 import { choiceControl, CHOICE_CSS } from '../../content/components/lib/choice';
 import { tooltipClass, TOOLTIP_CSS } from '../../content/components/lib/tooltip';
+import { A11Y_CSS, SkipLink } from '../../content/components/lib/a11y';
 import { defaultValue, publishModes, readModes, MODES_EVENT, type ModeControl } from '../../content/components/lib/modes';
 
 interface NavLink {
@@ -726,12 +727,19 @@ function TocRail() {
   );
 }
 
+/** The skip link's target. One constant so the link and `<main>` cannot drift. */
+const MAIN_ID = 'main-content';
+
 export default function Shell({ children }: { children: React.ReactNode }) {
   const pathname = typeof window === 'undefined' ? '/' : window.location.pathname;
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'stretch' }}>
+      <style>{A11Y_CSS}</style>
+      {/* First in the tab order, ahead of the rail's dozen-odd links. */}
+      <SkipLink targetId={MAIN_ID} />
       <LeftNav pathname={pathname} />
-      <main style={{ flex: 1, minWidth: 0, padding: 24, boxSizing: 'border-box' }}>
+      {/* tabIndex -1 so the skip link can land focus here, not just scroll. */}
+      <main id={MAIN_ID} tabIndex={-1} style={{ flex: 1, minWidth: 0, padding: 24, boxSizing: 'border-box', outline: 'none' }}>
         {/* One content column for every page: capped and centered. */}
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>{children}</div>
       </main>

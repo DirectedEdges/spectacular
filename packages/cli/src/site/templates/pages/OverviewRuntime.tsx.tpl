@@ -288,7 +288,7 @@ const MARKUP = `
         <button class="reset" type="button">Reset to defaults</button>
       </div>
       <div class="props"></div>
-      <div class="stylePane nodefaults">
+      <div class="stylePane nodefaults" inert>
         <div class="sphead">
           <h2>Styling</h2>
           <button class="spx" type="button" aria-label="Close styling panel">✕</button>
@@ -741,6 +741,9 @@ function engine(root: HTMLElement): void {
         b.type = "button";
         b.className = "toggle";
         b.setAttribute("aria-pressed", String(state[name]));
+        // The visible text is the value alone; the prop name it belongs to is
+        // in an unassociated cell beside it, so the control has to carry it.
+        b.setAttribute("aria-label", name);
         b.innerHTML = `<span class="track"><span class="knob"></span></span><span>${state[name]}</span>`;
         const bad = !state[name] && wouldBeInvalid(name, true);
         if (bad) { b.disabled = true; b.title = invalidWhy(bad, name); }
@@ -1465,7 +1468,13 @@ function engine(root: HTMLElement): void {
   });
 
   function showPane(): void {
-    q(".stylePane").classList.toggle("open", selectedEl !== null);
+    const paneEl = q(".stylePane");
+    const paneOpen = selectedEl !== null;
+    paneEl.classList.toggle("open", paneOpen);
+    // Closed, the pane is only translated off-screen — without this its close
+    // button, token pickers and defaults toggle all stay in the tab order.
+    if (paneOpen) paneEl.removeAttribute("inert");
+    else paneEl.setAttribute("inert", "");
     for (const n of root.querySelectorAll(".tnode[data-el]"))
       n.classList.toggle("selected", (n as any).dataset.el === selectedEl);
     if (selectedEl) renderStyling();

@@ -10,6 +10,7 @@ import * as React from 'react';
 import { PageTitle, TabBar, PAGE_MAX_WIDTH } from '../../lib/page';
 import { COLOR_CSS } from '../../lib/styles/colors';
 import { TEXT_CSS, FONT_BODY } from '../../lib/styles/text';
+import { A11Y_CSS } from '../../lib/a11y';
 import { FilterChip, FILTER_CHIP_CSS } from '../../lib/FilterChip';
 import { CodeBlock } from '../../lib/code';
 import { composeAll } from '../../lib/csf';
@@ -19,7 +20,7 @@ import { storyToJsx } from '../../lib/jsx';
 
 const TABS: any[] = {{TABS}};
 const STORY_ORDER: string[] = {{STORY_ORDER}};
-const LIB_CSS = [COLOR_CSS, TEXT_CSS, FILTER_CHIP_CSS].join('\n');
+const LIB_CSS = [COLOR_CSS, TEXT_CSS, A11Y_CSS, FILTER_CHIP_CSS].join('\n');
 
 const CSS = `
 /* The emitted sticker sheet stacks its sets; here the sets flow and wrap.

@@ -10,6 +10,7 @@ import * as React from 'react';
 import { PageTitle, TabBar, PAGE_MAX_WIDTH } from '../../lib/page';
 import { COLOR_CSS, VERDICT } from '../../lib/styles/colors';
 import { TEXT_CSS, FONT_BODY } from '../../lib/styles/text';
+import { A11Y_CSS } from '../../lib/a11y';
 
 /** One manifest variant's result — the subset of the report's pair shape this page shows. */
 type Pair = {
@@ -50,7 +51,7 @@ type Report = {
  */
 const REPORT_CANDIDATES: string[] = {{REPORT_CANDIDATES}};
 
-const LIB_CSS = [COLOR_CSS, TEXT_CSS].join('\n');
+const LIB_CSS = [COLOR_CSS, TEXT_CSS, A11Y_CSS].join('\n');
 const PASS_COLOR = VERDICT.pass;
 const FAIL_COLOR = VERDICT.fail;
 const MUTED = '#666';
