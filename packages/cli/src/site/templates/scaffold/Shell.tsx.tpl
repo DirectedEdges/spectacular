@@ -234,7 +234,10 @@ const ICONS: Record<string, React.ReactNode> = {
 function LogoMark() {
   return (
     <svg width={26} height={26} viewBox="0 0 24 24" aria-hidden="true">
-      <rect width="24" height="24" rx="5.5" fill="#F05C28" />
+      {/* The same orange the annotation markers wear, so the product carries
+          one. Lowercase to match every other hex in the palette — one grep
+          for ce490c finds the whole set. */}
+      <rect width="24" height="24" rx="5.5" fill="#ce490c" />
       <path d="M14.6 3.8 6.2 12.4h4.6l-1.4 7.8 8.4-8.6h-4.6Z" fill="#fff" />
     </svg>
   );
