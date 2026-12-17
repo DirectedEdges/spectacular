@@ -62,6 +62,13 @@ export function roleResetLines(
   componentClass: string,
   rootAs: RootForm,
   elemRoles: Record<string, string>,
+  /**
+   * The element a collapsing role's native control is drawn at, where that is
+   * not the annotated element itself. The reset belongs to the control, so a
+   * wrapping role sends it to the value layer — written against the box it
+   * erases the border, background and padding that make the field a field.
+   */
+  controlElement?: string,
 ): string[] {
   const rootSel = rootSelector(componentClass, rootAs);
   const lines: string[] = [];
@@ -71,9 +78,10 @@ export function roleResetLines(
   // becomes a real <button>, and browser chrome would paint over the design.
   for (const [elemKey, elemRole] of Object.entries(elemRoles)) {
     if (elemKey === 'root' || !UA_STYLED_ROLES.has(elemRole)) continue;
+    const target = controlElement && controlElement !== elemKey ? controlElement : elemKey;
     lines.push(
       `/* ${elemRole} role: neutralize user-agent styling for the emitted element. */`,
-      `.${componentClass}__${toKebab(elemKey)} {`,
+      `.${componentClass}__${toKebab(target)} {`,
       ...uaResetDecls(elemRole).map(d => `  ${d};`),
       '}',
       '',

@@ -260,7 +260,11 @@ function buildCssLines(input: SheetInput): string[] {
   // A role may have replaced an element's tag with an interactive one (ADR-067).
   // These come first: the spec's declarations were authored against the plain
   // box, so what the new tag brings has to be neutralized before any of them.
-  lines.push(...roleResetLines(componentClass, rootAs, elemRoles));
+  // A collapsing role with a `#value` element draws its control there and keeps
+  // its own box, so the reset follows the control. Derived here rather than read
+  // off the analysis, which is built further down.
+  const drawnControlKey = Object.entries(elemRoles).find(([, r]) => r === 'value')?.[0];
+  lines.push(...roleResetLines(componentClass, rootAs, elemRoles, drawnControlKey));
 
   // Built per component rather than cached for the process: `specs run` keeps a
   // watcher alive across edits, and a resolver that outlived one would answer from

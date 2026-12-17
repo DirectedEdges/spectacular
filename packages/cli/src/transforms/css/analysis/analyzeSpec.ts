@@ -59,6 +59,8 @@ export interface SpecAnalysis {
    * suppressed, matching how part ownership resolves for a value-bearing concept.
    */
   collapseControl: string | undefined;
+  /** The element the native control is drawn at — the `#value` layer where the control wraps. */
+  controlElement: string | undefined;
   /** Elements a collapsing role consumes into the emitted control's attributes. */
   consumedByCollapse: Map<string, 'value' | 'placeholder'>;
   /**
@@ -239,6 +241,15 @@ export function analyzeSpec(
     .filter(([, role]) => COLLAPSING_ROLES.has(role))
     .map(([key]) => key);
   const collapseControl = collapsingKeys.length === 1 ? collapsingKeys[0]! : undefined;
+  // Where the native control is actually drawn. A collapsing control with a
+  // `#value` element keeps its own box and draws the control at that element
+  // instead of becoming it, so the two things written for the control — the
+  // user-agent reset, and the text styling folded off the consumed layers — go
+  // there. Written against the box they strip the field's own border and leave
+  // the input with a font it does not inherit, because an input inherits none.
+  const valueKey = Object.entries(elemRoles).find(([, role]) => role === 'value')?.[0];
+  const controlElement =
+    collapseControl && valueKey && valueKey !== collapseControl ? valueKey : collapseControl;
   const contentStylesCache = new Map<string, SlotContentStyles>();
   const contentStylesOf = (elemKey: string): SlotContentStyles => {
     let read = contentStylesCache.get(elemKey);
@@ -287,6 +298,7 @@ export function analyzeSpec(
     parentCrossAxisAlignment,
     styleOptions,
     collapseControl,
+    controlElement,
     consumedByCollapse,
     contentStylesOf,
     instanceRootSize,

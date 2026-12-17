@@ -42,7 +42,10 @@ export interface DefaultBlockResult {
 export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult {
   const { componentClass, rootAs, tokensFormat, elemTypes, elemRoles, images, facts, apiProps } = input;
   const rootSel = rootSelector(componentClass, rootAs);
-  const { defaultElements, parentOf, needsRelative, structuralKeys, consumedByCollapse, collapseControl } = facts;
+  const {
+    defaultElements, parentOf, needsRelative, structuralKeys, consumedByCollapse,
+    collapseControl, controlElement,
+  } = facts;
 
   const lines: string[] = [];
   const displayedInDefault = new Set<string>();
@@ -192,9 +195,12 @@ export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult 
     }
   }
 
-  if (collapseControl) {
+  if (collapseControl && controlElement) {
+    // The element the control is DRAWN at, which is the value layer wherever the
+    // control keeps its own box. Writing an input's font against the box leaves
+    // the input with the user-agent's, since an input inherits no font.
     const controlSel =
-      collapseControl === 'root' ? rootSel() : elemSelector(componentClass, collapseControl);
+      controlElement === 'root' ? rootSel() : elemSelector(componentClass, controlElement);
     const valueText = foldedText.get('value') ?? [];
     if (valueText.length) {
       lines.push(
