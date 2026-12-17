@@ -11,14 +11,22 @@ export const DATA_TABLE_CSS = `
 .sx-lib .sx-hcell { font-size: 12px; font-weight: 600; opacity: 0.75; text-align: left; background: none; border: none; font-family: inherit; color: inherit; padding: 0; }
 .sx-lib button.sx-hcell { cursor: pointer; }
 .sx-lib .sx-hcell.num { text-align: right; }
+/* The columnheader role sits on a wrapper so aria-sort is on the header
+   rather than the button. The wrapper is the subgrid item now, so it passes
+   its column's full width to the button and the alignment is unchanged. */
+.sx-lib .sx-hcell-slot { display: block; min-width: 0; }
+.sx-lib .sx-hcell-slot > .sx-hcell { width: 100%; }
 .sx-lib .sx-arrow { font-size: 10px; display: inline-block; width: 13px; }
 .sx-lib .sx-xrow { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; border-top: 1px solid var(--sx-line); }
 .sx-lib .sx-xrow:first-of-type { border-top: none; }
-.sx-lib .sx-xrow > button { width: 100%; padding: 8px 4px; background: none; border: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
-.sx-lib .sx-xrow > button:hover { background: var(--sx-wash); }
+/* Was the row button itself. The row is a div now — cells inside a button
+   cannot be cells — and the disclosure is the chevron button inside it. */
+.sx-lib .sx-xrow > .sx-rowgrid { width: 100%; padding: 8px 4px; background: none; border: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.sx-lib .sx-xrow > .sx-rowgrid:hover { background: var(--sx-wash); }
 .sx-lib .sx-chev { opacity: 0.5; font-size: 11px; }
+.sx-lib .sx-chev-btn { background: none; border: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; line-height: 1; }
 .sx-lib .sx-xdetail { grid-column: 1 / -1; padding: 2px 4px 14px 32px; }
-.sx-lib .sx-dlabel { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.55; margin: 14px 0 7px; }
+.sx-lib .sx-dlabel { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.6; margin: 14px 0 7px; }
 .sx-lib .sx-xdetail > .sx-dlabel:first-child { margin-top: 4px; }
 .sx-lib .sx-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .sx-lib .sx-showmore { display: block; width: 100%; margin-top: 10px; padding: 8px; background: none; border: 1px dashed var(--sx-line-strong); border-radius: 6px; color: inherit; opacity: 0.8; font: inherit; font-size: 13px; cursor: pointer; }

@@ -6,7 +6,7 @@ import { UNTYPED_COLOR } from './styles/colors';
 
 export const DATA_CHIP_CSS = `
 .sx-lib .sx-datachip { font-family: var(--sx-font-mono); font-size: 11.5px; background: var(--sx-wash); border: 1px solid var(--sx-line); border-radius: 5px; padding: 2px 7px; display: inline-flex; align-items: center; gap: 6px; }
-.sx-lib .sx-datachip .sx-datachip-count { opacity: 0.55; }
+.sx-lib .sx-datachip .sx-datachip-count { opacity: 0.6; }
 `;
 
 /**

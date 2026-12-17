@@ -16,6 +16,7 @@ import {
 import { DATA_TABLE_CSS } from '../components/lib/dataTable.css';
 import { COLOR_CSS, PROP_TYPE_COLOR, UNTYPED_COLOR, SEVERITY } from '../components/lib/styles/colors';
 import { TEXT_CSS, FONT_BODY, FONT_MONO } from '../components/lib/styles/text';
+import { A11Y_CSS, VisuallyHidden } from '../components/lib/a11y';
 
 interface FreqEntry { name: string; occurrences: number; components: string[]; types: string[]; typeConflict?: true }
 interface TypeSet { type: string; components: string[] }
@@ -72,7 +73,7 @@ const CSS = `
 .props-report .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 16px 0; border-bottom: 1px solid rgba(128,128,128,0.35); }
 .props-report .ptabs { display: flex; gap: 32px; }
 .props-report .ptab { padding: 10px 0; border: none; background: none; color: inherit; opacity: 0.75; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.props-report .ptab[aria-selected="true"] { opacity: 1; border-bottom-color: currentColor; }
+.props-report .ptab[aria-pressed="true"] { opacity: 1; border-bottom-color: currentColor; }
 .props-report input[type=search] { border: 1px solid var(--sx-line-strong); border-radius: 6px; padding: 7px 11px; font: inherit; width: 200px; background: inherit; color: inherit; }
 .props-report .tile-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 2px 0 6px; }
 .props-report .ftile { border: 1px solid var(--sx-line); border-radius: 8px; padding: 10px 14px; background: none; font: inherit; text-align: left; cursor: pointer; min-width: 86px; color: inherit; }
@@ -102,9 +103,11 @@ const CSS = `
 .props-report .matrix-scroll { overflow-x: auto; }
 .props-report table.matrix { border-collapse: collapse; font-size: 12.5px; min-width: 420px; }
 .props-report table.matrix th, .props-report table.matrix td { padding: 5px 10px; text-align: center; border-bottom: 1px solid var(--sx-line); }
-.props-report table.matrix th { opacity: 0.8; font-weight: 600; vertical-align: bottom; }
-.props-report table.matrix td.val { text-align: left; font-family: ${FONT_MONO}; font-size: 11.5px; white-space: nowrap; }
-.props-report table.matrix td.val.shared { font-weight: 600; }
+/* Scoped to thead: the value column is a row header now, and must not take
+   the column headers' weight, dimming or baseline. */
+.props-report table.matrix thead th { opacity: 0.8; font-weight: 600; vertical-align: bottom; }
+.props-report table.matrix th.val { text-align: left; font-family: ${FONT_MONO}; font-size: 11.5px; white-space: nowrap; font-weight: 400; }
+.props-report table.matrix th.val.shared { font-weight: 600; }
 .props-report .present { width: 9px; height: 9px; border-radius: 50%; background: var(--sx-accent); display: inline-block; }
 .props-report .set-comps { margin-top: 10px; display: grid; gap: 6px; font-size: 12px; }
 .props-report .set-comps .srow { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
@@ -117,7 +120,7 @@ const CSS = `
 .props-report .accepts-any { opacity: 0.6; font-style: italic; font-size: 12.5px; }
 `;
 
-const LIB_CSS = [COLOR_CSS, TEXT_CSS, DOT_CSS, DATA_CHIP_CSS, FILTER_CHIP_CSS, DATA_TABLE_CSS].join('\n');
+const LIB_CSS = [COLOR_CSS, TEXT_CSS, A11Y_CSS, DOT_CSS, DATA_CHIP_CSS, FILTER_CHIP_CSS, DATA_TABLE_CSS].join('\n');
 
 const NAME_COLS = '16px minmax(150px,220px) max-content 1fr auto';
 const COMP_COLS = '16px minmax(150px,240px) max-content max-content max-content 1fr';
@@ -218,13 +221,16 @@ function EnumDiscBlock({ d }: { d: EnumDisc }) {
       <div className="sx-dlabel">
         Enum discordance — as {d.type}: {sets.length} value sets{d.openAndClosed ? ', open and closed mixed' : ''} (bold rows are in every closed set)
       </div>
-      <div className="matrix-scroll">
+      <div className="matrix-scroll" role="region" aria-label={`${d.propName} value sets`} tabIndex={0}>
         <table className="matrix">
+          <caption className="sx-vh">
+            Which value sets carry each {d.propName} value
+          </caption>
           <thead>
             <tr>
-              <th style={{ textAlign: 'left' }}>value</th>
+              <th scope="col" style={{ textAlign: 'left' }}>value</th>
               {sets.map((vs, i) => (
-                <th key={i}>{vs.open ? 'open' : setName(i)}<br /><span style={{ fontWeight: 400 }}>{vs.components.length} comp{vs.components.length > 1 ? 's' : ''}</span></th>
+                <th scope="col" key={i}>{vs.open ? 'open' : setName(i)}<br /><span style={{ fontWeight: 400 }}>{vs.components.length} comp{vs.components.length > 1 ? 's' : ''}</span></th>
               ))}
             </tr>
           </thead>
@@ -233,8 +239,18 @@ function EnumDiscBlock({ d }: { d: EnumDisc }) {
               const inAllClosed = sets.filter((vs) => !vs.open).every((vs) => (vs.values || []).includes(v));
               return (
                 <tr key={v}>
-                  <td className={`val${inAllClosed ? ' shared' : ''}`}>{v}</td>
-                  {sets.map((vs, i) => <td key={i}>{(vs.values || []).includes(v) ? <span className="present" /> : null}</td>)}
+                  <th scope="row" className={`val${inAllClosed ? ' shared' : ''}`}>{v}</th>
+                  {/* The dot is the whole cell: without the hidden word, present
+                      and absent are the same empty cell to anything but an eye. */}
+                  {sets.map((vs, i) => {
+                    const present = (vs.values || []).includes(v);
+                    return (
+                      <td key={i}>
+                        {present ? <span className="present" aria-hidden="true" /> : null}
+                        <VisuallyHidden>{present ? 'in this set' : 'not in this set'}</VisuallyHidden>
+                      </td>
+                    );
+                  })}
                 </tr>
               );
             })}
@@ -310,9 +326,12 @@ function PropsPage() {
     <div className="props-report sx-lib sb-unstyled">
       <style>{LIB_CSS + CSS}</style>
       <div className="head-row">
-        <div className="ptabs" role="tablist">
-          <button className="ptab" role="tab" aria-selected={isName} onClick={() => { setPivot('name'); setSearch(''); }}>By prop name</button>
-          <button className="ptab" role="tab" aria-selected={!isName} onClick={() => { setPivot('component'); setSearch(''); }}>By component</button>
+        {/* A pair of in-page view switches, not a tab widget: no panels, no
+            arrow-key movement, no roving tab stop. The CSS keys off the same
+            attribute either way. */}
+        <div className="ptabs" role="group" aria-label="Pivot">
+          <button type="button" className="ptab" aria-pressed={isName} onClick={() => { setPivot('name'); setSearch(''); }}>By prop name</button>
+          <button type="button" className="ptab" aria-pressed={!isName} onClick={() => { setPivot('component'); setSearch(''); }}>By component</button>
         </div>
         <input type="search" placeholder={isName ? 'Filter by prop name…' : 'Filter by component name…'} aria-label="Filter"
           value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -332,7 +351,7 @@ function PropsPage() {
           : 'How much API each component carries. A type tile filters to components carrying that type; a discordance tile to components involved in one. Click a row for its props.'}
       </p>
 
-      <TableGrid columns={cols}>
+      <TableGrid columns={cols} label={isName ? 'Prop names' : 'Component API surface'}>
       <TableHead>
         {isName ? (
           <>

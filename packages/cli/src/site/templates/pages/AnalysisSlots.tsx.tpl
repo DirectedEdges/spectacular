@@ -9,6 +9,7 @@ import { DataChip, DATA_CHIP_CSS } from '../components/lib/DataChip';
 import { FilterChip, FILTER_CHIP_CSS } from '../components/lib/FilterChip';
 import { COLOR_CSS } from '../components/lib/styles/colors';
 import { TEXT_CSS, FONT_BODY, FONT_MONO } from '../components/lib/styles/text';
+import { A11Y_CSS } from '../components/lib/a11y';
 
 interface SlotEntry {
   component: string;
@@ -21,7 +22,7 @@ interface SlotEntry {
 
 const SLOTS: SlotEntry[] = {{SLOTS_DATA}};
 
-const LIB_CSS = [COLOR_CSS, TEXT_CSS, DATA_CHIP_CSS, FILTER_CHIP_CSS].join('\n');
+const LIB_CSS = [COLOR_CSS, TEXT_CSS, A11Y_CSS, DATA_CHIP_CSS, FILTER_CHIP_CSS].join('\n');
 const CSS = `
 .slots-report { font-family: ${FONT_BODY}; font-size: 14px; line-height: 1.45; }
 .slots-report .mono { font-family: ${FONT_MONO}; font-size: 0.93em; }
@@ -59,9 +60,9 @@ function SlotsPage() {
               {rows.length} of {SLOTS.length} slots · {constrained} constrained, {SLOTS.length - constrained} open
             </span>
           </div>
-          <div className="table-scroll">
+          <div className="table-scroll" role="region" aria-label="Slots" tabIndex={0}>
             <table className="data">
-              <thead><tr><th>Component</th><th>Slot</th><th>Accepts</th></tr></thead>
+              <thead><tr><th scope="col">Component</th><th scope="col">Slot</th><th scope="col">Accepts</th></tr></thead>
               <tbody>
                 {rows.map((sl, i) => (
                   <tr key={i}>

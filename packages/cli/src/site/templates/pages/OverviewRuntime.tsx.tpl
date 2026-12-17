@@ -15,6 +15,7 @@ import { PageTitle, TabBar, PAGE_MAX_WIDTH } from './lib/page';
 import { highlight } from './lib/code';
 import { choiceControl, CHOICE_CSS } from './lib/choice';
 import { iconButton, stage, stageBar, STAGE_CSS } from './lib/stage';
+import { A11Y_CSS } from './lib/a11y';
 import { TOOLTIP_CSS } from './lib/tooltip';
 import { applyModes, publishModes, readModes, MODES_EVENT, type ModeControl } from './lib/modes';
 import modesJson from './modes.json';
@@ -37,10 +38,17 @@ const isComposition = !!options.composition;
 const COMP_FIT_SCALE = 0.5;
 let stageScale = isComposition ? COMP_FIT_SCALE : 1;
 const CSS = `
-.sxov { --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+/* --muted carries secondary text in 23 places and sat at 3.5:1; the prop-type
+   inks color the type icons, and three of them were under even the 3:1 a
+   meaningful mark needs. Hue and saturation are the originals — lightness is
+   the only thing that moved. These mirror PROP_TYPE_COLOR in lib/styles.
+   --anno is the one that had to move furthest: the annotation numerals are
+   white on it, and white needs 4.5:1, so the orange carries the whole burden.
+   #ce490c is the lightest value that gets there at the same hue. */
+.sxov { --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#75736d;
   --grid:#e1e0d9; --border:rgba(11,11,11,0.10); --wash:rgba(11,11,11,0.04);
-  --t-string:#2a78d6; --t-enum:#4a3aa7; --t-boolean:#eb6834; --t-slot:#1baf7a; --t-number:#eda100; --t-image:#e87ba4;
-  --bar:#256abf; --stage-dot:rgba(11,11,11,0.07); --flash:rgba(37,106,191,0.14); --over-wash:rgba(37,106,191,0.07); --anno:#f26322;
+  --t-string:#2873ce; --t-enum:#4a3aa7; --t-boolean:#eb6834; --t-slot:#19a170; --t-number:#be8100; --t-image:#e36091;
+  --bar:#256abf; --stage-dot:rgba(11,11,11,0.07); --flash:rgba(37,106,191,0.14); --over-wash:rgba(37,106,191,0.07); --anno:#ce490c;
   color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; font-size:15px; line-height:1.45; }
 .sxov .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.93em; }
 .sxov .section { background:var(--surface); border:1px solid var(--border); border-radius:8px; margin-top:20px; }
@@ -77,6 +85,10 @@ const CSS = `
 .sxov .split-handle { position:absolute; top:0; bottom:0; left:var(--split-left, 40%); width:9px; margin-left:-4px; cursor:col-resize; z-index:3; touch-action:none; }
 .sxov .split-handle::after { content:""; position:absolute; top:0; bottom:0; left:4px; width:1px; background:transparent; }
 .sxov .split-handle:hover::after, .sxov .split-handle.dragging::after { background:var(--bar); }
+/* Focusable now, and a 9px transparent strip shows a focus ring nowhere —
+   it wears the same line hovering gives it. */
+.sxov .split-handle:focus-visible { outline:none; }
+.sxov .split-handle:focus-visible::after { background:var(--bar); width:3px; left:3px; }
 @media (max-width:760px) { .sxov .split { grid-template-columns:1fr; } .sxov .pane-left { border-right:none !important; border-bottom:1px solid var(--grid); } .sxov .split-handle { display:none; } }
 .sxov .pane { padding:16px 20px 20px; min-width:0; }
 .sxov .pane-left { border-right:1px solid var(--grid); padding-right:4px; }
@@ -95,7 +107,12 @@ const CSS = `
 @keyframes sxov-flash { 0% { background:var(--flash); } 100% { background:transparent; } }
 @media (prefers-reduced-motion:reduce) { .sxov .tnode.flash { animation:none; } }
 .sxov .ticon { flex:none; width:20px; height:20px; display:inline-flex; align-items:center; justify-content:center; color:var(--ink-2); }
-.sxov .tname { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13.5px; font-weight:600; white-space:nowrap; }
+/* The name is the tree row's keyboard affordance: selecting an element is the
+   page's main interaction, and the row itself is a div that cannot be a button
+   because the instance reference beside the name is a link. The row stays
+   clickable for the mouse — the delegated handler keys off the row either way. */
+.sxov button.tname { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13.5px; font-weight:600; white-space:nowrap;
+  background:none; border:none; padding:0; margin:0; color:inherit; cursor:pointer; text-align:left; }
 .sxov .trole { font-size:12px; color:var(--muted); white-space:nowrap; }
 .sxov .tref { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--muted); white-space:nowrap; }
 .sxov .tref a { color:var(--bar); text-decoration:none; }
@@ -275,7 +292,8 @@ const MARKUP = `
        actions are the engine's to choose. -->
   <div class="code-panel" hidden></div>
   <div class="split">
-    <div class="split-handle" role="separator" aria-orientation="vertical" aria-label="Resize anatomy and props panes"></div>
+    <div class="split-handle" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize anatomy and props panes"
+      aria-valuemin="25" aria-valuemax="50" aria-valuenow="40"></div>
     <div class="pane pane-left">
       <h2>Anatomy</h2>
       <ul class="tree"></ul>
@@ -288,7 +306,7 @@ const MARKUP = `
         <button class="reset" type="button">Reset to defaults</button>
       </div>
       <div class="props"></div>
-      <div class="stylePane nodefaults">
+      <div class="stylePane nodefaults" inert>
         <div class="sphead">
           <h2>Styling</h2>
           <button class="spx" type="button" aria-label="Close styling panel">✕</button>
@@ -666,7 +684,7 @@ function engine(root: HTMLElement): void {
       let html = `<li><div class="tnode${changed ? " flash" : ""}" data-el="${name}">
         <span class="amark" style="left:${markLeft}px">${markerIndex.get(name)}</span>
         <span class="ticon">${elementIcon(a.type)}</span>
-        <span class="tname">${escapeHtml(name)}</span>
+        <button type="button" class="tname" aria-pressed="false">${escapeHtml(name)}</button>
         ${instanceRef(a)}
         ${a.role ? `<span class="trole">${escapeHtml(a.role)}</span>` : ""}
       </div>`;
@@ -687,7 +705,7 @@ function engine(root: HTMLElement): void {
       const a = DATA.anatomy[name];
       out.push(`<div class="tnode" data-el="${name}">
         <span class="ticon">${elementIcon(a.type)}</span>
-        <span class="tname">${escapeHtml(name)}</span>
+        <button type="button" class="tname" aria-pressed="false">${escapeHtml(name)}</button>
         ${instanceRef(a)}
         ${a.role ? `<span class="trole">${escapeHtml(a.role)}</span>` : ""}
       </div>`);
@@ -741,6 +759,9 @@ function engine(root: HTMLElement): void {
         b.type = "button";
         b.className = "toggle";
         b.setAttribute("aria-pressed", String(state[name]));
+        // The visible text is the value alone; the prop name it belongs to is
+        // in an unassociated cell beside it, so the control has to carry it.
+        b.setAttribute("aria-label", name);
         b.innerHTML = `<span class="track"><span class="knob"></span></span><span>${state[name]}</span>`;
         const bad = !state[name] && wouldBeInvalid(name, true);
         if (bad) { b.disabled = true; b.title = invalidWhy(bad, name); }
@@ -801,12 +822,31 @@ function engine(root: HTMLElement): void {
   // ---------------- glyph autocomplete
   // The token picker's popover shape, bound to a text input: a fixed menu of
   // glyph keys filtered as you type, arrow keys moving the active row.
+  //
+  // The keys always worked; nothing announced what they were doing. Focus
+  // stays in the input, so the active row cannot be the focused element — it
+  // is named by aria-activedescendant, and the input declares the listbox it
+  // controls. The active row was marked with aria-current on an element
+  // nothing was reading.
+  let autocompleteSeq = 0;
   function attachGlyphAutocomplete(inp: any, propName: string): void {
     let menu: any = null;
     let active = 0;
     let shown: any[] = [];
+    const listId = `sx-glyphs-${autocompleteSeq++}`;
+    const optionId = (i: number) => `${listId}-opt-${i}`;
 
-    const close = () => { if (menu) { menu.remove(); menu = null; } };
+    inp.setAttribute("role", "combobox");
+    inp.setAttribute("aria-expanded", "false");
+    inp.setAttribute("aria-controls", listId);
+    inp.setAttribute("aria-autocomplete", "list");
+    inp.setAttribute("autocomplete", "off");
+
+    const close = () => {
+      if (menu) { menu.remove(); menu = null; }
+      inp.setAttribute("aria-expanded", "false");
+      inp.removeAttribute("aria-activedescendant");
+    };
     const pick = (key: string) => {
       inp.value = key;
       state[propName] = key;
@@ -816,12 +856,17 @@ function engine(root: HTMLElement): void {
     const paint = () => {
       const list = menu.querySelector(".tokopts");
       list.innerHTML = shown.map((g, i) =>
-        `<button type="button" data-key="${escapeHtml(g.key)}" aria-current="${i === active}">` +
+        `<button type="button" role="option" id="${optionId(i)}" data-key="${escapeHtml(g.key)}" aria-selected="${i === active}">` +
         `<span class="tn">${escapeHtml(g.key)}</span>` +
         (g.name && g.name.toLowerCase() !== g.key.toLowerCase() ? `<span class="tv">${escapeHtml(g.name)}</span>` : "") +
         `</button>`).join("") || `<div class="tokempty">No glyph matches.</div>`;
-      const cur = list.querySelector('[aria-current="true"]');
-      if (cur) cur.scrollIntoView({ block: "nearest" });
+      const cur = list.querySelector('[aria-selected="true"]');
+      if (cur) {
+        cur.scrollIntoView({ block: "nearest" });
+        inp.setAttribute("aria-activedescendant", cur.id);
+      } else {
+        inp.removeAttribute("aria-activedescendant");
+      }
     };
     const open = () => {
       const needle = String(inp.value || "").trim().toLowerCase();
@@ -831,7 +876,7 @@ function engine(root: HTMLElement): void {
       if (!menu) {
         menu = document.createElement("div");
         menu.className = "tokmenu";
-        menu.innerHTML = `<div class="tokopts"></div>`;
+        menu.innerHTML = `<div class="tokopts" role="listbox" id="${listId}" aria-label="Glyphs"></div>`;
         placePopover(menu, inp);
         root.appendChild(menu);
         menu.addEventListener("mousedown", (e: any) => {
@@ -840,6 +885,7 @@ function engine(root: HTMLElement): void {
           if (opt) pick(opt.dataset.key);
         });
       }
+      inp.setAttribute("aria-expanded", "true");
       paint();
     };
 
@@ -1465,9 +1511,20 @@ function engine(root: HTMLElement): void {
   });
 
   function showPane(): void {
-    q(".stylePane").classList.toggle("open", selectedEl !== null);
-    for (const n of root.querySelectorAll(".tnode[data-el]"))
-      n.classList.toggle("selected", (n as any).dataset.el === selectedEl);
+    const paneEl = q(".stylePane");
+    const paneOpen = selectedEl !== null;
+    paneEl.classList.toggle("open", paneOpen);
+    // Closed, the pane is only translated off-screen — without this its close
+    // button, token pickers and defaults toggle all stay in the tab order.
+    if (paneOpen) paneEl.removeAttribute("inert");
+    else paneEl.setAttribute("inert", "");
+    for (const n of root.querySelectorAll(".tnode[data-el]")) {
+      const isSelected = (n as any).dataset.el === selectedEl;
+      n.classList.toggle("selected", isSelected);
+      // The ring around the row is the only thing that said which element the
+      // styling pane is showing.
+      n.querySelector("button.tname")?.setAttribute("aria-pressed", String(isSelected));
+    }
     if (selectedEl) renderStyling();
     syncPaneHeight();
     drawAnnotations();
@@ -1503,15 +1560,22 @@ function engine(root: HTMLElement): void {
   }
 
   // Drag the Anatomy/Props divider between 25% and 50% of the row.
+  const SPLIT_MIN = 25, SPLIT_MAX = 50, SPLIT_STEP = 5;
   const splitEl = q(".split"), handleEl = q(".split-handle");
+  // One writer for both the pointer and the keys, so the value a screen
+  // reader hears cannot drift from the column it set.
+  function setSplit(pct: number): void {
+    const clamped = Math.max(SPLIT_MIN, Math.min(SPLIT_MAX, pct));
+    splitEl.style.setProperty("--split-left", clamped + "%");
+    handleEl.setAttribute("aria-valuenow", String(Math.round(clamped)));
+  }
   handleEl.addEventListener("pointerdown", (e: any) => {
     e.preventDefault();
     handleEl.setPointerCapture(e.pointerId);
     handleEl.classList.add("dragging");
     const onMove = (ev: any) => {
       const r = splitEl.getBoundingClientRect();
-      const pct = Math.max(25, Math.min(50, ((ev.clientX - r.left) / r.width) * 100));
-      splitEl.style.setProperty("--split-left", pct + "%");
+      setSplit(((ev.clientX - r.left) / r.width) * 100);
     };
     const onUp = () => {
       handleEl.classList.remove("dragging");
@@ -1520,6 +1584,18 @@ function engine(root: HTMLElement): void {
     };
     handleEl.addEventListener("pointermove", onMove);
     handleEl.addEventListener("pointerup", onUp);
+  });
+  handleEl.addEventListener("keydown", (e: any) => {
+    const now = Number(handleEl.getAttribute("aria-valuenow")) || 40;
+    const next =
+      e.key === "ArrowLeft" ? now - SPLIT_STEP :
+      e.key === "ArrowRight" ? now + SPLIT_STEP :
+      e.key === "Home" ? SPLIT_MIN :
+      e.key === "End" ? SPLIT_MAX :
+      null;
+    if (next === null) return;
+    e.preventDefault();
+    setSplit(next);
   });
 
   q(".reset").addEventListener("click", () => {
@@ -1619,7 +1695,9 @@ function StylingUsage() {
     <div className="section">
       <div className="su-head">
         <h2>Styling</h2>
-        <div className="sx-seg" role="tablist">
+        {/* Its buttons already reported pressed state, which a tablist's tabs
+            do not — it was never a tab widget in anything but the role. */}
+        <div className="sx-seg" role="group" aria-label="Styling summary pivot">
           {(['property', 'token'] as const).map((m) => (
             <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
               {m === 'token' ? 'By token' : 'By property'}
@@ -1671,7 +1749,7 @@ function OverviewPage() {
   }, []);
   return (
     <div style={{ maxWidth: PAGE_MAX_WIDTH, margin: '0 auto' }}>
-      <style>{(isComposition ? CSS + COMP_CSS : CSS) + CHOICE_CSS + STAGE_CSS + TOOLTIP_CSS}</style>
+      <style>{(isComposition ? CSS + COMP_CSS : CSS) + CHOICE_CSS + STAGE_CSS + TOOLTIP_CSS + A11Y_CSS}</style>
       <PageTitle>{pageHeading}</PageTitle>
       <TabBar tabs={tabs} />
       <div>

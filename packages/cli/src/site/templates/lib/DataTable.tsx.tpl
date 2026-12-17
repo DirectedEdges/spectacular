@@ -6,6 +6,7 @@
 // subrows, and a show-more limit. Pages own their row models and cell markup;
 // these primitives own state, structure and chrome.
 import * as React from 'react';
+import { VisuallyHidden } from './a11y';
 
 export interface SortState { key: string; dir: number }
 
@@ -44,12 +45,58 @@ export const bySortDir = (sort: SortState) => ({
   text: (a: string, b: string) => sort.dir * a.localeCompare(b),
 });
 
-export function TableGrid({ columns, children }: { columns: string; children: React.ReactNode }) {
-  return <div className="sx-xtable" style={{ gridTemplateColumns: columns }}>{children}</div>;
+/**
+ * The table semantics live here rather than at the call sites. Pages pass
+ * plain cell elements as children and the primitives mark them up, so a page
+ * cannot ship a column whose header never reaches a screen reader.
+ *
+ * The roles are what a `<table>` would give for free; this cannot be a
+ * `<table>` because the subgrid is what sizes a column to its widest cell.
+ * Roles do not affect layout, so every selector below still matches.
+ */
+export function TableGrid({ columns, label, children }: { columns: string; label: string; children: React.ReactNode }) {
+  return (
+    <div role="table" aria-label={label} className="sx-xtable" style={{ gridTemplateColumns: columns }}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The cells of a row, as a flat list.
+ *
+ * Pages hand a whole column set over as one fragment where the columns differ
+ * by tab, and a fragment renders no DOM node — so to the grid those cells are
+ * already direct children, and anything putting a role on them has to see
+ * them the same way. Cloning the fragment instead would put `role` on
+ * `React.Fragment`, which React drops with a warning.
+ */
+function flatten(children: React.ReactNode): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
+  for (const child of React.Children.toArray(children)) {
+    if (React.isValidElement(child) && child.type === React.Fragment) {
+      out.push(...flatten((child.props as { children?: React.ReactNode }).children));
+    } else {
+      out.push(child);
+    }
+  }
+  return out;
+}
+
+/** Puts `role` on each element that has not already declared one. */
+function withRole(children: React.ReactNode, role: 'cell' | 'columnheader'): React.ReactNode {
+  return flatten(children).map((child, i) => {
+    if (!React.isValidElement(child)) return <span role={role} key={i}>{child}</span>;
+    if ((child.props as { role?: string }).role) return child;
+    return React.cloneElement(child as React.ReactElement<{ role?: string }>, { role, key: child.key ?? i });
+  });
 }
 
 export function TableHead({ children }: { children: React.ReactNode }) {
-  return <div className="sx-rowgrid sx-xhead">{children}</div>;
+  // HeadCell declares its own role; the bare spacer spans the pages pass for
+  // the chevron column do not, and a row holding a child that is neither a
+  // cell nor a header is what breaks the column count.
+  return <div role="row" className="sx-rowgrid sx-xhead">{withRole(children, 'columnheader')}</div>;
 }
 
 /* The arrow slot has a fixed width and sits before a numeric label, so the
@@ -67,37 +114,71 @@ export function HeadCell({
   num?: boolean;
   textual?: boolean;
 }) {
-  if (!sortKey || !state) return <span className={`sx-hcell${num ? ' num' : ''}`}>{label}</span>;
-  const arrow = <span className="sx-arrow">{state.sort.key === sortKey ? (state.sort.dir < 0 ? '▼' : '▲') : ''}</span>;
+  if (!sortKey || !state) return <span role="columnheader" className={`sx-hcell${num ? ' num' : ''}`}>{label}</span>;
+  const sorted = state.sort.key === sortKey;
+  const arrow = <span className="sx-arrow" aria-hidden="true">{sorted ? (state.sort.dir < 0 ? '▼' : '▲') : ''}</span>;
   return (
-    <button className={`sx-hcell${num ? ' num' : ''}`} onClick={() => state.toggleSort(sortKey, !!textual)}>
-      {num ? <>{arrow}{label}</> : <>{label}{arrow}</>}
-    </button>
+    // The sort state was only ever in the glyph. aria-sort is what carries it
+    // to anything not reading the glyph, and it belongs on the header, not
+    // the button — hence the wrapper.
+    <span role="columnheader" aria-sort={sorted ? (state.sort.dir < 0 ? 'descending' : 'ascending') : 'none'} className="sx-hcell-slot">
+      <button className={`sx-hcell${num ? ' num' : ''}`} onClick={() => state.toggleSort(sortKey, !!textual)}>
+        {num ? <>{arrow}{label}</> : <>{label}{arrow}</>}
+      </button>
+    </span>
   );
 }
 
 /** One expandable row: the chevron leads the subgrid cells; the detail joins
  *  the grid full-width below while open. The grid's first column is the 16px
- *  chevron slot. */
+ *  chevron slot.
+ *
+ *  The whole row stays clickable for the mouse, but the disclosure is a real
+ *  button in the chevron cell — cells inside a button cannot be cells, which
+ *  is what cost these tables their column headers. */
 export function TableRow({
   rowKey,
+  rowLabel,
   state,
   detail,
   children,
 }: {
   rowKey: string;
+  /** What the disclosure announces. Defaults to `rowKey`; pass it where the
+   *  key is a composite the reader would not recognize. */
+  rowLabel?: string;
   state: TableState;
   detail: React.ReactNode;
   children: React.ReactNode;
 }) {
   const open = state.open.has(rowKey);
+  const detailId = `sx-detail-${React.useId()}`;
   return (
-    <div className="sx-xrow">
-      <button className="sx-rowgrid" aria-expanded={open} onClick={() => state.toggleOpen(rowKey)}>
-        <span className="sx-chev">{open ? '▼' : '▶'}</span>
-        {children}
-      </button>
-      {open ? <div className="sx-xdetail">{detail}</div> : null}
+    <div role="rowgroup" className="sx-xrow">
+      <div role="row" className="sx-rowgrid" onClick={() => state.toggleOpen(rowKey)}>
+        <span role="cell" className="sx-chev">
+          <button
+            type="button"
+            className="sx-chev-btn"
+            aria-expanded={open}
+            aria-controls={open ? detailId : undefined}
+            onClick={(e) => {
+              // The row behind it toggles too; without this the pair cancel.
+              e.stopPropagation();
+              state.toggleOpen(rowKey);
+            }}
+          >
+            <span aria-hidden="true">{open ? '▼' : '▶'}</span>
+            <VisuallyHidden>{rowLabel ?? rowKey}</VisuallyHidden>
+          </button>
+        </span>
+        {withRole(children, 'cell')}
+      </div>
+      {open ? (
+        <div role="row" id={detailId} className="sx-xdetail">
+          <span role="cell">{detail}</span>
+        </div>
+      ) : null}
     </div>
   );
 }

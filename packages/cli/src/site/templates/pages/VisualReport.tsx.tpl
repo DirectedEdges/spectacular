@@ -8,6 +8,7 @@ import * as React from 'react';
 import { PageTitle } from '../components/lib/page';
 import { COLOR_CSS, VERDICT } from '../components/lib/styles/colors';
 import { TEXT_CSS, FONT_BODY } from '../components/lib/styles/text';
+import { A11Y_CSS } from '../components/lib/a11y';
 
 type Pair = {
   nodeId: string;
@@ -50,14 +51,17 @@ type Report = {
   compositions?: Record<string, Entry>;
 };
 
-const LIB_CSS = [COLOR_CSS, TEXT_CSS].join('\n');
+const LIB_CSS = [COLOR_CSS, TEXT_CSS, A11Y_CSS].join('\n');
 const CSS = `
 .vt-report { font-family: ${FONT_BODY}; font-size: 14px; line-height: 1.45; }
 .vt-report table { border-collapse: collapse; }
 .vt-report th { padding: 6px 10px; border-bottom: 1px solid var(--sx-line-strong); font-size: 12px; font-weight: 600; opacity: 0.75; white-space: nowrap; user-select: none; text-align: right; }
 .vt-report th.left { text-align: left; }
-.vt-report th.sortable { cursor: pointer; }
+.vt-report th.sortable { cursor: pointer; padding: 0; }
 .vt-report th.active { opacity: 1; }
+/* The button carries the header's own padding so the cell keeps its box and
+   the whole header stays the hit target it was. */
+.vt-report th.sortable > .vt-sort { padding: 6px 10px; width: 100%; background: none; border: none; font: inherit; color: inherit; cursor: pointer; text-align: inherit; white-space: nowrap; }
 .vt-report td { padding: 7px 10px; border-top: 1px solid var(--sx-line); font-size: 12.5px; }
 .vt-report tbody tr.vt-row:hover { background: var(--sx-wash); }
 `;
@@ -158,20 +162,30 @@ function Section({
       <table style={{ borderCollapse: 'collapse' }}>
         <thead>
           <tr>
-            {HEADERS.map((h, i) => (
-              <th
-                key={i}
-                onClick={h.sort ? () => onSort(h.sort!) : undefined}
-                className={[i === 0 ? 'left' : '', h.sort ? 'sortable' : '', h.sort && sort.key === h.sort ? 'active' : ''].join(' ')}
-              >
-                {h.label}
-                {h.sort && sort.key === h.sort && h.sort !== 'ranking'
-                  ? sort.dir === 'asc'
-                    ? ' ↑'
-                    : ' ↓'
-                  : ''}
-              </th>
-            ))}
+            {HEADERS.map((h, i) => {
+              const sorted = !!h.sort && sort.key === h.sort;
+              const arrow = sorted && h.sort !== 'ranking' ? (sort.dir === 'asc' ? ' ↑' : ' ↓') : '';
+              return (
+                <th
+                  key={i}
+                  scope="col"
+                  aria-sort={h.sort ? (sorted ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
+                  className={[i === 0 ? 'left' : '', h.sort ? 'sortable' : '', sorted ? 'active' : ''].join(' ')}
+                >
+                  {/* A sortable header was a th with a click handler — no tab
+                      stop, no key handling. The button is the affordance; the
+                      th keeps the sort state. */}
+                  {h.sort ? (
+                    <button type="button" className="vt-sort" onClick={() => onSort(h.sort!)}>
+                      {h.label}
+                      <span aria-hidden="true">{arrow}</span>
+                    </button>
+                  ) : (
+                    h.label
+                  )}
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>
@@ -365,7 +379,7 @@ function VisualReport() {
           defaultPassPct={report.settings.passPct}
         />
       ) : null}
-      <p style={{ opacity: 0.55, margin: '8px 0 24px' }}>
+      <p style={{ opacity: 0.6, margin: '8px 0 24px' }}>
         Click a column to sort; “ranking” restores the default order. Click a row to expand its
         worst failures inline.
       </p>

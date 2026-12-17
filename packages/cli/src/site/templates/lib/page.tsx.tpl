@@ -5,6 +5,7 @@
 // every published page, so pages cannot drift apart on either.
 import * as React from 'react';
 import { FONT_BODY } from './styles/text';
+import { VisuallyHidden } from './a11y';
 
 /** Page content never grows past this, and centers once it does. */
 export const PAGE_MAX_WIDTH = 1200;
@@ -41,10 +42,17 @@ const TAB_STYLE: React.CSSProperties = {
   cursor: 'pointer',
 };
 
-export function TabBar({ tabs }: { tabs: TabSpec[] }) {
+/**
+ * The row under a page title. It is not a tab widget and no longer claims to
+ * be one: there are no tab panels to control, its entries are a mix of links
+ * and in-page switches, and it had neither arrow-key movement nor a roving
+ * tab stop. A navigation group whose current entry is marked is what it
+ * actually is, and is what a screen reader can act on.
+ */
+export function TabBar({ tabs, label = 'Views' }: { tabs: TabSpec[]; label?: string }) {
   return (
-    <div
-      role="tablist"
+    <nav
+      aria-label={label}
       style={{
         display: 'flex',
         gap: 32,
@@ -62,26 +70,28 @@ export function TabBar({ tabs }: { tabs: TabSpec[] }) {
           ...(tab.disabled ? { opacity: 0.45, cursor: 'not-allowed' } : {}),
         };
         if (tab.disabled) {
+          // Inert, but it still has to say why — `title` reaches a pointer
+          // and nothing else, and this never takes focus to show a tooltip.
           return (
-            <span key={tab.label} title="Coming soon" style={style}>
-              {tab.label}
+            <span key={tab.label} aria-disabled="true" style={style}>
+              {tab.label} <VisuallyHidden>— coming soon</VisuallyHidden>
             </span>
           );
         }
         if (tab.href) {
           return (
-            <a key={tab.label} href={tab.href} style={style}>
+            <a key={tab.label} href={tab.href} aria-current={tab.active ? 'page' : undefined} style={style}>
               {tab.label}
             </a>
           );
         }
         return (
-          <button key={tab.label} role="tab" aria-selected={tab.active} onClick={tab.onClick} style={style}>
+          <button key={tab.label} type="button" aria-current={tab.active ? 'true' : undefined} onClick={tab.onClick} style={style}>
             {tab.label}
           </button>
         );
       })}
-    </div>
+    </nav>
   );
 }
 

@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A slot element establishes its own positioning context** in the emitted stylesheet, so absolutely positioned slot content anchors to the slot the way Figma anchors an absolute child to its parent frame.
 - The workspace UI is a generated Astro site at `site/`, replacing the Storybook host at `storybook/`. `specs site` (init/publish/dev/build) replaces `specs storybook`, which survives as a deprecated alias for one release; `conventions/site.yaml` replaces `storybook.yaml`, still read for one release. The site carries a Home page, Foundations (Color, Typography, Icons, Images, Tokens, Props), and Components (Inventory, Testing Status, per-component Overview and Visual Test Cases pages), plus `specs site build` for a self-contained static build at `site/dist/`. The visual shoot drives the site's `/story/` route with JSON-encoded args, so overlay values carrying `:` `;` `,` now shoot instead of deferring, and workspace data directories are served per request, so a visual report created under a running server appears without a restart.
 
+### Fixed
+
+- **The site's pages carry their meaning to a keyboard and a screen reader**, with report tables announcing their columns and sort state, the component Overview's anatomy tree and pane divider taking focus, a skip link past the navigation rail, and the palette, annotation markers and logo clearing their contrast floor. The skip link and the logo live in the scaffolded shell, so an existing workspace picks them up with `specs site init --force`.
+
 ### Removed
 
 

@@ -8,7 +8,7 @@ export const PICK_ROW_CSS = `
 .sx-lib .sx-pick:hover { background: var(--sx-wash); }
 .sx-lib .sx-pick[aria-current="true"] { background: var(--sx-wash); box-shadow: inset 0 0 0 1px var(--sx-line-strong); }
 .sx-lib .sx-pick .sx-pick-name { font-family: var(--sx-font-mono); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sx-lib .sx-pick .sx-pick-detail { margin-left: auto; opacity: 0.55; font-variant-numeric: tabular-nums; font-size: 10.5px; white-space: nowrap; }
+.sx-lib .sx-pick .sx-pick-detail { margin-left: auto; opacity: 0.6; font-variant-numeric: tabular-nums; font-size: 10.5px; white-space: nowrap; }
 `;
 
 /** A catalogue row: identity swatch, mono name, trailing metric text. */

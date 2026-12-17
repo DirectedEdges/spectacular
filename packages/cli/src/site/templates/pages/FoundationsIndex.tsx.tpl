@@ -103,7 +103,7 @@ function TypographyArt() {
             >
               The quick brown fox
             </div>
-            <div style={{ font: '10px system-ui', opacity: 0.5 }}>{s.name}</div>
+            <div style={{ font: '10px system-ui', opacity: 0.6 }}>{s.name}</div>
           </div>
         ))}
       </div>

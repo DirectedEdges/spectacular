@@ -6,14 +6,18 @@ import { Dot } from './Dot';
 export const FILTER_CHIP_CSS = `
 .sx-lib .sx-fchip { border: 1px solid var(--sx-line-strong); background: none; color: inherit; opacity: 0.8; border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: baseline; gap: 6px; }
 .sx-lib .sx-fchip:hover:not(:disabled) { opacity: 1; }
-.sx-lib .sx-fchip[aria-pressed="true"], .sx-lib .sx-fchip[aria-selected="true"] { background: var(--sx-wash); opacity: 1; border-color: currentColor; font-weight: 600; }
+.sx-lib .sx-fchip[aria-pressed="true"] { background: var(--sx-wash); opacity: 1; border-color: currentColor; font-weight: 600; }
 .sx-lib .sx-fchip:disabled { opacity: 0.45; cursor: default; }
 .sx-lib .sx-fchip .sx-fchip-count { opacity: 0.6; font-variant-numeric: tabular-nums; font-size: 0.9em; }
 `;
 
 /**
  * A pressed-state filter pill: label, optional concept dot, optional count.
- * `tab` renders it as a role=tab with aria-selected instead of aria-pressed.
+ *
+ * It had a `tab` flag whose only effect was to swap `aria-pressed` for
+ * `role="tab"` and `aria-selected` — claiming a tab widget with no panels, no
+ * arrow-key movement and no roving tab stop. There was no styling behind the
+ * flag, so removing the claim removes the flag.
  */
 export function FilterChip({
   label,
@@ -22,7 +26,6 @@ export function FilterChip({
   count,
   dotColor,
   disabled,
-  tab,
 }: {
   label: string;
   active: boolean;
@@ -30,11 +33,9 @@ export function FilterChip({
   count?: number;
   dotColor?: string;
   disabled?: boolean;
-  tab?: boolean;
 }) {
-  const stateAttrs = tab ? { role: 'tab', 'aria-selected': active } : { 'aria-pressed': active };
   return (
-    <button type="button" className="sx-fchip" disabled={disabled} onClick={onClick} {...stateAttrs}>
+    <button type="button" className="sx-fchip" disabled={disabled} aria-pressed={active} onClick={onClick}>
       {dotColor ? <Dot color={dotColor} /> : null}
       {label}
       {count !== undefined ? <span className="sx-fchip-count">{count}</span> : null}
