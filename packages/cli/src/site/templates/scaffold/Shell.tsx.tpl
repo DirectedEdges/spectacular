@@ -217,26 +217,39 @@ function RailTip({ label, index }: { label: string; index: number }) {
         display: 'inline-flex',
         alignItems: 'center',
         gap: 8,
-        padding: '5px 8px',
+        padding: '7px 10px',
         borderRadius: 6,
         whiteSpace: 'nowrap',
         font: '12px/1 system-ui, sans-serif',
-        // Reads against the page in either theme: the inverse of the body's
-        // own ink, the way a tooltip is expected to invert.
-        background: 'rgba(28,28,28,0.95)',
-        color: '#fff',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
+        background: '#e8e8e6',
+        color: '#1b1b1b',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
         pointerEvents: 'none',
         zIndex: 30,
       }}
     >
+      {/* The notch: a square rotated into a diamond, half of it tucked behind
+          the body so only the pointing half shows. */}
+      <span
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          left: -3,
+          top: '50%',
+          width: 8,
+          height: 8,
+          transform: 'translateY(-50%) rotate(45deg)',
+          background: 'inherit',
+          borderRadius: 1,
+        }}
+      />
       {label}
       <kbd
         style={{
           font: '11px/1 ui-monospace, SFMono-Regular, Menlo, monospace',
-          padding: '2px 5px',
+          padding: '3px 6px',
           borderRadius: 4,
-          background: 'rgba(255,255,255,0.18)',
+          background: 'rgba(0,0,0,0.09)',
           color: 'inherit',
         }}
       >
