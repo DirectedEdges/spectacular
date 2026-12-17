@@ -115,6 +115,17 @@ function sampleFile(dir: string): FileSample {
   return { styleMap, text, fills };
 }
 
+/** How many names a report card's artwork spreads across its well. */
+const PILLS = 20;
+
+/** The most-used names first, ties broken by name so a republish is identical. */
+function mostFrequent(usages: Map<string, number>, limit = PILLS): string[] {
+  return [...usages.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, limit)
+    .map(([name]) => name);
+}
+
 export const foundations: Concern = {
   name: 'foundations',
 
@@ -243,7 +254,7 @@ export const foundations: Concern = {
     // analysis-backed report pages, each with its library quantity for the
     // label's count pill. The analysis documents are read here the same way
     // the analysis concern reads them — presence decides the card.
-    const cards: Array<{ key: string; label: string; href: string; count: number; kind: string }> = [];
+    const cards: Array<{ key: string; label: string; href: string; count: number; kind: string; items?: string[] }> = [];
     if (colors) {
       let swatches = 0;
       for (const source of colors.sources ?? [])
@@ -271,16 +282,34 @@ export const foundations: Concern = {
       }
     };
     const styling = readAnalysis('styling.byToken');
+    const tokenGroups = ['variables', 'colorStyles', 'textStyles', 'effectStyles'];
     if (styling) {
-      const count = ['variables', 'colorStyles', 'textStyles', 'effectStyles']
+      const count = tokenGroups
         .reduce((n, k) => n + Object.keys((styling[k] as Record<string, unknown>) ?? {}).length, 0);
-      cards.push({ key: 'tokens', label: 'Tokens', href: '/foundations/tokens/', count, kind: 'link' });
+      // A token's frequency is how many applications cite it, summed across the
+      // four groups — a name can appear in only one, but the sum needs no case.
+      const usages = new Map<string, number>();
+      for (const group of tokenGroups) {
+        for (const [token, applications] of Object.entries((styling[group] as Record<string, unknown>) ?? {})) {
+          usages.set(token, (usages.get(token) ?? 0) + (Array.isArray(applications) ? applications.length : 0));
+        }
+      }
+      cards.push({ key: 'tokens', label: 'Tokens', href: '/foundations/tokens/', count, kind: 'link', items: mostFrequent(usages) });
     }
     const props = readAnalysis('props');
     if (props) {
       const summary = (props.summary ?? {}) as Record<string, unknown>;
-      cards.push({ key: 'props', label: 'Props', href: '/foundations/props/', count: Number(summary.uniquePropNames ?? 0), kind: 'link' });
-      cards.push({ key: 'slots', label: 'Slots', href: '/foundations/slots/', count: ((props.slots as unknown[]) ?? []).length, kind: 'link' });
+      // `props analyze` emits propNameFrequency most-used first already.
+      const frequency = (props.propNameFrequency as Array<{ name?: unknown }> | undefined) ?? [];
+      const propNames = frequency.map((entry) => String(entry?.name ?? '')).filter(Boolean).slice(0, PILLS);
+      const slots = (props.slots as Array<{ name?: unknown }> | undefined) ?? [];
+      const slotUsages = new Map<string, number>();
+      for (const slot of slots) {
+        const name = String(slot?.name ?? '');
+        if (name) slotUsages.set(name, (slotUsages.get(name) ?? 0) + 1);
+      }
+      cards.push({ key: 'props', label: 'Props', href: '/foundations/props/', count: Number(summary.uniquePropNames ?? 0), kind: 'link', items: propNames });
+      cards.push({ key: 'slots', label: 'Slots', href: '/foundations/slots/', count: slots.length, kind: 'link', items: mostFrequent(slotUsages) });
     }
     if (cards.length) {
       out.push({

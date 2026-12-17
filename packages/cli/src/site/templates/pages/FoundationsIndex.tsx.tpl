@@ -2,9 +2,10 @@
 // regenerate with `specs site publish foundations`.
 //
 // The Foundations section home: one card per published topic, same grid and
-// card size as the Compositions directory, each card's artwork generated from
-// that topic's own published data file. The label row carries a count pill —
-// the quantity of that item in the library.
+// card size as the Compositions directory. A foundation topic draws its
+// artwork from the topic's own published data file; a generated report draws
+// its most frequent names, baked into CARDS at publish time. The label row
+// carries a count pill — the quantity of that item in the library.
 import * as React from 'react';
 import { PageTitle } from '../components/lib/page';
 
@@ -14,6 +15,8 @@ interface CardEntry {
   href: string;
   count: number;
   kind: 'color' | 'typography' | 'icons' | 'images' | 'link';
+  /** The most frequent names in the topic, most-used first. */
+  items?: string[];
 }
 
 const CARDS: CardEntry[] = {{CARDS}};
@@ -141,12 +144,44 @@ function ImagesArt() {
   );
 }
 
-/** The simpler card for a generated report: its count, large and centered. */
+/**
+ * The card for a generated report: the names it covers most often, spread as
+ * pills. Names longer than the well are clipped by it, same as every other
+ * artwork here — a taste, not an inventory. A report with no names to show
+ * (nothing published yet) falls back to its count.
+ */
 function LinkArt({ entry }: { entry: CardEntry }) {
+  const items = entry.items ?? [];
+  if (!items.length) {
+    return (
+      <Well>
+        <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', font: '700 56px system-ui, sans-serif', opacity: 0.35 }}>
+          {entry.count}
+        </div>
+      </Well>
+    );
+  }
   return (
     <Well>
-      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', font: '700 56px system-ui, sans-serif', opacity: 0.35 }}>
-        {entry.count}
+      <div style={{ height: '100%', display: 'flex', flexWrap: 'wrap', alignContent: 'flex-start', gap: 7, overflow: 'hidden' }}>
+        {items.map((name) => (
+          <span
+            key={name}
+            style={{
+              font: '13px/1 system-ui, sans-serif',
+              fontWeight: 500,
+              padding: '7px 12px',
+              borderRadius: 999,
+              maxWidth: '100%',
+              background: 'rgba(128,128,128,0.15)',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {name}
+          </span>
+        ))}
       </div>
     </Well>
   );
