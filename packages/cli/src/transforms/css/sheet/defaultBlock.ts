@@ -5,8 +5,8 @@ import { coversParent } from '../analysis/layoutQueries.js';
 import { toKebab } from '../../naming.js';
 import { composedSelector, elemSelector, rootSelector, splitChildrenLayout } from './selectors.js';
 import {
-  TEXT_PROPERTIES, backgroundImageDecls, gradientRingRule, inlineBlockIfBoxed, isGlyphLike, overlapRule,
-  preserveLineBreaks,
+  TEXT_PROPERTIES, EMPTY_MASK, backgroundImageDecls, gradientRingRule, inlineBlockIfBoxed, isGlyphLike,
+  overlapRule, preserveLineBreaks,
 } from './elementRules.js';
 import { imageRoleTakesFill, imageElementFitDecls } from './imageRole.js';
 import { decorationIsHitTransparent, DECORATION_HIT_DECL } from './decorationRole.js';
@@ -89,8 +89,13 @@ export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult 
     preserveLineBreaks(elem as Record<string, unknown>, apiProps, decls);
     if (decls.some(d => d.startsWith('display:'))) displayedInDefault.add(elemKey);
     if (isGlyphLike(elemTypes[elemKey])) {
-      decls.push('mask: var(--glyph, none) no-repeat center / contain');
-      decls.push('-webkit-mask: var(--glyph, none) no-repeat center / contain');
+      // The fallback masks everything OUT, not nothing. `mask: none` means "do
+      // not mask", so a glyph whose name resolves to nothing painted its full
+      // `currentColor` box — a solid square wherever an icon prop was left
+      // empty. A transparent image is the only way to spell an empty mask, so
+      // the element draws nothing until a glyph arrives.
+      decls.push(`mask: var(--glyph, ${EMPTY_MASK}) no-repeat center / contain`);
+      decls.push(`-webkit-mask: var(--glyph, ${EMPTY_MASK}) no-repeat center / contain`);
       if (!decls.some(d => d.startsWith('display:'))) decls.push('display: block');
       if (!decls.some(d => d.startsWith('background'))) decls.push('background-color: currentColor');
     }

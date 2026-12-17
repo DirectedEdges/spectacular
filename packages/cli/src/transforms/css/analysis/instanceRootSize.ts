@@ -16,10 +16,23 @@ import fs from 'fs-extra';
 import path from 'path';
 import yaml from 'yaml';
 
-/** Which axes the target's own root pins. */
+/**
+ * What the target's own root declares, for the questions a host cannot answer
+ * from its own record of the instance.
+ *
+ * The host records an instance's sizing and position — facts about where the
+ * box sits in *this* layout. How the box lays its own children out is the
+ * target's business and appears nowhere in the host's spec, so a host revealing
+ * a hidden instance has to read it from here or guess. Guessing `block` turned
+ * a composed error message from a row into a stack: the reveal rule carries the
+ * variant's qualifiers and outranks the target's own `display: flex` three
+ * times over.
+ */
 export interface InstanceRootSize {
   width: boolean;
   height: boolean;
+  /** The target root's `layoutMode`, where it declares one. */
+  layoutMode?: string | null;
 }
 
 export const NO_ROOT_SIZE: InstanceRootSize = { width: false, height: false };
@@ -33,10 +46,14 @@ export type InstanceRootSizeResolver = (instanceOf: string) => InstanceRootSize;
 /** A resolver that answers nothing — for a run with no component specs to read. */
 export const NO_INSTANCE_ROOT_SIZE: InstanceRootSizeResolver = () => NO_ROOT_SIZE;
 
-/** Whether a root's declarations pin each axis. */
+/** Whether a root's declarations pin each axis, and how it lays out. */
 export function rootSizeOf(rootStyles: Record<string, unknown> | undefined): InstanceRootSize {
   const styles = rootStyles ?? {};
-  return { width: styles.width !== undefined, height: styles.height !== undefined };
+  return {
+    width: styles.width !== undefined,
+    height: styles.height !== undefined,
+    layoutMode: styles.layoutMode as string | null | undefined,
+  };
 }
 
 /**

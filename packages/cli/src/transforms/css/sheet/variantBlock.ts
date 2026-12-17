@@ -158,7 +158,18 @@ export function variantBlockLines(input: VariantBlockInput): string[] {
         const variantStyles = (variantElements[key]?.styles ?? {}) as Record<string, unknown>;
         const visible = 'visible' in variantStyles ? variantStyles.visible : styles.visible;
         if (visible === false) continue;
-        displayDecls.set(key, `display: ${styles.layoutMode ? 'flex' : 'block'}`);
+        // An instance lays its children out in its OWN spec, and this host
+        // records only where the box sits. Reading `layoutMode` off the host's
+        // entry therefore always misses, and the `block` fallback then beats the
+        // target's own `display: flex` — this rule carries the variant's
+        // qualifiers and a doubled class. So ask the target.
+        const layoutMode =
+          elemTypes[key] === 'instance'
+            ? facts.instanceRootSize(key).layoutMode
+            : (styles.layoutMode as string | null | undefined);
+        // Only `display` needs restoring: the host writes no `flex-direction`
+        // for an instance, so the target's own rule still supplies it.
+        displayDecls.set(key, `display: ${layoutMode ? 'flex' : 'block'}`);
       }
       for (const key of defaultKeys) {
         if (key !== 'root' && !variantKeys.has(key)) displayDecls.set(key, 'display: none');

@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Component pages carry a Show code viewer on the stage: the JSX for the configuration the props panel is driving, slot-filled content included, highlighted by Shiki in the VS Code dark theme.
 - The Foundations landing page's Props, Tokens and Slots cards show the names occurring most often in each, as pills, instead of a count.
 
+### Fixed
+
+- **A composed instance a variant reveals keeps its own layout.** The reveal rule restores the display the target component declares on its own root, read from that component's spec, instead of assuming `block` — an instance whose root is a flex row stacked its children wherever a variant brought it into view, because the host's rule outranks the target's own by a doubled class and the variant's qualifiers.
+- **A glyph with no name paints nothing.** Its mask falls back to a transparent image rather than `none`, which means *do not mask* and revealed the full `currentColor` box; an empty icon name now resolves to no icon rather than to an asset URL with an empty slug.
+
 ### Changed
 
 - **A composed instance's children-layout styles reach its content.** A gap, wrap, cross-axis alignment or justification declared on an instance now emits against the target component's own slot wrapper — the box the content actually lands in — rather than the instance root, which holds that wrapper and nothing else. A wrapping card grid gets its gutters and a bottom-aligned header row aligns, where both previously emitted CSS that governed one box and did nothing.
