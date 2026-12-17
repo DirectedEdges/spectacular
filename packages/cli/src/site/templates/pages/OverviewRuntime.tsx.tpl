@@ -14,6 +14,8 @@ import { overviewHref } from './lib/nav';
 import { PageTitle, TabBar, PAGE_MAX_WIDTH } from './lib/page';
 import { highlight } from './lib/code';
 import { choiceControl, CHOICE_CSS } from './lib/choice';
+import { iconButton, stage, stageBar, STAGE_CSS } from './lib/stage';
+import { TOOLTIP_CSS } from './lib/tooltip';
 import { applyModes, publishModes, readModes, MODES_EVENT, type ModeControl } from './lib/modes';
 import modesJson from './modes.json';
 
@@ -21,9 +23,6 @@ const MODE_CONTROLS: ModeControl[] = (modesJson as { controls: ModeControl[] }).
 const STAGE: { surfaceProperty?: string; darkMode?: { attr: string; light: string; dark: string } } =
   (modesJson as { stage?: Record<string, any> }).stage ?? {};
 
-/* lucide: sun / moon — paths verbatim from lucide-static, drawn for 24×24. */
-const SUN_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
-const MOON_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>`;
 
 // Parked with the token picker — restore the ./tokenCatalog.json import to re-enable.
 const TOKEN_CATALOG: any = {};
@@ -50,22 +49,16 @@ const CSS = `
   max-height:500px; overflow-y:auto; }
 .sxov .stage-inner { position:relative; width:100%; display:flex; justify-content:center; margin:auto 0; }
 .sxov .section { position:relative; }
-.sxov .stage-actions { position:absolute; bottom:10px; right:10px; z-index:6; display:flex; gap:6px; }
-.sxov .space-toggle { font:inherit; font-size:12px; font-weight:600; color:var(--ink-2);
-  background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; }
-.sxov .space-toggle:hover { color:var(--ink); }
+/* The shared icon button (lib/stage) wears the overview's palette. Its on
+   state is the same blue a selected value takes in the props panel. */
+.sxov { --sx-icon-ink:var(--ink-2); --sx-icon-ink-hover:var(--ink); --sx-icon-surface:var(--surface);
+  --sx-icon-line:var(--border); --sx-icon-ink-on:#fff; --sx-icon-surface-on:var(--bar);
+  --sx-icon-surface-on-hover:#1d549a; }
 .sxov .stage-wrap { position:relative; }
-.sxov .code-toggle { font:inherit; font-size:12px; font-weight:600; color:var(--ink-2);
-  background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; }
-.sxov .code-toggle:hover { color:var(--ink); }
 .sxov .code-panel { border-top:1px solid var(--border); background:#1e1e1e; }
 .sxov .code-panel pre { margin:0; padding:14px 16px; overflow-x:hidden; white-space:pre-wrap; word-break:break-word; font-size:12.5px; line-height:1.55; background:transparent !important; }
 .sxov .code-panel code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
 .sxov .code-panel.sx-plain { color:#d4d4d4; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; line-height:1.55; padding:14px 16px; white-space:pre-wrap; word-break:break-word; overflow-x:hidden; }
-.sxov .space-toggle[aria-pressed="true"] { background:var(--bar); border-color:var(--bar); color:#fff; }
-.sxov .theme-toggle { display:inline-flex; align-items:center; justify-content:center; color:var(--ink-2);
-  background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:4px 8px; cursor:pointer; }
-.sxov .theme-toggle:hover { color:var(--ink); }
 .sxov .space-layer { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
 /* Chrome-inspector hatching for padding and flex-gap regions. Blocks take the
    pointer so a region can name and open its owning anatomy element. */
@@ -109,7 +102,10 @@ const CSS = `
 .sxov .tref a:hover { text-decoration:underline; }
 .sxov .excluded { display:flex; flex-direction:column; gap:2px; }
 .sxov .excluded .tnode { opacity:0.75; }
-.sxov .prow { display:grid; grid-template-columns:18px 180px 1fr; gap:10px; align-items:center; padding:4px 0; border-top:1px solid var(--grid); }
+.sxov .prow { display:grid; grid-template-columns:18px 180px 1fr; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--grid); }
+/* And a hair more under the control itself, so a segmented control's border
+   never reads as touching the row divider above or below it. */
+.sxov .prow .sx-seg { margin:2px 0; }
 .sxov .prow:first-of-type { border-top:none; }
 .sxov .pname { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13.5px; font-weight:600; min-width:0; overflow-wrap:break-word; }
 .sxov .picon { display:inline-flex; align-items:center; justify-content:center; width:21px; height:21px; flex:none; }
@@ -124,7 +120,8 @@ const CSS = `
 .sxov .ro { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; color:var(--muted); }
 /* The shared pick-one control (lib/choice) wears the overview's palette. */
 .sxov { --sx-choice-line:var(--border); --sx-choice-ink:var(--ink-2); --sx-choice-wash:var(--wash);
-  --sx-choice-accent:var(--bar); --sx-choice-accent-ink:#fff; --sx-choice-field:var(--page); }
+  --sx-choice-accent:var(--bar); --sx-choice-accent-hover:#1d549a; --sx-choice-accent-ink:#fff;
+  --sx-choice-field:var(--page); }
 .sxov select { font:inherit; font-size:13px; color:var(--ink); background:var(--page); border:1px solid var(--border); border-radius:6px; padding:3px 8px; max-width:240px; }
 .sxov .toggle { font:inherit; font-size:13.5px; display:inline-flex; align-items:center; gap:8px; border:none; background:none; color:var(--ink-2); cursor:pointer; padding:2px 0; }
 .sxov .toggle:disabled { opacity:0.35; cursor:not-allowed; }
@@ -255,8 +252,9 @@ const CSS = `
 // which only the engine root carries in composition mode.
 const COMP_CSS = `
 /* The anatomy sidebar is hidden for now and the composition sits unboxed on
-   the page: Spacing and Scale above it, Show code below it with the code
-   panel expanding underneath, and the numbered anatomy markers stay off. */
+   the page: Scale above it, the stage bar at its bottom right as on a
+   component page, the code panel expanding underneath, and the numbered
+   anatomy markers stay off. */
 .sxov.sxov-comp .split { display:none; }
 .sxov.sxov-comp .anno-svg { display:none; }
 .sxov.sxov-comp .section { border:none; background:none; border-radius:0; }
@@ -264,7 +262,6 @@ const COMP_CSS = `
 .sxov.sxov-comp .stage-inner { justify-content:flex-start; margin:0; }
 .sxov.sxov-comp .render-host { max-width:none; }
 .sxov.sxov-comp .comp-actions { display:flex; gap:8px; margin:14px 0 18px; }
-.sxov.sxov-comp .comp-code-row { display:flex; margin:18px 0 0; }
 .sxov.sxov-comp .code-panel { max-height:70vh; overflow:auto; border:none; border-radius:8px; margin-top:10px; }
 .sxov.sxov-comp .scale-toggle { font:inherit; font-size:12px; font-weight:600; color:var(--ink-2);
   background:none; border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; }
@@ -274,20 +271,8 @@ const COMP_CSS = `
 
 const MARKUP = `
 <div class="section">
-  <div class="stage-wrap">
-    <div class="stage">
-      <div class="stage-inner">
-        <svg class="anno-svg" aria-hidden="true"></svg>
-        <div class="render-host"></div>
-        <div class="space-layer"></div>
-        <div class="anno-layer"></div>
-      </div>
-    </div>
-    <div class="stage-actions">
-      <button class="space-toggle" type="button" aria-pressed="false">Spacing</button>
-      <button class="code-toggle" type="button">Show code</button>
-    </div>
-  </div>
+  <!-- The stage is built by lib/stage and prepended here, so the bar's
+       actions are the engine's to choose. -->
   <div class="code-panel" hidden></div>
   <div class="split">
     <div class="split-handle" role="separator" aria-orientation="vertical" aria-label="Resize anatomy and props panes"></div>
@@ -347,39 +332,44 @@ const ELEMENT_ICON_PATHS: any = {
 function engine(root: HTMLElement): void {
   const q = (sel: string): any => root.querySelector(sel);
 
+  // The stage bar's actions, in the order they stack: the theme toggle only
+  // where the workspace declared what light and dark mean, then Spacing, then
+  // Code last so it sits nearest the panel it opens. Both Overviews assemble
+  // the list here, which is where the two would come to differ.
+  const actions: HTMLElement[] = [];
+  if (STAGE.darkMode) {
+    const { attr, light, dark } = STAGE.darkMode;
+    // It writes through the same selection the theme panel does, so the two
+    // always agree.
+    const themeToggle = iconButton({
+      name: "moon",
+      size: "M",
+      label: "Dark mode",
+      pressed: false,
+      tooltip: "left",
+      className: "theme-toggle",
+      onClick: () => {
+        const selected = readModes();
+        publishModes({ ...selected, [attr]: selected[attr] === dark ? light : dark });
+      },
+    });
+    const paint = () => themeToggle.setAttribute("aria-pressed", String(readModes()[attr] === dark));
+    paint();
+    window.addEventListener(MODES_EVENT, paint);
+    actions.push(themeToggle);
+  }
+  actions.push(iconButton({ name: "ruler", size: "M", label: "Spacing", pressed: false, tooltip: "left", className: "space-toggle" }));
+  actions.push(iconButton({ name: "code", size: "M", label: "Code", pressed: false, tooltip: "left", className: "code-toggle" }));
+
+  const stageSection = q(".section");
+  stageSection.insertBefore(stage({ bar: stageBar(actions) }), stageSection.firstChild);
+
   // The theme panel's selection dresses the stage and nothing else on the
   // page, so the attributes land there rather than on the document. The stage
   // and not the render host, because the surface below the dot grid is a
   // library variable too and has to switch with the component standing on it.
   // Re-stamped on every change the shell announces.
   if (STAGE.surfaceProperty) q(".stage").style.backgroundColor = `var(${STAGE.surfaceProperty})`;
-
-  // The stage's own light/dark button, where the workspace declared which
-  // collection and mode that means. It writes through the same selection the
-  // theme panel does, so the two always agree.
-  let themeToggle: any = null;
-  if (STAGE.darkMode) {
-    const { attr, light, dark } = STAGE.darkMode;
-    themeToggle = document.createElement("button");
-    themeToggle.type = "button";
-    themeToggle.className = "theme-toggle";
-    themeToggle.setAttribute("aria-label", "Dark mode");
-    themeToggle.title = "Dark mode";
-    // The icon reports the state the stage is in, not the one clicking would
-    // reach — a moon means you are looking at dark.
-    const paint = () => {
-      const on = readModes()[attr] === dark;
-      themeToggle.setAttribute("aria-pressed", String(on));
-      themeToggle.innerHTML = on ? MOON_SVG : SUN_SVG;
-    };
-    themeToggle.addEventListener("click", () => {
-      const selected = readModes();
-      publishModes({ ...selected, [attr]: selected[attr] === dark ? light : dark });
-    });
-    paint();
-    window.addEventListener(MODES_EVENT, paint);
-    q(".stage-actions").insertBefore(themeToggle, q(".stage-actions").firstChild);
-  }
 
   if (MODE_CONTROLS.length) {
     const wear = () => applyModes(q(".stage"), MODE_CONTROLS, readModes());
@@ -400,14 +390,13 @@ function engine(root: HTMLElement): void {
     };
     applyScale();
 
-    // Spacing and Scale sit between the tab bar and the composition; Show code
-    // moves below it, with the code panel expanding underneath.
+    // The stage bar stays where it is — bottom right of the stage, the same
+    // place a component page puts it. Scale is the composition's own control
+    // and sits above the composition, between it and the tab bar.
     const section = q(".section");
     const actions = document.createElement("div");
     actions.className = "comp-actions";
     section.insertBefore(actions, section.firstChild);
-    if (themeToggle) actions.appendChild(themeToggle);
-    actions.appendChild(q(".space-toggle"));
     const scaleToggle = document.createElement("button");
     scaleToggle.type = "button";
     scaleToggle.className = "scale-toggle";
@@ -421,12 +410,6 @@ function engine(root: HTMLElement): void {
       scheduleAnnotations();
     });
     actions.appendChild(scaleToggle);
-
-    const codeRow = document.createElement("div");
-    codeRow.className = "comp-code-row";
-    const stageWrap = q(".stage-wrap");
-    stageWrap.parentNode.insertBefore(codeRow, stageWrap.nextSibling);
-    codeRow.appendChild(q(".code-toggle"));
   }
 
   const escapeHtml = (s: any) => String(s).replace(/[&<>"]/g, (c: string) => (({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } as any)[c]));
@@ -1413,7 +1396,7 @@ function engine(root: HTMLElement): void {
     codePanel.hidden = !codeOn;
     // In composition mode the code panel takes the stage's place.
     root.classList.toggle("code-open", codeOn);
-    codeToggle.textContent = codeOn ? "Hide code" : "Show code";
+    codeToggle.setAttribute("aria-pressed", String(codeOn));
     void refreshCode();
   });
 
@@ -1688,7 +1671,7 @@ function OverviewPage() {
   }, []);
   return (
     <div style={{ maxWidth: PAGE_MAX_WIDTH, margin: '0 auto' }}>
-      <style>{(isComposition ? CSS + COMP_CSS : CSS) + CHOICE_CSS}</style>
+      <style>{(isComposition ? CSS + COMP_CSS : CSS) + CHOICE_CSS + STAGE_CSS + TOOLTIP_CSS}</style>
       <PageTitle>{pageHeading}</PageTitle>
       <TabBar tabs={tabs} />
       <div>

@@ -56,8 +56,11 @@ export const CHOICE_CSS = `
 .sx-seg { display:inline-flex; flex-wrap:wrap; border:1px solid var(--sx-choice-line,rgba(128,128,128,0.35)); border-radius:6px; overflow:hidden; }
 .sx-seg button { font:inherit; font-size:13px; padding:3px 10px; border:none; background:none; color:var(--sx-choice-ink,inherit); cursor:pointer; border-left:1px solid var(--sx-choice-line,rgba(128,128,128,0.35)); }
 .sx-seg button:first-child { border-left:none; }
-.sx-seg button:hover:not(:disabled) { background:var(--sx-choice-wash,rgba(128,128,128,0.14)); }
+.sx-seg button:hover:not(:disabled):not([aria-pressed="true"]) { background:var(--sx-choice-wash,rgba(128,128,128,0.14)); }
 .sx-seg button[aria-pressed="true"] { background:var(--sx-choice-accent,#256abf); color:var(--sx-choice-accent-ink,#fff); }
+/* Hovering the selected value deepens its fill; the label stays the accent
+   ink, which is what the plain hover rule excludes it to protect. */
+.sx-seg button[aria-pressed="true"]:hover:not(:disabled) { background:var(--sx-choice-accent-hover,#1d549a); }
 .sx-seg button:disabled { opacity:0.35; cursor:not-allowed; }
 .sx-drop { font:inherit; font-size:13px; color:var(--sx-choice-ink,inherit); background:var(--sx-choice-field,transparent); border:1px solid var(--sx-choice-line,rgba(128,128,128,0.35)); border-radius:6px; padding:3px 8px; max-width:240px; }
 

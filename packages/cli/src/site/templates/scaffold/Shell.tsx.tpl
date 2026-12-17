@@ -8,6 +8,7 @@ import * as React from 'react';
 import nav from '../../content/nav.json';
 import modesJson from '../../content/components/modes.json';
 import { choiceControl, CHOICE_CSS } from '../../content/components/lib/choice';
+import { tooltipClass, TOOLTIP_CSS } from '../../content/components/lib/tooltip';
 import { defaultValue, publishModes, readModes, MODES_EVENT, type ModeControl } from '../../content/components/lib/modes';
 
 interface NavLink {
@@ -118,6 +119,7 @@ function ThemeControls() {
     '--sx-choice-ink': 'inherit',
     '--sx-choice-wash': 'rgba(0,0,0,0.06)',
     '--sx-choice-accent': '#256abf',
+    '--sx-choice-accent-hover': '#1d549a',
     '--sx-choice-accent-ink': '#fff',
     '--sx-choice-field': 'rgba(255,255,255,0.6)',
   } as React.CSSProperties;
@@ -273,59 +275,20 @@ function shortcutKey(): string {
 /**
  * The hover label beside a rail icon: the name, and the shortcut that goes
  * there where there is one — the theme icon has no destination to jump to.
- * Positioned against the icon cell rather than the rail, so it sits beside
- * the icon whether the panel is open or closed, and it never takes the
- * pointer.
+ *
+ * The plate is `lib/tooltip`, shared with the stage bar's buttons. The rail
+ * decides for itself when the tip exists, from its own hover state, so it
+ * does not mark its anchor for the CSS behaviour. Rendered inside the icon
+ * cell rather than the rail, so it sits beside the icon whether the panel is
+ * open or closed.
  */
 function RailTip({ label, index }: { label: string; index?: number }) {
   return (
-    <span
-      role="tooltip"
-      style={{
-        position: 'absolute',
-        left: 'calc(100% + 6px)',
-        top: '50%',
-        transform: 'translateY(-50%)',
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '7px 10px',
-        borderRadius: 6,
-        whiteSpace: 'nowrap',
-        font: '12px/1 system-ui, sans-serif',
-        background: '#e8e8e6',
-        color: '#1b1b1b',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
-        pointerEvents: 'none',
-        zIndex: 30,
-      }}
-    >
-      {/* The notch: a square rotated into a diamond, half of it tucked behind
-          the body so only the pointing half shows. */}
-      <span
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          left: -3,
-          top: '50%',
-          width: 8,
-          height: 8,
-          transform: 'translateY(-50%) rotate(45deg)',
-          background: 'inherit',
-          borderRadius: 1,
-        }}
-      />
+    <span className={tooltipClass('right')} role="tooltip">
+      <span className="sx-tip-notch" aria-hidden="true" />
       {label}
       {index === undefined ? null : (
-        <kbd
-          style={{
-            font: '11px/1 ui-monospace, SFMono-Regular, Menlo, monospace',
-            padding: '3px 6px',
-            borderRadius: 4,
-            background: 'rgba(0,0,0,0.09)',
-            color: 'inherit',
-          }}
-        >
+        <kbd className="sx-tip-chip">
           {shortcutKey()} {index + 1}
         </kbd>
       )}
@@ -484,6 +447,7 @@ function LeftNav({ pathname }: { pathname: string }) {
         zIndex: 10,
       }}
     >
+      <style>{TOOLTIP_CSS}</style>
       <div style={{ width: 56, flexShrink: 0, display: 'flex', flexDirection: 'column', padding: '6px 0', position: 'relative' }}>
         <a href="/" style={{ ...cell, height: 44 }} title={NAV.siteTitle} aria-label={`${NAV.siteTitle} home`}>
           <LogoMark />
