@@ -54,20 +54,15 @@ Four files, each answering one question: [`conventions/figma.yaml`](/schema/conv
 
 ### Figma file key
 
-Your file key is the string between `/design/` (or `/file/`) and the file name in your Figma file's URL:
-
-```
-https://www.figma.com/design/AbCdEfGhIjKlMnOpQr/My-Design-System
-                             ^^^^^^^^^^^^^^^^^^
-```
-
-It goes under [`data.sources`](/settings/data-sources/) in `config/settings.yaml`, which is scaffolded uncommented:
+Add your file key under [`data.sources`](/settings/data-sources/) in `config/settings.yaml`, which is scaffolded uncommented:
 
 ```yaml
 data:
   directory: ./data
   sources:
     library:
+      # https://www.figma.com/design/AbCdEfGhIjKlMnOpQr/My-Design-System
+      #                              ^^^^^^^^^^^^^^^^^^ your file key
       key: AbCdEfGhIjKlMnOpQr
       fetch: [file, variables, styles]
 ```
