@@ -17,8 +17,6 @@ Then paste this into Claude Code:
 Follow the specs-cli.workspace.setup skill to set up a Spectacular workspace here.
 ```
 
-It handles install, config, token setup, fetch, curation, the first build, and a running site — asking only the decisions that actually need you. Two stops: which components to spec, and which improvement passes to run.
-
 [What the skill does, step by step →](/cli/skills/workspace-setup/) · [What `skills install` writes →](/cli/commands/skills/)
 :::
 
@@ -74,16 +72,6 @@ data:
 
 The rest of the defaults work for most setups. When you want to change them: [`folders`](/settings/folders/) for where data and specs land, [`output`](/settings/output/) for how spec files are split, [`glyphs`](/settings/glyphs/), [`images`](/settings/images/) and [`subcomponents`](/settings/subcomponents/) for how your library names things, and [`states`](/settings/states/) for classifying variant props.
 
-:::note[Upgrading from a single config file?]
-A pre-split `specs.config.yaml` is no longer read — every command stops with an error until it's converted, and `specs init` refuses to scaffold over it. Run one command to convert it:
-
-```bash
-specs migrate config
-```
-
-It writes `config/conventions/` and `config/settings.yaml` from your file, then renames the original to `specs.config.yaml.migrated`. See [`migrate`](/cli/commands/migrate/).
-:::
-
 ## 3. Set up environment keys
 
 Create a `.env` file in your project directory, and add it to `.gitignore`:
@@ -93,9 +81,13 @@ FIGMA_TOKEN=your_figma_token_here
 SPECS_LICENSE_KEY=your_license_key_here   # optional
 ```
 
-For the **token**, go to [Figma Settings → Tokens](https://www.figma.com/settings/tokens), click **Create a new token**, and select these scopes: `file_metadata:read`, `file_content:read`, `library_assets:read`, `library_content:read`, and `file_variables:read`.
+### Figma Personal Access Token
 
-The **license key** is optional — Spectacular works at a free tier without one. It unlocks the Pro features marked throughout these docs. See [Licensing](/overview/licensing/).
+Go to [Figma Settings → Tokens](https://www.figma.com/settings/tokens), click **Create a new token**, and select these scopes: `file_metadata:read`, `file_content:read`, `library_assets:read`, `library_content:read`, and `file_variables:read`.
+
+### Spectacular License Key
+
+Optional — Spectacular works at a free tier without one. It unlocks the Pro features marked throughout these docs. See [Licensing](/overview/licensing/).
 
 ## 4. Fetch the Figma file
 
