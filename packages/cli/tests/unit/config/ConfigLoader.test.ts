@@ -355,16 +355,27 @@ slotPrimitives: true
       warn.mockRestore();
     });
 
-    it('loads conventions/storybook.yaml as a reserved basename, not a platform (ADR-098)', () => {
-      writeSplitFile('conventions/storybook.yaml', 'color:\n  rowGroup: [Palette]\n  groupLeaves: true');
+    it('loads conventions/site.yaml as a reserved basename, not a platform (ADR-098)', () => {
+      writeSplitFile('conventions/site.yaml', 'color:\n  rowGroup: [Palette]\n  groupLeaves: true');
 
       const config = configLoader.load();
       expect(config.conventions.site).toEqual({ color: { rowGroup: ['Palette'], groupLeaves: true } });
-      expect(config.conventions.platforms?.storybook).toBeUndefined();
+      expect(config.conventions.platforms?.site).toBeUndefined();
     });
 
-    it('drops a non-mapping storybook concern with a warning naming it', () => {
-      writeSplitFile('conventions/storybook.yaml', 'color: just-a-string\ntypography:\n  sample: ok');
+    // The refusal exists because the basename is reserved for nothing else: without
+    // it the file is read as a platform declaration named 'storybook', which is a
+    // silent wrong answer rather than an error.
+    it('refuses conventions/storybook.yaml, naming the rename and keeping host.port (ADR-098)', () => {
+      writeSplitFile('conventions/storybook.yaml', 'host:\n  port: 6107');
+
+      expect(() => configLoader.load()).toThrow(/storybook\.yaml is no longer read/);
+      expect(() => configLoader.load()).toThrow(/Rename it to config\/conventions\/site\.yaml/);
+      expect(() => configLoader.load()).toThrow(/host\.port/);
+    });
+
+    it('drops a non-mapping site concern with a warning naming it', () => {
+      writeSplitFile('conventions/site.yaml', 'color: just-a-string\ntypography:\n  sample: ok');
 
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const config = configLoader.load();

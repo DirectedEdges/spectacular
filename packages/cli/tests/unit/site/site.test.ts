@@ -14,7 +14,7 @@ import { buildImagesData } from '../../../src/site/concerns/foundations/images.j
 import { buildTypographyData } from '../../../src/site/concerns/foundations/typography.js';
 import { templatesDir, renderTemplate } from '../../../src/site/templates.js';
 import { buildStoryIndex } from '../../../src/site/storyIndex.js';
-import type { Workspace } from '../../../src/site/workspace.js';
+import type { Workspace } from '../../../src/config/workspace.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 

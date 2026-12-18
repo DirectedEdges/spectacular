@@ -19,7 +19,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'fs-extra';
 import path from 'path';
-import type { Workspace } from './workspace.js';
+import type { Workspace } from '../config/workspace.js';
 import { publish } from './publish.js';
 import { serveSite } from './serve.js';
 import { assertPortFree, claimOwner, releaseOwner } from './owner.js';

@@ -16,7 +16,7 @@
 // agrees with what the join and the reports key on.
 import fs from 'fs-extra';
 import path from 'path';
-import type { Workspace } from './workspace.js';
+import type { Workspace } from '../config/workspace.js';
 
 export interface StoryIndexEntry {
   id: string;

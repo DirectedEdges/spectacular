@@ -11,7 +11,7 @@
 // process per step throws that away every time.
 import fs from 'fs-extra';
 import path from 'path';
-import { resolveWorkspace, type Workspace } from '../site/workspace.js';
+import { resolveWorkspace, type Workspace } from '../config/workspace.js';
 import { serveSite } from '../site/serve.js';
 import { assertPortFree, claimOwner, releaseOwner } from '../site/owner.js';
 import { resolveSitePort, scaffoldedPort } from '../site/port.js';

@@ -14,8 +14,8 @@
 //   content/storyIndex.json  story id → module, for the /story route
 import fs from 'fs-extra';
 import path from 'path';
-import type { Workspace } from './workspace.js';
-import { siteConventions } from './workspace.js';
+import type { Workspace } from '../config/workspace.js';
+import { siteConventions } from '../config/workspace.js';
 import { registry, concernNames } from './concerns/registry.js';
 import type { BuiltFile, PageRoute } from './concerns/types.js';
 import { hostIsStale } from './templates.js';

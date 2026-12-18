@@ -7,7 +7,7 @@ import {
   scaffoldedPort,
   DEFAULT_SITE_PORT,
 } from '../../../src/site/port.js';
-import type { Workspace } from '../../../src/site/workspace.js';
+import type { Workspace } from '../../../src/config/workspace.js';
 
 /**
  * A workspace's site address is a fact about that workspace, and someone

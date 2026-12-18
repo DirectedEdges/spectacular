@@ -6,7 +6,7 @@
 // visual-testing state — into dist/, making the output self-contained. Where
 // dist/ goes afterward is the workspace owner's business.
 import { spawn } from 'node:child_process';
-import type { Workspace } from './workspace.js';
+import type { Workspace } from '../config/workspace.js';
 import { publish } from './publish.js';
 
 export async function build(ws: Workspace): Promise<number> {

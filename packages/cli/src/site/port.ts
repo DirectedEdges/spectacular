@@ -3,7 +3,7 @@
 // A workspace's site address is a fact about that workspace, and a person
 // maintaining several of them wants each to answer at the same localhost every
 // day. It is declared in `config/conventions/site.yaml` (the retired
-// `storybook.yaml` spelling is still read for one release), under the `host`
+// `storybook.yaml` spelling is refused, not read), under the `host`
 // concern:
 //
 //   host:
@@ -19,7 +19,7 @@
 // regex, kept only so a scaffold with no declaration stays on its address.
 import fs from 'fs-extra';
 import path from 'path';
-import { siteConventions, type Workspace } from './workspace.js';
+import { siteConventions, type Workspace } from '../config/workspace.js';
 
 /** The port a scaffold falls back to when nothing declares one. */
 export const DEFAULT_SITE_PORT = 6006;

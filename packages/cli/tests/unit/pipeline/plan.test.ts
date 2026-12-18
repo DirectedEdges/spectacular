@@ -11,7 +11,7 @@ import os from 'os';
 import path from 'path';
 import { resolvePlan, entryFor, fromEntry, watchPaths, writtenBy } from '../../../src/pipeline/plan.js';
 import { StepError } from '../../../src/pipeline/StepError.js';
-import type { Workspace } from '../../../src/site/workspace.js';
+import type { Workspace } from '../../../src/config/workspace.js';
 
 let root: string;
 

@@ -11,7 +11,7 @@ import fs from 'fs-extra';
 import path from 'path';
 import readline from 'readline';
 import { generateConfigTemplates } from '../config/ConfigTemplates.js';
-import { DOCS_BASE_URL } from '../constants/docs.js';
+import { DOCS_BASE_URL } from '../utilities/docs.js';
 
 export const Init = new Command('init')
   .description('Initialize config/conventions/<platform>.yaml and config/settings.yaml with production defaults')

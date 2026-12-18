@@ -67,8 +67,9 @@ that upgrades it. Nothing upgrades silently.
 ## Declaring conventions: `config/conventions/site.yaml`
 
 Choices that are taste rather than library data, declared under the concern
-they belong to. (The retired `storybook.yaml` spelling is still read for one
-release; when both exist, `site.yaml` wins with a warning.)
+they belong to. A workspace still carrying the retired `storybook.yaml`
+spelling is refused with an error naming the rename — the contents, `host.port`
+included, carry across unchanged.
 
 ### `host` — where this workspace serves
 

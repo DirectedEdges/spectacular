@@ -2,9 +2,9 @@
 // every concern. Detection only — nothing here writes.
 import fs from 'fs-extra';
 import path from 'path';
-import { ConfigLoader } from '../config/ConfigLoader.js';
+import { ConfigLoader } from './ConfigLoader.js';
 import { resolveSpecsLayout } from '../utilities/specsLayout.js';
-import type { CLIConfig } from '../config/types.js';
+import type { CLIConfig } from './types.js';
 
 export interface DataSource {
   /** The alias data files are named by: `<alias>.variables.json`, `<alias>.file/`. */
@@ -90,14 +90,7 @@ export function resolveWorkspace(configPath?: string): Workspace {
   };
 }
 
-/**
- * The site conventions block: `conventions/site.yaml`, with the retired
- * `storybook.yaml` spelling still read for one release so an existing
- * workspace keeps its presentation choices through the cutover. ConfigLoader
- * resolves both files into the one resolved slot (site wins), so this is a
- * single read — the slot keeps the schema's `storybook` name until the
- * schema's own rename ships.
- */
+/** The site conventions block, from `conventions/site.yaml`. */
 export function siteConventions(ws: Workspace): Record<string, Record<string, unknown>> {
   return (ws.config.conventions.site ?? {}) as Record<string, Record<string, unknown>>;
 }

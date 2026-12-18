@@ -17,7 +17,7 @@
 // is one platform's output, and the trees are deleted and rebuilt per platform.
 import fs from 'fs-extra';
 import path from 'path';
-import { resolveWorkspace, type Workspace } from '../../site/workspace.js';
+import { resolveWorkspace, type Workspace } from '../../config/workspace.js';
 import { kindDir, type SpecKind, type Target } from './types.js';
 
 export interface VisualWorkspace {

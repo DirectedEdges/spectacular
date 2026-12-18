@@ -12,7 +12,7 @@ import fs from 'fs-extra';
 import path from 'path';
 import type { Step, StepContext, StepInput } from './types.js';
 import { StepError } from './types.js';
-import type { Workspace } from '../site/workspace.js';
+import type { Workspace } from '../config/workspace.js';
 import { resolveSpecsLayout, SPEC_KINDS, dirNameFor } from '../utilities/specsLayout.js';
 
 /**

@@ -4,7 +4,7 @@
 // chain can do — ordering, deciding what a change affects, suppressing a step's
 // own writes — reads those declarations rather than knowing about any particular
 // command.
-import type { Workspace } from '../site/workspace.js';
+import type { Workspace } from '../config/workspace.js';
 
 /**
  * The steps, in the order they depend on each other.

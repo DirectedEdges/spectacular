@@ -2,7 +2,7 @@
 // files for its own folder under content/; a page file additionally declares
 // the route that shows it, and publish turns those declarations into the
 // src/pages/ tree and the nav manifest — no concern writes a route itself.
-import type { Workspace } from '../workspace.js';
+import type { Workspace } from '../../config/workspace.js';
 
 /** Where a page sits in the generated navigation. */
 export interface NavPlacement {

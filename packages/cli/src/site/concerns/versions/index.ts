@@ -6,7 +6,7 @@
 import fs from 'fs-extra';
 import path from 'path';
 import type { Concern, BuiltFile } from '../types.js';
-import type { Workspace } from '../../workspace.js';
+import type { Workspace } from '../../../config/workspace.js';
 import { readTemplate, renderTemplate } from '../../templates.js';
 
 interface LedgerVersion {
