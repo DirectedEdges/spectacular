@@ -5,7 +5,9 @@ All notable changes to `@directededges/specs-cli` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.43.0] - Unreleased
+## [0.43.0] - 2026-12-18
+
+**Your workspace UI is a generated site you run with `specs site`**, carrying Home, Foundations and per-component pages, a theme panel that dresses every example in the mode you pick, and a static build at `site/dist/` you can host anywhere. **A text field now emits as the design drew it** — the annotated box keeps its border, padding and row, and the native control is drawn at the value element inside it, so a leading glyph, an affordance or a label above the value renders where it was positioned. **Every page reaches a keyboard and a screen reader**, with announced tables, focusable anatomy trees, a skip link past the navigation rail, and contrast floors cleared.
 
 ### Added
 
@@ -15,11 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A component or composition's stage controls are an icon bar at its bottom right** — dark mode, spacing, code — each naming itself on hover, each showing the same blue for on that a selected value takes in the props panel.
 - Component pages carry a Show code viewer on the stage: the JSX for the configuration the props panel is driving, slot-filled content included, highlighted by Shiki in the VS Code dark theme.
 - The Foundations landing page's Props, Tokens and Slots cards show the names occurring most often in each, as pills, instead of a count.
-
-### Fixed
-
-- **A composed instance a variant reveals keeps its own layout.** The reveal rule restores the display the target component declares on its own root, read from that component's spec, instead of assuming `block` — an instance whose root is a flex row stacked its children wherever a variant brought it into view, because the host's rule outranks the target's own by a doubled class and the variant's qualifiers.
-- **A glyph with no name paints nothing.** Its mask falls back to a transparent image rather than `none`, which means *do not mask* and revealed the full `currentColor` box; an empty icon name now resolves to no icon rather than to an asset URL with an empty slug.
+- **Emitted code reports the props a collapsing control leaves with nothing to govern.** Where a `textbox` consumes its subtree, a prop bound only by an element inside it stays on the contract while setting it has no effect; those props are now named alongside the elements that were dropped.
 
 ### Changed
 
@@ -30,12 +28,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A slot element establishes its own positioning context** in the emitted stylesheet, so absolutely positioned slot content anchors to the slot the way Figma anchors an absolute child to its parent frame.
 - The workspace UI is a generated Astro site at `site/`, replacing the Storybook host at `storybook/`. `specs site` (init/publish/dev/build) is the command — the `specs storybook` alias that carried the rename has been removed. `conventions/site.yaml` replaces `storybook.yaml`, and a workspace still carrying the old spelling is refused with an error naming the rename rather than having the file read as a platform declaration named `storybook`. The site carries a Home page, Foundations (Color, Typography, Icons, Images, Tokens, Props), and Components (Inventory, Testing Status, per-component Overview and Visual Test Cases pages), plus `specs site build` for a self-contained static build at `site/dist/`. The visual shoot drives the site's `/story/` route with JSON-encoded args, so overlay values carrying `:` `;` `,` now shoot instead of deferring, and workspace data directories are served per request, so a visual report created under a running server appears without a restart.
 
+- **A `textbox` keeps the box it was annotated on, and the native control is drawn at the `#value` element inside it.** The field's border, radius, padding, row and gap stay where the design put them, and a leading glyph, affordance, focus ring, slot or label above the value renders in the box that positioned it. A control with no `#value` element still replaces its element outright.
+- **A wrapping frame's uniform spacing becomes a spacing prop.** Where both axes of a two-axis gap carry the same value, the component's own prop states the spacing instead of a style override competing with it. Axes that differ promote nothing.
+- **A promoted element keeps its axis sizing.** How an instance sizes inside its parent stays in the element's styles even when a value map read it into a prop, and the emitters translate it with the parent direction.
+- **An instance example's declared size reaches its story.** The Default story's canvas takes the shown example's own width and height over the fallback, and every other example story carries the size the Examples frame drew it at.
+- **The host that mounts Lit templates in emitted stories lands in the tree**, at `src/lib/LitHost.ts`, instead of a directory beside the emitted package. The Lit package taken from `src/components/` still carries no React, and a run that emits no component writes no host.
+
 ### Fixed
 
 - **The site's pages carry their meaning to a keyboard and a screen reader**, with report tables announcing their columns and sort state, the component Overview's anatomy tree and pane divider taking focus, a skip link past the navigation rail, and the palette, annotation markers and logo clearing their contrast floor. The skip link and the logo live in the scaffolded shell, so an existing workspace picks them up with `specs site init --force`.
-
-### Removed
-
+- **A composed instance a variant reveals keeps its own layout.** The reveal rule restores the display the target component declares on its own root, read from that component's spec, instead of assuming `block` — an instance whose root is a flex row stacked its children wherever a variant brought it into view, because the host's rule outranks the target's own by a doubled class and the variant's qualifiers.
+- **A glyph with no name paints nothing.** Its mask falls back to a transparent image rather than `none`, which means *do not mask* and revealed the full `currentColor` box; an empty icon name now resolves to no icon rather than to an asset URL with an empty slug.
+- **A glyph lifted into a control renders as an icon**, carrying the variable the stylesheet masks against and folding the per-variant swaps that override its content, rather than emitting the icon's name as text in an unmasked box.
+- **A lifted part keeps the side of the control it was drawn on**, so a trailing glyph emits after the input instead of ahead of it.
+- **A lifted description and error message are emitted**, so the control's `aria-describedby` names elements that exist in the shadow tree.
+- **Image references in composition specs resolve to served asset URLs**, the same way component image references always have — an image instance inside a composition scaffold loads its registry asset instead of carrying the raw spec pointer.
+- **A variant that clears a stroke validates.** `strokeIncludedInLayout` accepts the removed-by-this-variant form every other stroke property already took.
 
 ## [0.42.0] - 2026-12-14
 
