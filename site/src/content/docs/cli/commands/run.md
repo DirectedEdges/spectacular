@@ -129,7 +129,7 @@ Which connected Figma file `--render` targets, when more than one is open.
 [specs run] site starting — http://localhost:6006
 ```
 
-It uses the site your workspace installed, through the config [`specs site init`](/cli/commands/site/#specs-site-init) scaffolded — your port, your config. The CLI never ships or installs the site dependencies itself.
+It uses the site your workspace installed, through the config [`specs site init`](/cli/commands/site-init/) scaffolded — your port, your config. The CLI never ships or installs the site dependencies itself.
 
 If the server exits — it needs Node 20.19+, and will say so — the message names it and **everything else keeps running.** The chain does not depend on the server.
 
@@ -141,7 +141,7 @@ Both serve the site, and they share one implementation of the server, so they ca
 
 | | Starts at | Serves the site |
 |---|---|---|
-| [`specs site dev`](/cli/commands/site/#specs-site-dev) | `specs/` — you generate yourself | Yes |
+| [`specs site dev`](/cli/commands/site-dev/) | `specs/` — you generate yourself | Yes |
 | `specs run` | `data/` — the whole chain | Yes |
 
 `specs site dev` remains the right choice when the site is what you’re working on and you’d rather run `generate` by hand. `specs run` is the one command for everything.

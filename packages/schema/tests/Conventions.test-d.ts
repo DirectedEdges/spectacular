@@ -6,7 +6,7 @@
 import type {
   Conventions,
   ResolvedConventions,
-  StorybookConventions,
+  SiteConventions,
   MetadataConventions,
   PlatformConventions,
   ResolvedPlatformConventions,
@@ -297,24 +297,24 @@ export {
 };
 
 
-// ─── Storybook presentation conventions (ADR-098) ────────────────────────────
+// ─── Site presentation conventions (ADR-098) ─────────────────────────────────
 
 // Both levels open: any concern key, any feature key, any value shape.
-const storybook: StorybookConventions = {
+const site: SiteConventions = {
   color: { rowGroup: ['Palette'], groupLeaves: false },
   someFutureConcern: { anything: { nested: [1, 2, 3] } },
 };
 
 // Optional member on both Conventions and ResolvedConventions; absence is fine.
-const withStorybook: Conventions = { storybook };
-const resolvedWithStorybook: ResolvedConventions = { storybook };
-const withoutStorybook: Conventions = {};
+const withSite: Conventions = { site };
+const resolvedWithSite: ResolvedConventions = { site };
+const withoutSite: Conventions = {};
 
 // Feature values arrive as `unknown` — a concern implementation must narrow
 // before use; direct use as a specific type must not compile.
-const narrowing = storybook.color.rowGroup;
+const narrowing = site.color.rowGroup;
 // @ts-expect-error unknown is not string[] until the concern validates it
-const asArray: string[] = storybook.color.rowGroup;
+const asArray: string[] = site.color.rowGroup;
 
 // ─── Structural glyph membership (ADR-103) ───────────────────────────────────
 

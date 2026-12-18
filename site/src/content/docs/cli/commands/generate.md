@@ -188,7 +188,7 @@ export SPECS_LICENSE_KEY="your-license-key"
 specs generate
 ```
 
-No effect in bridge mode, where the plugin's own license applies. See [Getting Started](/cli/getting-started/#step-2-set-up-your-environment) for setup.
+No effect in bridge mode, where the plugin's own license applies. See [Getting Started](/cli/getting-started/#3-set-up-environment-keys) for setup.
 
 ### `--data-dir <dir>`
 Override the data directory used for resolving input files and auxiliary data (variables, styles). Defaults to `data.directory` from `config/settings.yaml`, or `./data`.

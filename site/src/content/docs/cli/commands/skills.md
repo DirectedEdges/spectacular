@@ -44,8 +44,8 @@ Thirteen skills, in three groups. `specs-cli.workspace.setup` is the one a new w
 | [`specs-cli.component.compile`](/cli/skills/component-compile/) | [`specs render`](/cli/commands/render/) once → observe the site and the canvas → classify the render's warnings into spec defects, platform limits and expected rows. Invoked by `component.author`, and again after any later change that should reach the canvas |
 | [`specs-cli.guidelines.propose`](/cli/skills/guidelines-propose/) | [`specs analyze`](/cli/commands/analyze/) → synthesize one foundations concern's rules from its own evidence → write `specs/foundations/<concern>/guidelines.yaml` at `status: proposed` plus dated ratifier notes → human ratifies |
 | [`specs-cli.posture`](/cli/skills/posture/) | Read the pinned site port → check it → start [`specs run`](/cli/commands/run/) detached if it is down → verify. Idempotent; the canvas is deliberately not watched |
-| `specs-cli.version.figmapremerge` | [`specs version figmapremerge`](/cli/commands/version/#specs-version-figmapremerge) fetches, generates, and reports → human reviews the report → merge proceeds or not |
-| `specs-cli.version.release` | [`specs version report`](/cli/commands/version/#specs-version-report) → human review → [`specs version cut`](/cli/commands/version/#specs-version-cut) → [`specs version tag`](/cli/commands/version/#specs-version-tag) → publish |
+| `specs-cli.version.figmapremerge` | [`specs version figmapremerge`](/cli/commands/version-figmapremerge/) fetches, generates, and reports → human reviews the report → merge proceeds or not |
+| `specs-cli.version.release` | [`specs version report`](/cli/commands/version-report/) → human review → [`specs version cut`](/cli/commands/version-cut/) → [`specs version tag`](/cli/commands/version-tag/) → publish |
 
 ## The skills that author rather than sequence
 

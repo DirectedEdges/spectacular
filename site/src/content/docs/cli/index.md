@@ -65,7 +65,7 @@ With a **Pro license**, specs also include design token references, variable bin
 | Design token references | — | Yes |
 | Variable and visibility bindings | — | Yes |
 
-Set up your license key in your environment to unlock Pro features. See [Getting Started — environment setup](/cli/getting-started/#step-2-set-up-your-environment) and [Licensing](/overview/licensing/).
+Set up your license key in your environment to unlock Pro features. See [Getting Started — environment setup](/cli/getting-started/#3-set-up-environment-keys) and [Licensing](/overview/licensing/).
 
 ## Output Format
 
