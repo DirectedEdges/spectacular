@@ -1,6 +1,6 @@
 ---
 name: specs-cli.component.author
-description: Author a new component spec from a request — one-command start (specs author), requirements split, correlation against the catalogue, one-file-at-a-time validation, live compile into Storybook and Figma, then supplemental platform files for what the spec cannot carry.
+description: Author a new component spec from a request — one-command start (specs author), requirements split, correlation against the catalogue, one-file-at-a-time validation, live compile into the site and Figma, then supplemental platform files for what the spec cannot carry.
 ---
 <!--
   Canonical skill emitted by `specs skills install` — overwritten on every
@@ -24,7 +24,7 @@ One call writes the collision-checked folder with all three concern files (`--ti
 
 - `posture.up: false` — run `specs-cli.posture` (idempotent; this procedure compiles live). Never probe a guessed port yourself.
 - `analysis.stale: true` — run `specs analyze` before correlating.
-- `posture.hostStale: true` — run `specs storybook init --force`, then restart the server. The port answers either way, so a stale host serves pages the emitters have already replaced and the symptom reads as missing content.
+- `posture.hostStale: true` — run `specs site init --force`, then restart the server. The port answers either way, so a stale host serves pages the emitters have already replaced and the symptom reads as missing content.
 - `cache.stale: true` — run `specs cache` now, before the first write. Render treats a stale cache as fatal and render is the last step of this procedure, so the cost of leaving it is a failure that arrives after everything else has already passed. `null` means the workspace fetches nothing, so there is no cache to judge.
 
 **Preparation is staged by concern file, one pack per file, each pack one batched read.** A pack is named for the document it precedes and loads immediately before that document — never earlier.

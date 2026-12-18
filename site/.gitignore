@@ -1,3 +1,8 @@
+# Both spellings on purpose. The trailing slash matches a directory only, and a
+# symlink named `node_modules` is not one — which is how a self-referential link
+# to this very path was committed, making every lookup inside it loop and the
+# dev server exit before binding.
+node_modules
 node_modules/
 dist/
 .astro/

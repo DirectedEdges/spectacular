@@ -145,9 +145,9 @@ invalidPropCombinations:
 
 The matrix has three axes, and only two of them are props. `State` is styling, and the empty cells where a disabled control would be hovered are what `invalidPropCombinations` records — a combination the design never drew, so nothing downstream should invent it.
 
-## `metadata.ts`
+## Slot rules
 
-Emitted only when the component has slots. It declares slot shapes and the rule that governs each slot's visibility — the same rules the scaffold compiles into conditionals, kept readable for tooling that reasons about the component without parsing JSX.
+Emitted only when the component has slots. They declare slot shapes and the rule that governs each slot's visibility — the same rules the scaffold compiles into conditionals, kept readable for tooling that reasons about the component without parsing JSX.
 
 ```ts
 export interface CheckboxSlots {
@@ -168,7 +168,53 @@ export const CheckboxSlotRules = {
 } satisfies Record<keyof CheckboxSlots, CheckboxSlotVisibility>;
 ```
 
-This is not part of the props API. A consumer writes `CheckboxProps`; `metadata.ts` is for code that generates, validates or documents.
+These are not part of the props API. A consumer writes `CheckboxProps`; the rules are for code that generates, validates or documents.
+
+## Props description
+
+Every member of the contract stated as data, so a tool can reason about the props without parsing the TypeScript above them.
+
+The props interface says what a consumer may pass, and the doc comments say what each member is for — but only a TypeScript compiler can read either. A documentation surface needs the same facts as values.
+
+```ts
+export interface FavoriteButtonPropMeta {
+  /** Where this member came from: the spec, a role, or an action. */
+  origin: 'spec' | 'role' | 'action';
+  control: 'select' | 'text' | 'toggle' | 'number' | 'none';
+  options?: readonly string[];
+  nullable?: boolean;
+  /** Declared in the spec, driven by state rather than emitted as a prop. */
+  omitted?: boolean;
+  note?: string;
+}
+
+export const FavoriteButtonPropsMeta = {
+  selected: { origin: 'spec', control: 'toggle' },
+  state: { origin: 'spec', control: 'none', omitted: true },
+  disabled: { origin: 'spec', control: 'toggle' },
+  accessibilityLabel: { origin: 'spec', control: 'text', nullable: true },
+  onPressedChange: { origin: 'role', control: 'none', note: "Fires after the pressed state flips." },
+  onClick: { origin: 'role', control: 'none', note: "Called after the toggle. What a click means beyond it is the consumer's." },
+} satisfies Record<string, FavoriteButtonPropMeta>;
+```
+
+It exists for the two rows above that the props interface cannot explain on its own:
+
+- **`state`** is in the spec and in no interface. Without an entry a reader cannot tell a prop that was deliberately withheld from one that was missed.
+- **`onPressedChange`** and **`onClick`** are in the interface and in no spec. Without `origin` they read as hand-written, which is exactly what a consumer must not assume about a generated file.
+
+| Field | Says |
+|---|---|
+| `origin` | `spec` for a prop `api.yaml` declares; `role` or `action` for an obligation a behavior concept owes the contract |
+| `control` | What edits the value, where anything does. A slot's content is composed markup and a handler is a function, so both are `none` |
+| `options` | The enum's values as the contract spells them, already normalized — `small`, not `Small` |
+| `nullable` | Whether an empty value means null. A cleared text field that yields `""` leaves a gated element mounted and rendering nothing |
+| `omitted` | Declared in the spec, driven by state, carried by no prop |
+| `note` | The member's own doc comment, for a surface that cannot show a tooltip |
+
+Two things it deliberately does not carry. A member's default is already exported as `<Component>Defaults`, and the spec's own spelling of an enum value belongs to `api.yaml` — which anything reading the spec has in hand.
+
+Object props (ADR-111) appear as their members under dotted keys — `margin.compact` — because the members are what anything edits, while the interface carries the object.
 
 ## `api.ts`
 

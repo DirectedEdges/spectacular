@@ -37,7 +37,7 @@ import { Author } from './commands/author.js';
 import { Bridge } from './commands/bridge.js';
 import { Version } from './commands/version.js';
 import { Skills } from './commands/skills.js';
-import { Storybook } from './commands/storybook.js';
+import { Site } from './commands/site.js';
 import { Testing } from './commands/testing.js';
 import { Build } from './commands/build.js';
 import { Run } from './commands/run.js';
@@ -47,7 +47,7 @@ declare const __SPECS_CLI_VERSION__: string;
 // Backward compatibility: export Scan also as Audit
 export const Audit = Scan;
 
-export { Generate, Scan, Fetch, Init, Migrate, ApplyCustomTokens, React, WebComponents, Analyze, Render, Bridge, Version, Skills, Storybook, Build, Run };
+export { Generate, Scan, Fetch, Init, Migrate, ApplyCustomTokens, React, WebComponents, Analyze, Render, Bridge, Version, Skills, Site, Build, Run };
 
 export const commands = {
   Init,
@@ -65,7 +65,7 @@ export const commands = {
   Bridge,
   Version,
   Skills,
-  Storybook,
+  Site,
 };
 
 export function createProgram(): Command {
@@ -96,7 +96,7 @@ export function createProgram(): Command {
   program.addCommand(Bridge);
   program.addCommand(Version);
   program.addCommand(Skills);
-  program.addCommand(Storybook);
+  program.addCommand(Site);
   program.addCommand(Testing);
 
   // Deprecated alias: 'audit' → 'scan'
@@ -114,6 +114,22 @@ export function createProgram(): Command {
     });
   auditAlias.helpOption(false);
   program.addCommand(auditAlias);
+
+  // Deprecated alias: 'storybook' → 'site'. The host is Astro now; the alias
+  // keeps muscle memory and scripts working for one release.
+  const storybookAlias = new Command('storybook')
+    .description('(deprecated: use "site") The workspace design-system site')
+    .allowUnknownOption(true)
+    .allowExcessArguments(true)
+    .action(() => {
+      console.error('Warning: "specs storybook" is deprecated — the workspace UI is a site now. Use "specs site".');
+      const args = process.argv.slice(2);
+      args[args.indexOf('storybook')] = 'site';
+      const prog = createProgram();
+      prog.parse(['node', 'specs', ...args]);
+    });
+  storybookAlias.helpOption(false);
+  program.addCommand(storybookAlias);
 
   return program;
 }

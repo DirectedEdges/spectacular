@@ -11,7 +11,7 @@ import os from 'os';
 import path from 'path';
 import { resolvePlan, entryFor, fromEntry, watchPaths, writtenBy } from '../../../src/pipeline/plan.js';
 import { StepError } from '../../../src/pipeline/StepError.js';
-import type { Workspace } from '../../../src/storybook/workspace.js';
+import type { Workspace } from '../../../src/site/workspace.js';
 
 let root: string;
 
@@ -31,7 +31,7 @@ function workspace(parts: {
   specs?: boolean;
   react?: boolean;
   webcomponents?: boolean;
-  storybook?: boolean;
+  site?: boolean;
   config?: boolean;
   /** Sources also fetch variables and styles — the token universe analyze reads. */
   foundations?: boolean;
@@ -53,7 +53,7 @@ function workspace(parts: {
   if (parts.specs) fs.ensureDirSync(path.join(specsDir, 'components', 'Alert'));
   if (parts.react) fs.ensureDirSync(path.join(root, 'react', 'src'));
   if (parts.webcomponents) fs.ensureDirSync(path.join(root, 'webcomponents', 'src'));
-  if (parts.storybook) fs.ensureDirSync(path.join(root, 'storybook', '.storybook'));
+  if (parts.site) fs.ensureDirSync(path.join(root, 'site'));
   if (parts.config) fs.ensureDirSync(configDir);
   for (const dir of parts.icons ?? []) fs.ensureDirSync(path.join(root, 'assets', dir));
   if (parts.cssvars) fs.ensureDirSync(path.join(root, 'assets', 'cssvars'));
@@ -75,7 +75,7 @@ function workspace(parts: {
     specsDir,
     dataDir,
     assetsDir: path.join(root, 'assets'),
-    storybookDir: path.join(root, 'storybook'),
+    siteDir: path.join(root, 'site'),
     sources: (parts.data ?? []).map(alias => ({
       alias,
       fetch: parts.foundations ? ['file', 'variables', 'styles'] : ['file'],
@@ -85,14 +85,14 @@ function workspace(parts: {
     hasSpecs: !!parts.specs,
     componentKeys: [],
     compositionKeys: [],
-    scaffolded: !!parts.storybook,
+    scaffolded: !!parts.site,
   } as unknown as Workspace;
 }
 
 describe('resolvePlan — which steps this workspace has', () => {
   it('includes only the platform trees that exist', () => {
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, storybook: true });
-    expect(resolvePlan(ws).steps.map(s => s.id)).toEqual(['scan', 'generate', 'analyze', 'react', 'storybook']);
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, site: true });
+    expect(resolvePlan(ws).steps.map(s => s.id)).toEqual(['scan', 'generate', 'analyze', 'react', 'site']);
   });
 
   it('leaves out generate until a manifest exists — scan writes it first', () => {
@@ -101,35 +101,35 @@ describe('resolvePlan — which steps this workspace has', () => {
   });
 
   it('keeps dependency order regardless of which steps are present', () => {
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, webcomponents: true, storybook: true });
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, webcomponents: true, site: true });
     expect(resolvePlan(ws).steps.map(s => s.id)).toEqual([
-      'scan', 'generate', 'analyze', 'react', 'webcomponents', 'storybook',
+      'scan', 'generate', 'analyze', 'react', 'webcomponents', 'site',
     ]);
   });
 
-  it('puts analyze after generate and before the targets — storybook publishes its reports', () => {
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, storybook: true });
+  it('puts analyze after generate and before the targets — the site publishes its reports', () => {
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, site: true });
     const ids = resolvePlan(ws).steps.map(s => s.id);
     expect(ids.indexOf('analyze')).toBeGreaterThan(ids.indexOf('generate'));
     expect(ids.indexOf('analyze')).toBeLessThan(ids.indexOf('react'));
-    expect(ids.indexOf('analyze')).toBeLessThan(ids.indexOf('storybook'));
+    expect(ids.indexOf('analyze')).toBeLessThan(ids.indexOf('site'));
   });
 
   it('--only runs exactly what it names', () => {
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, storybook: true });
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, site: true });
     const plan = resolvePlan(ws, { only: ['react'] });
     expect(plan.steps.map(s => s.id)).toEqual(['react']);
-    expect(plan.excluded.map(s => s.id)).toEqual(['scan', 'generate', 'analyze', 'storybook', 'render']);
+    expect(plan.excluded.map(s => s.id)).toEqual(['scan', 'generate', 'analyze', 'site', 'render']);
   });
 
   it('--skip drops a step and keeps the rest in order', () => {
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, storybook: true });
-    expect(resolvePlan(ws, { skip: ['scan'] }).steps.map(s => s.id)).toEqual(['generate', 'analyze', 'react', 'storybook']);
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, site: true });
+    expect(resolvePlan(ws, { skip: ['scan'] }).steps.map(s => s.id)).toEqual(['generate', 'analyze', 'react', 'site']);
   });
 
   it('--skip analyze leaves the chain otherwise intact — the targets read no report', () => {
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, storybook: true });
-    expect(resolvePlan(ws, { skip: ['analyze'] }).steps.map(s => s.id)).toEqual(['scan', 'generate', 'react', 'storybook']);
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, site: true });
+    expect(resolvePlan(ws, { skip: ['analyze'] }).steps.map(s => s.id)).toEqual(['scan', 'generate', 'react', 'site']);
   });
 
   it('refuses --only and --skip together rather than picking one', () => {
@@ -151,9 +151,9 @@ describe('resolvePlan — which steps this workspace has', () => {
   });
 
   it('adds render on --render, last, after everything that writes to disk', () => {
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, storybook: true });
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, site: true });
     const plan = resolvePlan(ws, { render: true });
-    expect(plan.steps.map(s => s.id)).toEqual(['scan', 'generate', 'analyze', 'react', 'storybook', 'render']);
+    expect(plan.steps.map(s => s.id)).toEqual(['scan', 'generate', 'analyze', 'react', 'site', 'render']);
   });
 
   it('accepts render named in --only, which is as explicit as the flag', () => {
@@ -174,7 +174,7 @@ describe('resolvePlan — which steps this workspace has', () => {
     const reasons = Object.fromEntries(resolvePlan(ws).inactive.map(e => [e.step.id, e.reason]));
     expect(reasons).toEqual({
       webcomponents: 'no webcomponents/ tree',
-      storybook: 'no Storybook host scaffolded',
+      site: 'no site host scaffolded',
     });
   });
 
@@ -183,11 +183,11 @@ describe('resolvePlan — which steps this workspace has', () => {
     const reasons = Object.fromEntries(resolvePlan(ws).inactive.map(e => [e.step.id, e.reason]));
     expect(reasons.analyze).toBe('no specs/ yet — generate writes them');
     expect(reasons.generate).toBe('no manifest yet — scan writes it');
-    expect(reasons.storybook).toBe('no Storybook host scaffolded');
+    expect(reasons.site).toBe('no site host scaffolded');
   });
 
   it('reports no inactive step once the workspace has every one', () => {
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, webcomponents: true, storybook: true });
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, webcomponents: true, site: true });
     // `render` is opt-in rather than inactive, so it is excluded, not missing.
     expect(resolvePlan(ws).inactive).toEqual([]);
   });
@@ -225,10 +225,10 @@ describe('resolvePlan — which steps this workspace has', () => {
 
     it('lets a scoping flag speak for itself', () => {
       // Naming steps is a preference, so a scoped run never falls back to "emit
-      // everything" — `--only storybook` means storybook, not storybook plus two
+      // everything" — `--only site` means site, not site plus two
       // platform trees the workspace never asked for.
-      const ws = workspace({ data: ['ds'], manifest: true, specs: true, storybook: true });
-      expect(resolvePlan(ws, { only: ['storybook'] }).steps.map(s => s.id)).toEqual(['storybook']);
+      const ws = workspace({ data: ['ds'], manifest: true, specs: true, site: true });
+      expect(resolvePlan(ws, { only: ['site'] }).steps.map(s => s.id)).toEqual(['site']);
       expect(resolvePlan(ws, { skip: ['scan'] }).steps.map(s => s.id)).not.toContain('react');
     });
   });
@@ -250,7 +250,7 @@ describe('entryFor — which step a changed file belongs to', () => {
   });
 
   it('starts at the first step that reads specs, not at the publish that also watches them', () => {
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, storybook: true });
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, site: true });
     const plan = resolvePlan(ws);
     const entry = entryFor(plan, ws, path.join(ws.specsDir, 'components', 'Alert', 'api.yaml'));
     expect(entry?.step.id).toBe('analyze');
@@ -313,12 +313,12 @@ describe('entryFor — which step a changed file belongs to', () => {
   it('declares config on every step that reads a convention', () => {
     // `analyze` and the targets had it; `scan` and `generate` — the two steps that
     // turn conventions into specs — did not, which is the whole defect.
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, webcomponents: true, storybook: true, config: true });
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, webcomponents: true, site: true, config: true });
     const configDir = path.join(root, 'config');
     const withConfig = resolvePlan(ws).steps
       .filter(step => step.inputs(ws).some(input => input.path === configDir))
       .map(step => step.id);
-    expect(withConfig).toEqual(['scan', 'generate', 'analyze', 'react', 'webcomponents', 'storybook']);
+    expect(withConfig).toEqual(['scan', 'generate', 'analyze', 'react', 'webcomponents', 'site']);
   });
 
   it('ignores emitted code — nothing in the chain reads it', () => {
@@ -345,17 +345,17 @@ describe('entryFor — which step a changed file belongs to', () => {
 
 describe('fromEntry — what runs after the entry step', () => {
   it('runs the entry step and everything downstream, nothing before it', () => {
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, webcomponents: true, storybook: true });
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, webcomponents: true, site: true });
     const plan = resolvePlan(ws);
     const entry = entryFor(plan, ws, path.join(ws.specsDir, 'components', 'Alert', 'api.yaml'))!;
-    expect(fromEntry(plan, entry).map(s => s.id)).toEqual(['analyze', 'react', 'webcomponents', 'storybook']);
+    expect(fromEntry(plan, entry).map(s => s.id)).toEqual(['analyze', 'react', 'webcomponents', 'site']);
   });
 
   it('runs the whole chain when the change lands at the head of it', () => {
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, storybook: true });
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, site: true });
     const plan = resolvePlan(ws);
     const entry = entryFor(plan, ws, path.join(ws.dataDir, 'ds.file', 'root.json'))!;
-    expect(fromEntry(plan, entry).map(s => s.id)).toEqual(['scan', 'generate', 'analyze', 'react', 'storybook']);
+    expect(fromEntry(plan, entry).map(s => s.id)).toEqual(['scan', 'generate', 'analyze', 'react', 'site']);
   });
 });
 
@@ -385,7 +385,7 @@ describe('writtenBy — telling the chain\'s own writes from a person\'s', () =>
 
 describe('watchPaths', () => {
   it('lists each watched path once, however many steps read it', () => {
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, webcomponents: true, storybook: true, config: true });
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, webcomponents: true, site: true, config: true });
     const paths = watchPaths(resolvePlan(ws), ws);
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths).toContain(ws.specsDir);
@@ -422,14 +422,14 @@ describe('watchPaths', () => {
     // config/, so reading it as the config directory put node_modules, .git
     // and every emitted tree under the watcher. Hand-editing a generated file
     // then kicked off a full re-emit that overwrote the edit.
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, webcomponents: true, storybook: true, config: true });
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, webcomponents: true, site: true, config: true });
     expect(watchPaths(resolvePlan(ws), ws)).not.toContain(root);
   });
 
   it('never watches an emitted tree — nothing in the chain reads one', () => {
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, webcomponents: true, storybook: true, config: true });
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, webcomponents: true, site: true, config: true });
     const paths = watchPaths(resolvePlan(ws), ws);
-    for (const emitted of ['react', 'webcomponents', 'storybook']) {
+    for (const emitted of ['react', 'webcomponents', 'site']) {
       expect(paths.some(p => p === path.join(root, emitted) || p.startsWith(path.join(root, emitted) + path.sep))).toBe(false);
     }
   });
@@ -448,9 +448,9 @@ describe('watchPaths', () => {
   });
 
   it('does not treat a change in emitted output as something to act on', () => {
-    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, storybook: true, config: true });
+    const ws = workspace({ data: ['ds'], manifest: true, specs: true, react: true, site: true, config: true });
     const plan = resolvePlan(ws);
     expect(entryFor(plan, ws, path.join(root, 'react', 'src', 'components', 'DsButton', 'scaffold.tsx'))).toBeNull();
-    expect(entryFor(plan, ws, path.join(root, 'storybook', 'content', 'components', 'modes.json'))).toBeNull();
+    expect(entryFor(plan, ws, path.join(root, 'site', 'content', 'components', 'modes.json'))).toBeNull();
   });
 });

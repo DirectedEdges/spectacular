@@ -51,7 +51,7 @@ Nothing there names a token, a schema property or a file. It names outcomes, and
 
 Nothing is written until the request's context is loaded, and every tool here is tuned to make that loading short. The time between your prompt and the first written line is the cost that compounds across a component.
 
-[`specs author start`](/cli/commands/author/) opens the round. It writes the component folder from templates — valid as shipped — and prints a startup digest: your catalogue, your [analysis reports](/cli/analyze/) and their dates, your conventions files, and whether Storybook is answering. An index, not a context dump.
+[`specs author start`](/cli/commands/author/) opens the round. It writes the component folder from templates — valid as shipped — and prints a startup digest: your catalogue, your [analysis reports](/cli/analyze/) and their dates, your conventions files, and whether the site is answering. An index, not a context dump.
 
 What follows arrives in three packs — one per concern file, each named for the document it precedes, each read once and never reopened:
 
@@ -90,7 +90,7 @@ By the end of a round the component exists on every surface your workspace emits
 | React | [`specs react`](/cli/commands/react/) | On save |
 | Web Components | [`specs webcomponents`](/cli/commands/webcomponents/) | On save |
 | CSS | both emitters | On save |
-| Storybook | [`specs storybook`](/cli/commands/storybook/) | On save |
+| The site | [`specs site`](/cli/commands/site/) | On save |
 | Examples | `examples.yaml`, through both emitters | On save |
 | Analysis | [`specs analyze`](/cli/commands/analyze/) | Re-run when the catalogue changes |
 

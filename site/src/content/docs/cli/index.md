@@ -27,8 +27,8 @@ Most commands below do one job. Two do all of them in order.
 | [`skills`](/cli/commands/skills/) | Install the orchestration skills that ship with the CLI | Skill files in `.claude/skills/` |
 | [`react`](/cli/commands/react/) *(experimental)* | Emit the React target | Components, contracts, stylesheets, stories in `react/` |
 | [`webcomponents`](/cli/commands/webcomponents/) *(experimental)* | Emit the Web Components target | Elements, contracts, stylesheets, stories in `webcomponents/` |
-| [`storybook`](/cli/commands/storybook/) *(experimental)* | Scaffold and publish the workspace Storybook — `init` writes the host, `publish` writes what it shows | `storybook/`, and its generated content |
-| [`testing`](/cli/commands/testing/) *(experimental)* | Visual testing over the emitted Storybook: Figma baselines for fidelity, accepted renders for regression | Shots, diffs and reports in `testing/visual/` |
+| [`site`](/cli/commands/site/) *(experimental)* | Scaffold and publish the workspace design-system site — `init` writes the host, `publish` writes what it shows | `site/`, and its generated content |
+| [`testing`](/cli/commands/testing/) *(experimental)* | Visual testing over the emitted site: Figma baselines for fidelity, accepted renders for regression | Shots, diffs and reports in `testing/visual/` |
 | [`bridge`](/cli/commands/bridge/) *(experimental)* | Start/stop/check the local bridge `render` talks to | Background process |
 | [`cache`](/cli/commands/cache/) *(experimental)* | Build the lookup tables `render` resolves specs against | YAML files in `{data.directory}/cache` |
 | [`render`](/cli/commands/render/) *(experimental)* | Send a spec to the CLI bridge to render it live in Figma | Live Figma component |
@@ -46,7 +46,7 @@ Each step reads what the one before it wrote:
 ```
 data/ ──► data/<alias>.manifest.md ──► specs/ ──┬──► react/src/
   ▲              ▲                               ├──► webcomponents/src/
-  │              │                               └──► storybook/content/
+  │              │                               └──► site/content/
 specs fetch    you tick the boxes
 ```
 

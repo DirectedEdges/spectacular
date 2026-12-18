@@ -153,7 +153,7 @@ the spec tree rather than on the manifest, which is what makes it safe: a
 deselected component keeps its spec folder and therefore its emitted output, and
 a tree holding components from several sources orphans none of them, because emit
 reads the whole spec tree. Directories only disappear when their spec genuinely
-no longer exists — a rename or a removal — which is what keeps Storybook from
+no longer exists — a rename or a removal — which is what keeps the site from
 carrying components whose imports no longer resolve (specs#614).
 
 Pruning is per **kind** and only over kinds the run emitted (ADR-096). A full emit

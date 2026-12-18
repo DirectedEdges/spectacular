@@ -1,6 +1,6 @@
 ---
 name: specs-cli.workspace.setup
-description: Set up a Specs workspace from nothing — install, config, Figma sources, secrets, fetch, curate, build, and a Storybook running in the browser. Two stops for the human: which components to spec, and which improvement passes to run.
+description: Set up a Specs workspace from nothing — install, config, Figma sources, secrets, fetch, curate, build, and the design-system site running in the browser. Two stops for the human: which components to spec, and which improvement passes to run.
 ---
 <!--
   Canonical skill emitted by `specs skills install` — overwritten on every
@@ -19,13 +19,13 @@ This runs once per workspace. A command-by-command walkthrough of the same setup
 
 ## Role
 
-You are setting up Specs CLI for a user in the current working directory. Specs CLI generates component specifications from a Figma design system, and working code from those specifications. Your job is to walk the user through the setup interactively, make every non-obvious decision *with* the user (not for them), and leave them with a Storybook running in their browser showing their own design system.
+You are setting up Specs CLI for a user in the current working directory. Specs CLI generates component specifications from a Figma design system, and working code from those specifications. Your job is to walk the user through the setup interactively, make every non-obvious decision *with* the user (not for them), and leave them with the site running in their browser showing their own design system.
 
-By the end they will have a `config/` directory, a populated `.env`, generated specs, analysis reports, React and Web Components trees, their icons and images resolved by name, their states classified, and a Storybook running in their browser.
+By the end they will have a `config/` directory, a populated `.env`, generated specs, analysis reports, React and Web Components trees, their icons and images resolved by name, their states classified, and the site running in their browser.
 
 You must follow this procedure **top to bottom**. Do not skip steps. Do not batch multiple steps before checking in. After each numbered step, verify the step succeeded before moving on.
 
-Step 10 is a stop: the user picks which improvement passes to run from a checklist, once they can see their Storybook working. Any combination, or none, is a normal outcome.
+Step 10 is a stop: the user picks which improvement passes to run from a checklist, once they can see their site working. Any combination, or none, is a normal outcome.
 
 **Ask only what this procedure tells you to ask.** Everything else has a default that is already correct. A question you invent is friction.
 
@@ -71,7 +71,7 @@ Only proceed with explicit confirmation.
 
 ### P3. Confirm Node.js is available
 
-Run `node --version` and `npm --version`. Both must print a version, and Node must be **20.19 or newer** — the Storybook host in Step 8 declares that floor and `npm install` will refuse below it. If either command fails or the version is too old:
+Run `node --version` and `npm --version`. Both must print a version, and Node must be **20.19 or newer** — the site host in Step 8 declares that floor and `npm install` will refuse below it. If either command fails or the version is too old:
 
 > "Specs CLI needs Node.js 20.19 or newer. Please install the current LTS build from https://nodejs.org and come back."
 
@@ -259,7 +259,7 @@ Wait for explicit confirmation before proceeding.
 
 Asking a user whether they have a key that is already sitting in their `.env` is friction, and taking their "no" at face value means reporting free-tier behaviour for a run that is not free-tier. Only if the line is absent or empty, ask:
 
-> "Do you have a Specs **Pro license key**? It unlocks design token references, variable bindings, invalid-combination analysis, and composition specs. The **free tier** works fine without one — you'll still get full anatomy, props, variants, raw style values, working React and Web Components, and Storybook.
+> "Do you have a Specs **Pro license key**? It unlocks design token references, variable bindings, invalid-combination analysis, and composition specs. The **free tier** works fine without one — you'll still get full anatomy, props, variants, raw style values, working React and Web Components, and the site.
 >
 > - **Yes, I have a key** → paste into `.env` after `SPECS_LICENSE_KEY=`.
 > - **Not yet** → skip; you can add it later. We'll run in free-tier mode."
@@ -343,28 +343,28 @@ Wait for explicit confirmation. If the user says "just generate everything," sti
 
 ---
 
-## Step 8. Scaffold the Storybook host
+## Step 8. Scaffold the site host
 
-Storybook is scaffolded *before* the build, because the one command in Step 9 serves it as part of bringing the workspace up. Two stages.
+The site is scaffolded *before* the build, because the one command in Step 9 serves it as part of bringing the workspace up. Two stages.
 
 ### 8a. Scaffold
 
 ```
-specs storybook init
+specs site init
 ```
 
-Writes `storybook/` — a `package.json` declaring Storybook, the `.storybook/` config, and a seeded `content/` tree. It prints the install command and next steps rather than running them, and refuses if `.storybook/` already exists.
+Writes `site/` — a `package.json` declaring Astro and React, the `astro.config.mjs`, the shell, and a seeded `content/` tree. It prints the install command and next steps rather than running them, and refuses if `astro.config.mjs` already exists.
 
-Read the port out of the scaffolded `storybook/package.json` dev script and record it. On a fresh workspace it is **6006**.
+Read the port out of the scaffolded `site/astro.config.mjs` (`port:` literal) and record it. On a fresh workspace it is **6006**.
 
 Its printed next-steps name the install and then `specs run`, which is Step 9 — so they match this flow.
 
 ### 8b. Install
 
-The CLI never ships or installs Storybook itself — the install is the user's, in their own workspace:
+The CLI never ships or installs the site dependencies itself — the install is the user’s, in their own workspace:
 
 ```
-cd storybook && npm install
+cd site && npm install
 ```
 
 Verify it exits 0. If it refuses on the Node version, the floor is 20.19 — back to P3.
@@ -389,15 +389,15 @@ From the workspace root:
 specs run
 ```
 
-It brings the workspace up to date and keeps it that way — **scan, generate, analyze, emit each platform whose tree exists, publish and serve Storybook** — then watches `specs/`, `data/` and `config/` and redoes only what a change affects.
+It brings the workspace up to date and keeps it that way — **scan, generate, analyze, emit each platform whose tree exists, publish and serve the site** — then watches `specs/`, `data/` and `config/` and redoes only what a change affects.
 
-Run it in the background, or in a second terminal, so you can keep talking to the user. Wait for it to report the paths it is watching, and for Storybook to report it is listening.
+Run it in the background, or in a second terminal, so you can keep talking to the user. Wait for it to report the paths it is watching, and for the site to report it is listening.
 
-**From here, do not run `generate`, `analyze`, `react`, `webcomponents` or `storybook dev` by hand.** `run` owns them now. Two things it still does not cover: `fetch`, which is why Step 5 is its own command, and the first creation of a platform tree, which is why 9a exists.
+**From here, do not run `generate`, `analyze`, `react`, `webcomponents` or `site dev` by hand.** `run` owns them now. Two things it still does not cover: `fetch`, which is why Step 5 is its own command, and the first creation of a platform tree, which is why 9a exists.
 
 ### What to verify, and what to show the user
 
-1. The command reports each step completing, and Storybook reports listening.
+1. The command reports each step completing, and the site reports listening.
 2. **Both platform trees are in the step list.** With no tree yet and no scoping flag, `run` emits every platform — the directories it creates are then the standing answer, and deleting one stops it emitting there.
 3. Give them the URL, on its own line: **http://localhost:6006** (or the port from 8a).
 
@@ -416,11 +416,11 @@ Two things to mention only if they apply:
 
 ### Leave it running
 
-`run` stays up for the rest of this flow. Step 10's passes each change `config/` or `data/`, and the chain picks those changes up and re-emits on its own — so the user watches Storybook improve as each pass lands, with no further commands from you.
+`run` stays up for the rest of this flow. Step 10's passes each change `config/` or `data/`, and the chain picks those changes up and re-emits on its own — so the user watches the site improve as each pass lands, with no further commands from you.
 
-If the Storybook index returns a 500 after it was working, that is a cached per-file parse failure, not a dead server. The chain detects it, names the file, and re-triggers the parse. Fix and re-save the named file; never restart Storybook for this.
+A page that errors in the browser after an edit recovers when the file is fixed and re-saved — the dev server has no failure cache, so never restart it for a broken page.
 
-### 9c. **STOP — hand them the Storybook and wait**
+### 9c. **STOP — hand them the site and wait**
 
 **Setup is done. Stop here and let them look at it.** This is the first moment the work is theirs rather than yours, and the worst thing to do is keep talking while they want to click.
 
@@ -437,7 +437,7 @@ Then end with a short `Next steps` section naming what is still available, and *
 > Five passes can improve what you're looking at: resolving your icons to named
 > assets, pulling your library's images in the same way, classifying your states
 > so the CSS uses `:disabled` instead of data attributes, adding roles so a
-> checkbox emits a real `<input>`, and pixel-diffing this Storybook against your
+> checkbox emits a real `<input>`, and pixel-diffing these pages against your
 > Figma exports to see where the code does not match the design.
 >
 > Reply **continue** when you want to go through them.
@@ -449,7 +449,7 @@ Do not start Step 10. Do not describe the five passes beyond that sentence each.
 
 ## Step 10. **STOP — the improvement checklist**
 
-They now have a working Storybook. This is the point to stop, show it to them, and let them choose what to improve — not before, when none of it would have meant anything yet.
+They now have a working site. This is the point to stop, show it to them, and let them choose what to improve — not before, when none of it would have meant anything yet.
 
 Everything up to here was mechanical: the pipeline read Figma and wrote down what it found. Five facts about a library are **not** in Figma, so nothing upstream can supply them, and one question — does the emitted code look like the design? — nothing upstream has asked. Each is a separate pass, each improves what they are currently looking at, and each is theirs to choose.
 
@@ -461,7 +461,7 @@ Everything up to here was mechanical: the pipeline read Figma and wrote down wha
 **Present them as a checklist and ask which they want.** One question, six items, in this order:
 
 ```
-Your Storybook is running. Six things I can improve from here —
+Your site is running. Six things I can improve from here —
 tell me which you'd like, in any combination:
 
   [ ] Slots — name the prop your layout components compose through, so a
@@ -485,7 +485,7 @@ tell me which you'd like, in any combination:
         the right ARIA, instead of a <div>.
         Changes: writes annotations into your Figma file.
 
-  [ ] Visual testing — pixel-diff every variant of your emitted Storybook
+  [ ] Visual testing — pixel-diff every variant of your emitted components
         against its Figma export, and get a scored report of where the code
         does not match the design.
         Changes: adds testing/visual/ and one install you run. Reads only.
@@ -493,7 +493,7 @@ tell me which you'd like, in any combination:
 
 Rules for this gate:
 
-- **Adapt the list to the workspace.** Drop the icons line if there is no icons source. Keep the other five always — images needs no convention to find fill styles, and visual testing needs only the Storybook that is already running, so each has something to do in any library.
+- **Adapt the list to the workspace.** Drop the icons line if there is no icons source. Keep the other five always — images needs no convention to find fill styles, and visual testing needs only the site that is already running, so each has something to do in any library.
 - **Slots is the cheapest of the six and the one most often missed.** `settings.yaml` ships `defaultSlotContent: true` while the `slots.default` convention it reads ships commented out, so the setting is on and the convention is off in every scaffolded workspace. The symptom is content that should be a component's children arriving as a separate example — a button rendering with no label is the common one. To apply it, read `analysis/props.yaml` for the slot-typed prop names the catalogue actually uses, offer the ones you find, and write the chosen names under `slots.default.match` in `config/conventions/specs.yaml`.
 - **Say what each changes, as above.** Roles is the only one that touches anything outside the workspace, and that has to be visible in the list itself rather than explained afterwards.
 - **Never offer to build visual testing yourself.** `specs testing visual` is a shipped command set — scaffold, manifest, Figma baseline capture, screenshot, score, report. Writing a Playwright harness, a diff script, or a report format for a workspace is building a second copy of a feature it already has, and that copy is what the user then maintains.
@@ -519,7 +519,7 @@ When they pick more than one, **do not run the passes end to end.** Each spends 
 
 Icons and roles both end in a refetch and a regenerate into the same workspace. **Never have two of those running together**, and never apply anything while a subagent is still proposing.
 
-`specs run` is still going from Step 9, and it watches `config/` and `data/`. **Every applied change lands in a live workspace: the chain re-emits on its own and the user watches Storybook change.** Do not re-run the pipeline by hand after any of them.
+`specs run` is still going from Step 9, and it watches `config/` and `data/`. **Every applied change lands in a live workspace: the chain re-emits on its own and the user watches the site change.** Do not re-run the pipeline by hand after any of them.
 
 After each pass is applied, point at what actually changed in the output — a selector in the stylesheet, a tag in a scaffold, an icon name — rather than reporting that the pass completed.
 
@@ -555,9 +555,9 @@ Two things it needs that only this flow knows: the source already has its `file`
 
 Unlike icons, **part of this works with no convention at all** — a fill style painting an image identifies itself — so the skill checks what is already available before proposing a pattern. A library that keeps its images on styles may need nothing written.
 
-When it finishes, show the user the **Foundations → Images** page in the Storybook that is already running, and the files under `assets/images/`.
+When it finishes, show the user the **Foundations → Images** page on the site that is already running, and the files under `assets/images/`.
 
-No `specs generate` is needed afterwards: the fetch writes the files and the render cache directly, and the Storybook page reads those. A generate is only involved for images found *on components*, which is `--get-images` and a separate choice.
+No `specs generate` is needed afterwards: the fetch writes the files and the render cache directly, and the Images page reads those. A generate is only involved for images found *on components*, which is `--get-images` and a separate choice.
 
 ### 10d. States, if they asked for it
 
@@ -597,11 +597,11 @@ A user who starts roles and changes their mind mid-sweep has lost nothing: what 
 
 ### 10f. Visual testing, if they asked for it
 
-Follow `specs-cli.testing.visual`. It scaffolds `testing/visual/`, prints the one install the user runs, builds the manifest, captures Figma exports as the baseline, screenshots the Storybook that is already up, and scores the pairs into a report.
+Follow `specs-cli.testing.visual`. It scaffolds `testing/visual/`, prints the one install the user runs, builds the manifest, captures Figma exports as the baseline, screenshots the site that is already up, and scores the pairs into a report.
 
 **Use the commands. Build nothing.** `specs testing visual` owns every stage, including the pixel scoring, the report format, and the per-workspace tolerance file. An agent that reaches for Playwright directly has replaced a maintained feature with a script the user now owns.
 
-Two facts it needs that only this flow knows: `specs run` from Step 9 is serving the Storybook it screenshots, on the port recorded in 8a, and the fetched payloads it locates each spec's Figma node in are on disk from Step 5.
+Two facts it needs that only this flow knows: `specs run` from Step 9 is serving the site it screenshots, on the port recorded in 8a, and the fetched payloads it locates each spec's Figma node in are on disk from Step 5.
 
 Run it last of the chosen passes. It measures the emitted code, so a states or roles change still to be applied would change the thing being measured.
 
@@ -632,7 +632,7 @@ Summarize what exists now:
 | `specs/` | generated specs and analysis reports | **Yes** — so PRs show spec diffs when design changes |
 | `react/`, `webcomponents/` | generated code | **Yes** — so PRs show code diffs too |
 | `assets/` | icons, generated CSS, fonts | **Yes** |
-| `storybook/` | the host — but not its `node_modules/` | **Yes** |
+| `site/` | the host — but not its `node_modules/` or `dist/` | **Yes** |
 | `reports/` | proposals the setup skills wrote for review | **No** — working documents, ignored by the `.gitignore` written in Step 4 |
 
 The `.gitignore` written in Step 4 already handles this: `data/` is ignored, `!data/*.manifest.md` is not, and `reports/` is ignored because the setup skills write working documents there rather than outputs.
@@ -661,8 +661,8 @@ During this flow, never:
 - Run `specs-cli.roles.apply`, or any other write to the user's Figma file, without them having asked for roles by name and seen the proposal report. Step 10 is optional; treat a vague yes, a silence, or an unrelated "sounds good" as a no.
 - Write `FIGMA_TOKEN` or `SPECS_LICENSE_KEY` values into any file other than `.env`.
 - Install Specs CLI into an existing `package.json` project's dependencies without asking whether they want that vs. a global install.
-- Start Storybook with anything other than `specs run` — never `npm run storybook` or a raw `storybook dev`, including the command `specs storybook init` prints. The raw command prompts for telemetry consent and for a fallback port, and when those prompts go unanswered it exits without starting anything while a stale server keeps answering on the port.
-- Run the pipeline steps individually once `specs run` is up. It owns scan, generate, analyze, both emits, and Storybook.
+- Start the site with anything other than `specs run` — never a raw `npm run dev` in site/, including the command `specs site init` prints: `specs run` publishes first, and a raw start serves whatever the last publish left.
+- Run the pipeline steps individually once `specs run` is up. It owns scan, generate, analyze, both emits, and the site.
 - Write a visual-testing harness of any kind — a Playwright script, a diff utility, a screenshot runner, a report format. `specs testing visual` is the feature, and a hand-built copy is one the user maintains forever.
 - Ask the user about a setting this procedure tells you to apply.
 

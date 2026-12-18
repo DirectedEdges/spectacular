@@ -19,7 +19,7 @@ Separate from [Settings](/schema/settings/) because these name *work* rather tha
 | `name` | `string` | *(required)* | Transformer or analysis name (e.g. `react`, `css`, `dependencies`) |
 | *(other)* | `unknown` | — | Entry-specific options sit inline alongside `name` |
 
-Entries carry no output paths. Transformers write into the spec structure — `contract`, `css`, and `react` output land beside each other under a component's generated folder — and analyses write beside the specs they analyze. Where an assembled library and its storybook live is owned by the package that produces them, not by this schema.
+Entries carry no output paths. Transformers write into the spec structure — `contract`, `css`, and `react` output land beside each other under a component's generated folder — and analyses write beside the specs they analyze. Where an assembled library and its site live is owned by the package that produces them, not by this schema.
 
 ```yaml
 transformers:

@@ -1,6 +1,6 @@
 ---
 name: specs-cli.component.compile
-description: Render an authored spec onto the Figma canvas once, observe it in Storybook and on the canvas, and classify the render's warnings — the spec defects to fix, the platform limits to report, and the expected rows to pass over. Invoked at the compile step of an authoring round, and again after any later change that should reach the canvas.
+description: Render an authored spec onto the Figma canvas once, observe it on the site and on the canvas, and classify the render's warnings — the spec defects to fix, the platform limits to report, and the expected rows to pass over. Invoked at the compile step of an authoring round, and again after any later change that should reach the canvas.
 ---
 <!--
   Canonical skill emitted by `specs skills install` — overwritten on every
@@ -34,10 +34,10 @@ If the posture is not running, start it with `specs-cli.posture`. Do not fall ba
 
 | Look at | For |
 |---|---|
-| The emitted component in Storybook | it renders, and variants switch |
+| The emitted component on the site | it renders, and variants switch |
 | The rendered component on the Figma canvas | the structure matches the authored anatomy |
 
-**Observe means the running surfaces, never the emitted source.** An agent that cannot see them — no browser, no canvas access — reports the render log's result and node id with an explicit "not visually verified". That substitute is sanctioned. Scraping the Storybook server, curling story HTML, or driving a browser to compensate is not; visual verification belongs to the human.
+**Observe means the running surfaces, never the emitted source.** An agent that cannot see them — no browser, no canvas access — reports the render log's result and node id with an explicit "not visually verified". That substitute is sanctioned. Scraping the site server, curling story HTML, or driving a browser to compensate is not; visual verification belongs to the human.
 
 When a surface disagrees with what the spec declares, consult the platform's binding dispositions in `mappings/bindings/`. A disagreement the bindings call `bound` is a **platform defect for your report** — never a reason to rework the spec or to read the emitter.
 

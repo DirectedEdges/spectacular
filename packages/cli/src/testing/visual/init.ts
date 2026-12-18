@@ -1,5 +1,5 @@
 // `specs testing visual init` — scaffold testing/visual/, declaring the
-// customer-installed dependencies. The same contract as `specs storybook
+// customer-installed dependencies. The same contract as `specs site
 // init` (ADR A): we write a package.json naming Playwright, pixelmatch and
 // pngjs; the customer runs the one install this prints; the CLI ships none
 // of them and the published package gains no dependency.
@@ -14,7 +14,7 @@ import net from 'net';
 import path from 'path';
 import type { VisualWorkspace } from './paths.js';
 import { SCORING_DEFAULTS } from './ignore.js';
-import { resolveStorybookPort } from '../../storybook/port.js';
+import { resolveSitePort } from '../../site/port.js';
 
 const PACKAGE_JSON = {
   name: 'specs-visual-testing',
@@ -110,7 +110,7 @@ export async function runInit(vw: VisualWorkspace, opts: { force?: boolean }): P
  * read past by the time it matters.
  */
 async function warnIfStorybookRunning(vw: VisualWorkspace): Promise<void> {
-  const { port } = resolveStorybookPort(vw.ws);
+  const { port } = resolveSitePort(vw.ws);
   if (!(await isListening(port))) return;
   console.log(
     `! Storybook is answering on :${port}, and it mounted its static paths at boot — before this ` +

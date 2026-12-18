@@ -10,7 +10,7 @@
 import fs from 'fs-extra';
 import path from 'path';
 import { resolveSpecsLayout } from '../utilities/specsLayout.js';
-import { hostIsStale } from '../storybook/templates.js';
+import { hostIsStale } from '../site/templates.js';
 
 export interface AnalysisFact {
   /** Workspace-relative path the report lives at (or would). */
@@ -43,8 +43,8 @@ export interface AuthorStatus {
     stale: boolean | null;
   };
   posture: {
-    /** The pinned Storybook port read from storybook/package.json; null when unreadable. */
-    storybookPort: number | null;
+    /** The pinned site port read from site/astro.config.mjs; null when unreadable. */
+    sitePort: number | null;
     up: boolean;
     /**
      * True when the scaffolded host predates this CLI's templates; null when there is no
@@ -65,7 +65,7 @@ export interface StatusInputs {
   configDir?: string;
   /** The fetched-data directory (`data.directory`), when configured. */
   dataDir?: string;
-  /** The workspace root holding `storybook/` — the parent of `config/`. */
+  /** The workspace root holding `site/` — the parent of `config/`. */
   workspaceRoot: string;
   /** Probe for the Storybook port; injectable for tests. */
   probe?: (port: number) => Promise<boolean>;
@@ -94,7 +94,7 @@ export async function buildStatus(inputs: StatusInputs): Promise<AuthorStatus> {
     }),
   ) as Record<(typeof AUTHORING_REPORTS)[number], AnalysisFact>;
 
-  const port = readPinnedStorybookPort(inputs.workspaceRoot);
+  const port = readPinnedSitePort(inputs.workspaceRoot);
   const probe = inputs.probe ?? probePort;
 
   return {
@@ -115,9 +115,9 @@ export async function buildStatus(inputs: StatusInputs): Promise<AuthorStatus> {
       stale: inputs.cacheStale ?? null,
     },
     posture: {
-      storybookPort: port,
+      sitePort: port,
       up: port !== null && (await probe(port)),
-      hostStale: hostIsStale(path.join(inputs.workspaceRoot, 'storybook')),
+      hostStale: hostIsStale(path.join(inputs.workspaceRoot, 'site')),
     },
   };
 }
@@ -160,17 +160,15 @@ function newestMtime(dir: string): number {
 }
 
 /**
- * The pinned port from storybook/package.json's `storybook` script (`-p <port>`).
+ * The pinned port from site/astro.config.mjs (`port: <port>`).
  * Read, never guessed — probing a default port and declaring the posture down is
  * the recorded failure this ordering exists to prevent.
  */
-export function readPinnedStorybookPort(workspaceRoot: string): number | null {
-  const pkgPath = path.join(workspaceRoot, 'storybook', 'package.json');
-  if (!fs.existsSync(pkgPath)) return null;
+export function readPinnedSitePort(workspaceRoot: string): number | null {
+  const configPath = path.join(workspaceRoot, 'site', 'astro.config.mjs');
+  if (!fs.existsSync(configPath)) return null;
   try {
-    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as { scripts?: Record<string, string> };
-    const script = pkg.scripts?.storybook ?? '';
-    const match = script.match(/-p\s+(\d+)/);
+    const match = fs.readFileSync(configPath, 'utf-8').match(/\bport:\s*(\d+)/);
     return match ? Number(match[1]) : null;
   } catch {
     return null;

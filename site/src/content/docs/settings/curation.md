@@ -83,6 +83,6 @@ This setting is about one component reaching for a *separate* component that liv
 
 Turning `includeDependencies` off, or unchecking components by hand, can leave a spec referring to a component that was never generated. A hand-unchecked component stays unchecked across later scans, because `preserveManualSelections` defaults to `true`.
 
-Nothing breaks loudly. No error, no failed build, no red Storybook. The generated React and Web Components code just leaves those pieces out — where the brand logo should appear, there is an empty box.
+Nothing breaks loudly. No error, no failed build, no red page. The generated React and Web Components code just leaves those pieces out — where the brand logo should appear, there is an empty box.
 
 Narrow the selection deliberately, and expect to find the empty boxes.

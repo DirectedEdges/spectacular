@@ -4,7 +4,7 @@
 // own opinion: which steps a workspace has, and — for `run` — which step a
 // changed file belongs to.
 import path from 'path';
-import type { Workspace } from '../storybook/workspace.js';
+import type { Workspace } from '../site/workspace.js';
 import { STEPS, OPT_IN, type Step } from './steps.js';
 import { STEP_IDS, StepError, type StepId } from './types.js';
 
@@ -123,7 +123,7 @@ export interface Entry {
  * Which step a changed file belongs to, or null when nothing watches it.
  *
  * The earliest step in the plan wins: a spec change matches both `react` and
- * `storybook`, and starting at `react` is what makes the publish see the new
+ * `site`, and starting at `react` is what makes the publish see the new
  * emission rather than the one before it.
  *
  * Note what this deliberately does *not* do: ignore paths that some step

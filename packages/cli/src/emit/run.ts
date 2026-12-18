@@ -22,6 +22,7 @@ import { resolveKindScope, describeKindScope, KindScopeConflict } from '../utili
 import { ERROR_CODES } from '../utilities/errorCodes.js';
 import { watchLoop } from '../utilities/watchLoop.js';
 import { pruneOrphans } from './prune.js';
+import { warnIfOwned } from '../site/owner.js';
 
 // Editors commonly write a file two or three times per save, and a config edit
 // re-emits the whole catalogue — so a short debounce turns one Cmd-S into
@@ -364,6 +365,9 @@ async function watchAndEmit(run: EmitRun, options: EmitOptions): Promise<never> 
  * `--watch` the process stays alive instead, re-emitting on every spec change.
  */
 export async function runEmitters(run: EmitRun, options: EmitOptions): Promise<never> {
+  // A live `specs run` / `site dev` re-emits this same target on every save —
+  // a manual run under it can race that. Warn and proceed (specs#1155).
+  warnIfOwned(process.cwd(), `specs ${run.label}`);
   if (options.watch) return watchAndEmit(run, options);
 
   try {

@@ -11,7 +11,7 @@ hook blocks it).
 
 - **Every `src/` directory is lowercase, and names a feature or a stage** —
   `analyze/`, `cache/`, `emit/`, `fetch/`, `generate/`, `render/`, `scan/`,
-  `storybook/`, `testing/visual/`, `transforms/css/values/`. A feature folder is
+  `site/`, `testing/visual/`, `transforms/css/values/`. A feature folder is
   named for its command, not for the plural of what it holds — `analyze/`, not
   `analyzers/`. `src/commands/` holds one file per command, named for the command;
   anything a command needs beyond registration and argument parsing lives in the
@@ -164,7 +164,7 @@ hook blocks it).
   regenerable data cache.
 - **`fetch` is the only consumer of a source's file key**, which is why
   `normalizeSources` validates and resolves every `data.sources.*.key` instead of
-  `ConfigLoader` doing it: the bridge and Storybook read aliases and `fetch`
+  `ConfigLoader` doing it: the bridge and the site read aliases and `fetch`
   lists, never keys. It takes a key or a pasted URL — the same resolution
   `--source` uses — and collects every unusable key so one run names them all
   rather than failing at the first. The check precedes the first request because
@@ -197,8 +197,8 @@ the work lives in the feature folder.
 | `bridge` | start/stop/status for the daemon |
 | `version` | Spec workspace versioning: diff/history/bump/restore/premerge/report over `src/version/`. Free tier |
 | `skills` | Emits the canonical premerge/release orchestration skills into `.claude/skills/` |
-| `storybook` | Scaffold the host (`init`) and rewrite what it shows (`publish`, `dev`) over `src/storybook/` |
-| `testing visual` | Visual testing over the emitted Storybook (`src/testing/visual/`): manifest → baseline/shoot → diff → report, fidelity (vs Figma exports) or regression (vs accepted renders). Kind-aware keying throughout; compositions advisory. Playwright/pixelmatch/pngjs are the customer's install in `testing/visual/` (`init` scaffolds it), never CLI deps. Baseline capture only runs when named — no trigger, no staleness model, provenance only |
+| `site` | Scaffold the Astro host (`init`), rewrite what it shows (`publish`, `dev`), and build the static output (`build`) over `src/site/`. `specs storybook` is a deprecated alias for one release |
+| `testing visual` | Visual testing over the emitted site (`src/testing/visual/`): manifest → baseline/shoot → diff → report, fidelity (vs Figma exports) or regression (vs accepted renders). Kind-aware keying throughout; compositions advisory. Playwright/pixelmatch/pngjs are the customer's install in `testing/visual/` (`init` scaffolds it), never CLI deps. Baseline capture only runs when named — no trigger, no staleness model, provenance only |
 | `audit` | Deprecated; an inline alias in `index.ts` that rewrites argv to `scan`. The one command with no file of its own |
 
 - **Nothing removes a spec folder.** `generate` overwrites what it produces and
@@ -218,34 +218,34 @@ the work lives in the feature folder.
   `perComponentOutput` (basename, extension follows the run's format) so the
   command can name those files — output appearing unannounced in a spec folder
   reads as corruption.
-- **A component is a folder in the Storybook sidebar, and `storybook/concerns/components/navTitle.ts`
-  has to name that folder exactly the way the emitters do.** A disagreement with
-  `storyTitle` in the other repo's `from-specs` splits one component into two
-  sidebar folders, with the platform pages in one and the spec and testing pages
-  in the other, and nothing errors. Both sides have tests naming the same cases;
-  the normalization is three rules — collapse `" / "`, drop a segment that
-  sanitizes to an empty id part, fall back to the folder key. The visual
-  manifest's story join is the second place that agreement matters:
-  `testing/visual/shoot.ts`'s `titleCandidates` matches the platform leaf first
-  and keeps the pre-leaf spellings, because a workspace's emitted trees are only
-  as new as its last transform run.
-- **The sidebar order cannot be published, so the preview template carries its own
-  copy.** Storybook's indexer pulls `options.storySort` out of the preview file's
-  AST and `eval`s the function on its own, which means an identifier, an import, a
-  module constant or a TypeScript annotation all fail — the first two with
-  `Parameter 'options.storySort' should be defined inline`, at boot, taking the
-  whole instance with them. The order is a literal inside that function, and
-  `concerns/components/index.ts` exports `viewLeaves()` for no reason except to
-  let a test hold the two copies to the same names.
-- **The host's `staticDirs` are decided once, at boot, and every one of them is
-  conditional on the directory existing then.** A directory a command creates
-  later is never served, however correct everything downstream is — the visual
-  report page publishes, lists in `index.json`, and 404s on its own data. Three
-  places say so rather than one, because no single one of them can see the whole
-  sequence: `testing visual init` when it creates the directory under a live
-  host, `testing visual diff` when it requests the page's data path after
-  publishing it, and the template itself at boot when a published page has no
-  directory to mount.
+- **A component's nav identity comes from `site/concerns/components/navTitle.ts`,
+  and it has to name the component exactly the way the emitters do.** A
+  disagreement with `storyTitle` in the other repo's `from-specs` splits one
+  component's pages from its stories, and nothing errors. Both sides have tests
+  naming the same cases; the normalization is three rules — collapse `" / "`,
+  drop a segment that sanitizes to an empty id part, fall back to the folder
+  key. The visual manifest's story join is the second place that agreement
+  matters: `testing/visual/shoot.ts`'s `titleCandidates` matches the platform
+  leaf first and keeps the pre-leaf spellings, because a workspace's emitted
+  trees are only as new as its last transform run. Story ids stay Storybook's
+  derivation — the emitters pin an `id:` on every meta, `site/storyIndex.ts`
+  reads it, and the manifest, the diff reports, and `visual-ignore.yaml` all
+  key off those ids.
+- **Routes, nav, and the story index are generated by publish, from concern
+  output.** A concern's page files carry route declarations; `site/publish.ts`
+  turns the collected routes into `src/pages/` (thin Astro files), `src/islands/`
+  (one React entry per route — shell plus page, so a page hydrates as one
+  island), `content/nav.json` (what the scaffolded shell renders), and the
+  story index (`public/index.json` for the visual shoot, `content/storyIndex.json`
+  for the `/story/` route). A scoped `publish <concern>` still BUILDS every
+  concern and only writes the selected folder, because the routes are derived
+  from all of them.
+- **The workspace data mounts are served per request, never resolved at boot.**
+  The scaffolded `astro.config.mjs` checks the directory on every request for
+  `/specs`, `/assets/*`, and `/baselines`, so a directory a command creates
+  under a running server — a first visual report, a first icon fetch — is
+  served on the next reload. `specs site build` copies the same mounts into
+  `dist/`, which is what makes the static output self-contained.
 
 ## Key nodes
 
@@ -262,7 +262,7 @@ the work lives in the feature folder.
 | `src/utilities/` | The 15 modules more than one feature imports — the layout seam, the payload format (`sectionedFile` + `payloadSplit` + `payloadRead`, one on-disk format in three files), the key derivations, the exit-code contract, the watch loop, the dev-status vocabulary. Entry rule above; it is not a catch-all |
 | `src/transforms/` | Open counterparts of transform modules (see drift note below). Root holds what more than one transformer or a command uses — `states.ts`, `naming.ts`, `writeAtomic.ts`, `examples.ts`, `externalWrites.ts`, the registry; everything only the stylesheet needs is under `css/` |
 | `src/transforms/css/` | The stylesheet transformer, in four stages: `values/` (spec value → CSS value), `style/` (spec style key → declarations, one module per property family), `analysis/` (what the spec says about its elements), `sheet/` (declarations → a stylesheet). A module imports from a stage above it, never below. `css/README.md` is the map (specs#691) |
-| `src/storybook/` | The host and what it shows. `templates/` is inert text — never imported, read off disk and written into the customer's workspace — and `init` owns `.storybook/`, which publish never touches. `concerns/` is one folder per sidebar section, each declaring `detect` and `build`, iterated in registry order by `publish.ts`, which rewrites a concern's folder wholesale and withholds any page a `content-overrides/` twin shadows. `concerns/components/` is the only concern that writes pages for specs rather than for a section: the views under a component the emitters do not emit — Overview (interactive spec resolution plus the component's dependency butterfly, baked from api/variants, the foundations analysis and the dependencies analysis), API, Variants, and a testing page per platform per baseline. `templates/lib/` is the shared page-component library — one file per component (the dependency butterfly with its contract, table primitives, chips and pills, concept-named colors, text styles, nav helpers) — emitted once by the components concern at `content/components/lib/` and imported by the overview runtime and the analysis pages |
+| `src/site/` | The host and what it shows. `templates/` is inert text — never imported, read off disk and written into the customer's workspace: `scaffold/` is what `init` owns (the Astro config with the data mounts and publish-on-change, the layout, the shell, the `/story/` route), `pages/` and `lib/` are what publish writes under `content/`. `concerns/` is one folder per section — home, foundations, analysis, components, testing — each declaring `detect` and `build`, iterated in registry order by `publish.ts`, which rewrites a concern's folder wholesale, withholds any page a `content-overrides/` twin shadows, and generates the routes, nav, and story index from the collected route declarations. `concerns/components/` writes per-spec pages: Overview (interactive spec resolution, its dependency butterfly, the stage's Show code viewer) and Visual Test Cases (React fidelity). `templates/lib/` is the shared page library — the page chrome (`page.tsx`), the Shiki code viewer (`code.tsx`), the dependency butterfly, table primitives, chips and pills, colors, text styles, nav helpers, the accessibility primitives (`a11y.tsx`), the CSF composer (`csf.ts`) — emitted once at `content/components/lib/` and imported by the pages and the scaffold's story route. **Accessibility lives in those primitives, not at the call sites**: `DataTable` puts the table roles on the cells a page hands it, and `a11y.tsx` owns the screen-reader-only text and the skip link. A new page inherits both by composing `A11Y_CSS` into its `LIB_CSS` alongside `COLOR_CSS` and `TEXT_CSS`, which every page already does |
 | `src/skills/` | The skill set a customer's agent runs, shipped from this package as text assets and written into `.claude/skills/` by `specs skills install`. One `.md` per skill, plus the authoring layers beside them: `rules/*.yaml` (judgment at one schema node), `references/*.md` (a mechanism spanning several), `templates/*.yaml` (what a spec start copies). `src/skills/ARCHITECTURE.md` is the map — the layers and which one a new fact belongs in, the obligation vocabulary, the delivery path, and the roster |
 | `src/pipeline/` | **The chain seam** (ADR-101). `steps.ts` is the single place the order lives — each step declares `inputs`, `outputs`, `active` and a `run` that calls a command's `runX()` function in-process, never a subprocess, which is what holds the license to one check per run. `plan.ts` answers which steps a workspace has and which step a changed file enters at; `drive.ts` is the two drivers; `chainCommand.ts` is the flags, option mapping and failure report `build` and `run` share, so the pair cannot drift on what they accept. A step runs whole or scoped by `--components`, except `analyze`, which always reads the whole catalogue because every analyzer's `finalize()` writes a catalogue-wide report |
 | `src/utilities/specsLayout.ts` | **The layout seam.** `resolveSpecsLayout` (reads, legacy-aware) / `writeLayout` (always current) / `specFolderNames` / `dirFor(kind)` / `analysisDir()`. Emitted trees mirror it: `<tree>/src/<kind-dir>/<Name>` |
@@ -341,11 +341,8 @@ Repo-root `npm test`; invoke the built CLI as `node
 packages/cli/dist/specs.js` (watcher keeps it fresh). License integration
 tests are placeholder-only (skipped without `ANOVA_TEST_KEY_*` env).
 
-## Known drift (as of 2026-12-04)
+## Known drift (as of 2026-12-14)
 
-- `packages/cli/CLAUDE.md` (May 11) is badly stale: claims an MCP server,
-  directory-per-command layout, `Component.fromRestApi`, a working
-  `specs.config.yaml`, and lists half the commands. Prefer this file.
 - `src/transforms/` holds open counterparts of from-specs modules in the
   other repo — deliberately unsynced; which side is authoritative is an open
   cross-repo question.

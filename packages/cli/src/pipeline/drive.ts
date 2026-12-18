@@ -11,8 +11,10 @@
 // process per step throws that away every time.
 import fs from 'fs-extra';
 import path from 'path';
-import { resolveWorkspace, type Workspace } from '../storybook/workspace.js';
-import { serveStorybook } from '../storybook/serve.js';
+import { resolveWorkspace, type Workspace } from '../site/workspace.js';
+import { serveSite } from '../site/serve.js';
+import { assertPortFree, claimOwner, releaseOwner } from '../site/owner.js';
+import { resolveSitePort, scaffoldedPort } from '../site/port.js';
 import type { Step, StepContext } from './types.js';
 import { StepError } from './types.js';
 import { entryFor, fromEntry, resolvePlan, watchPaths, writtenBy, type PlanOptions } from './plan.js';
@@ -141,6 +143,9 @@ export async function build(workspace: Workspace, options: DriveOptions = {}): P
 
 /** `specs run` — one pass, then watch. Returns only if setup fails. */
 export async function run(workspace: Workspace, options: DriveOptions = {}): Promise<number> {
+  // One owner per workspace: a second run (or a site dev) racing this one's
+  // re-emits is how stale output overwrites current output (specs#1155).
+  if (!options.dryRun) claimOwner(workspace.root, 'specs run');
   const plan = resolvePlan(workspace, options);
   const components = options.components ?? [];
   const context: StepContext = {
@@ -176,20 +181,30 @@ export async function run(workspace: Workspace, options: DriveOptions = {}): Pro
   console.log('');
   await runSteps(plan.steps, context, '');
 
-  // Storybook comes up once the content it serves is current, so it never
-  // starts against a half-written tree. Skipping the storybook step skips the
+  // The site comes up once the content it serves is current, so it never
+  // starts against a half-written tree. Skipping the site step skips the
   // server with it — asking not to publish and getting a server anyway would be
   // a server showing content nothing is maintaining.
-  const storybookChild = plan.steps.some(step => step.id === 'storybook')
-    ? serveStorybook(workspace, 'specs run')
-    : null;
-  if (storybookChild) {
-    const stop = () => {
-      storybookChild.kill('SIGINT');
-      process.exit(0);
+  const servesSite = plan.steps.some(step => step.id === 'site');
+  if (servesSite) {
+    const port = scaffoldedPort(workspace) ?? resolveSitePort(workspace).port;
+    if (port) await assertPortFree(port, 'specs run');
+  }
+  const siteChild = servesSite ? serveSite(workspace, 'specs run') : null;
+  if (siteChild) {
+    const stop = (code = 0) => {
+      siteChild.kill('SIGINT');
+      releaseOwner(workspace.root);
+      process.exit(code);
     };
-    process.on('SIGINT', stop);
-    process.on('SIGTERM', stop);
+    process.on('SIGINT', () => stop());
+    process.on('SIGTERM', () => stop());
+    // The server dying ends the run: a watcher emitting into a site nobody
+    // serves is an orphan overwriting current output (specs#1155).
+    siteChild.on('exit', (code) => {
+      console.warn('[specs run] site server exited — stopping with it.');
+      stop(code ?? 0);
+    });
   }
 
   const watched = watchPaths(plan, workspace);
@@ -245,14 +260,14 @@ export async function run(workspace: Workspace, options: DriveOptions = {}): Pro
         console.log(`[specs run] ${added.join(' and ')} ${added.length === 1 ? 'is' : 'are'} back — added to the chain`);
       }
 
-      // Storybook decides which platform trees to glob when it boots, and never
-      // again — `main.ts` runs `existsSync` once. So a tree that appears while
-      // the server is up gets emitted by the chain and shown by nobody, which
-      // reads as the emit having silently failed. The chain cannot fix that from
-      // here; say what will.
+      // The story route's module globs are read when the server boots. A tree
+      // that appears while the server is up gets emitted by the chain, and the
+      // pages show it on publish — but the story modules may need a restart to
+      // enter the glob. Say what will fix it rather than letting the emit read
+      // as silently failed.
       const platformChanged = [...added, ...dropped].some(id => id === 'react' || id === 'webcomponents');
-      if (platformChanged && storybookChild) {
-        console.log('[specs run] Storybook reads which platform trees to show once, at startup — restart `specs run` for this to appear in it');
+      if (platformChanged && siteChild) {
+        console.log('[specs run] A platform tree appeared or vanished — restart `specs run` if its stories do not show.');
       }
     }
 

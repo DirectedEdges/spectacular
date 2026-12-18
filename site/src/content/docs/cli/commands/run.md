@@ -10,7 +10,7 @@ It is [`specs build`](/cli/commands/build/) — the same chain, the same steps, 
 
 ```bash
 specs run                        # the whole workspace
-specs run --skip storybook       # watch, but leave Storybook out
+specs run --skip site            # watch, but leave the site out
 specs run --skip analyze         # watch, without re-running the analysis reports
 specs run --dry-run              # print the plan and what it would watch
 ```
@@ -21,13 +21,13 @@ The point of the chain is that a change enters at one step and everything after 
 
 | You change | It starts at | So this runs |
 |---|---|---|
-| `data/<alias>.file/` — you ran `specs fetch` | `scan` | scan → generate → analyze → react, webcomponents → storybook |
-| `data/<alias>.manifest.md` — you ticked a checkbox | `generate` | generate → analyze → react, webcomponents → storybook |
-| `data/<alias>.variables.json`, `<alias>.styles.json` | `analyze` | analyze → react, webcomponents → storybook |
-| `assets/icons/` — you ran `specs fetch --only <alias>,icons` | `react`, `webcomponents` | react, webcomponents → storybook |
-| `specs/components/Alert/api.yaml` | `analyze` | analyze → react, webcomponents → storybook, **for Alert only** |
-| `config/` — a convention or setting | `scan` | scan → generate → analyze → react, webcomponents → storybook, for everything |
-| `storybook/content-overrides/` | `storybook` | storybook publish |
+| `data/<alias>.file/` — you ran `specs fetch` | `scan` | scan → generate → analyze → react, webcomponents → site |
+| `data/<alias>.manifest.md` — you ticked a checkbox | `generate` | generate → analyze → react, webcomponents → site |
+| `data/<alias>.variables.json`, `<alias>.styles.json` | `analyze` | analyze → react, webcomponents → site |
+| `assets/icons/` — you ran `specs fetch --only <alias>,icons` | `react`, `webcomponents` | react, webcomponents → site |
+| `specs/components/Alert/api.yaml` | `analyze` | analyze → react, webcomponents → site, **for Alert only** |
+| `config/` — a convention or setting | `scan` | scan → generate → analyze → react, webcomponents → site, for everything |
+| `site/content-overrides/` | `site` | site publish |
 
 A spec change is narrowed to the component it is inside. A `config/` change is not: one file there decides the shape of every component's output. Deleting a spec folder is not narrowed either — a pass limited to one component never prunes, and the stale emitted directory is exactly what needs removing.
 
@@ -48,11 +48,11 @@ Which steps run is worked out per pass, not once at startup. Delete `react/` mid
 Every pass prints what it decided before it does it:
 
 ```
-[specs run] analyze → react → webcomponents → storybook publish (Alert)
+[specs run] analyze → react → webcomponents → site publish (Alert)
   ✓ analyze — 73 specs (0.8s)
   ✓ react — 1 component (0.4s)
   ✓ webcomponents — 1 component (0.3s)
-  ✓ storybook publish — 2 files changed (0.2s)
+  ✓ site publish — 2 files changed (0.2s)
 ```
 
 Note the asymmetry on that pass: `analyze` reads all 73 specs while the platform steps emit the one component that changed. That is the scoping rule, not a bug — the analysis reports describe the catalogue, so a partial one would be wrong.
@@ -95,7 +95,7 @@ One consequence worth knowing: a session holds the answer until you quit it. If 
 | `--config <path>` | A workspace whose `config/` is not in the current directory |
 | `--verbose` | Per-step detail |
 
-`--only` and `--skip` name steps — `scan`, `generate`, `analyze`, `react`, `webcomponents`, `storybook`, `render` — and cannot be combined. `specs fetch` is not a step; [`build`](/cli/commands/build/#what-is-not-in-the-chain) explains why.
+`--only` and `--skip` name steps — `scan`, `generate`, `analyze`, `react`, `webcomponents`, `site`, `render` — and cannot be combined. `specs fetch` is not a step; [`build`](/cli/commands/build/#what-is-not-in-the-chain) explains why.
 
 `--components` limits every pass except `analyze`, which always reads the whole catalogue — [`build`](/cli/commands/build/#analyze) explains why.
 
@@ -120,35 +120,35 @@ If more than one Figma file is connected, rendering is skipped too, naming them 
 
 Which connected Figma file `--render` targets, when more than one is open.
 
-## Storybook
+## The site
 
-`specs run` starts Storybook for you, once the content it serves is current, and prints where:
+`specs run` starts the site for you, once the content it serves is current, and prints where:
 
 ```
-  ✓ storybook publish — already current (0.1s)
-[specs run] Storybook starting — http://localhost:6006
+  ✓ site publish — already current (0.1s)
+[specs run] site starting — http://localhost:6006
 ```
 
-It uses the Storybook your workspace installed, through the script [`specs storybook init`](/cli/commands/storybook/#specs-storybook-init) scaffolded — your port, your flags. The CLI never ships or installs Storybook itself.
+It uses the site your workspace installed, through the config [`specs site init`](/cli/commands/site/#specs-site-init) scaffolded — your port, your config. The CLI never ships or installs the site dependencies itself.
 
-If Storybook exits — it needs Node 20.19+, and will say so — the message names it and **everything else keeps running.** The chain does not depend on the server.
+If the server exits — it needs Node 20.19+, and will say so — the message names it and **everything else keeps running.** The chain does not depend on the server.
 
-`--skip storybook` skips the server too, not just the publish step. A server showing content nothing is maintaining would be worse than no server.
+`--skip site` skips the server too, not just the publish step. A server showing content nothing is maintaining would be worse than no server.
 
-### `run` and `specs storybook dev`
+### `run` and `specs site dev`
 
-Both serve Storybook, and they share one implementation of it — the server and its index recovery live in one place, so they cannot drift.
+Both serve the site, and they share one implementation of the server, so they cannot drift.
 
-| | Starts at | Serves Storybook |
+| | Starts at | Serves the site |
 |---|---|---|
-| [`specs storybook dev`](/cli/commands/storybook/#specs-storybook-dev) | `specs/` — you generate yourself | Yes |
+| [`specs site dev`](/cli/commands/site/#specs-site-dev) | `specs/` — you generate yourself | Yes |
 | `specs run` | `data/` — the whole chain | Yes |
 
-`specs storybook dev` remains the right choice when Storybook is what you're working on and you'd rather run `generate` by hand. `specs run` is the one command for everything.
+`specs site dev` remains the right choice when the site is what you’re working on and you’d rather run `generate` by hand. `specs run` is the one command for everything.
 
 ## See Also
 
 - [`build`](/cli/commands/build/) — the same chain, once, for CI
-- [`storybook`](/cli/commands/storybook/) — the Storybook-scoped watch loop
+- [`site`](/cli/commands/site/) — the site-scoped watch loop
 - [Analyze](/cli/analyze/) — what the `analyze` step measures
 - [Curation](/settings/curation/) — what `preserveManualSelections` does

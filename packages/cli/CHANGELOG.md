@@ -9,7 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A theme panel in the site's left nav sets the mode of every example.** The swatch-book icon opens it, with one control per variable collection carrying more than one mode — segmented where the options fit the column, a dropdown where they do not. The selection dresses the component and composition stages and the directory cards, lasts the browser session, and starts each session at every collection's default. No configuration: the controls come from the collections themselves, and a `modes.collections` list from an earlier release is no longer read.
+- **`stage.surfaceColor` in `conventions/site.yaml` paints the stages with the library's own surface**, behind their dot grid. It names a variable rather than a colour, so the surface follows whichever mode the reader picked; a name the generated stylesheet does not declare is ignored with a warning naming both spellings.
+- **`stage.darkMode` puts a light/dark button on the stage**, flipping the collection it names between its default and its dark mode. It and the theme panel drive one selection, so either moves the other.
+- **A component or composition's stage controls are an icon bar at its bottom right** — dark mode, spacing, code — each naming itself on hover, each showing the same blue for on that a selected value takes in the props panel.
+- Component pages carry a Show code viewer on the stage: the JSX for the configuration the props panel is driving, slot-filled content included, highlighted by Shiki in the VS Code dark theme.
+- The Foundations landing page's Props, Tokens and Slots cards show the names occurring most often in each, as pills, instead of a count.
+
+### Fixed
+
+- **A composed instance a variant reveals keeps its own layout.** The reveal rule restores the display the target component declares on its own root, read from that component's spec, instead of assuming `block` — an instance whose root is a flex row stacked its children wherever a variant brought it into view, because the host's rule outranks the target's own by a doubled class and the variant's qualifiers.
+- **A glyph with no name paints nothing.** Its mask falls back to a transparent image rather than `none`, which means *do not mask* and revealed the full `currentColor` box; an empty icon name now resolves to no icon rather than to an asset URL with an empty slug.
+
 ### Changed
+
+- **A composed instance's children-layout styles reach its content.** A gap, wrap, cross-axis alignment or justification declared on an instance now emits against the target component's own slot wrapper — the box the content actually lands in — rather than the instance root, which holds that wrapper and nothing else. A wrapping card grid gets its gutters and a bottom-aligned header row aligns, where both previously emitted CSS that governed one box and did nothing.
+- **`specs site build` survives whatever sits in a mounted directory.** The static copy no longer walks symlinks or carries `node_modules`, so a self-referential link under `testing/visual/` stops aborting the build with "too many levels of symbolic links."
+- **One owner per workspace.** `specs run` and `specs site dev` record themselves in a workspace pidfile and refuse to start while another is alive, naming it; the site's port is checked before anything starts; and the dev server and its watchers share one fate — either dying ends both. A narrow emit command (`react`, `webcomponents`, `site publish`) run under a live owner still runs, with one warning naming the owner and the habit that avoids racing it.
+- **A slot element establishes its own positioning context** in the emitted stylesheet, so absolutely positioned slot content anchors to the slot the way Figma anchors an absolute child to its parent frame.
+- The workspace UI is a generated Astro site at `site/`, replacing the Storybook host at `storybook/`. `specs site` (init/publish/dev/build) replaces `specs storybook`, which survives as a deprecated alias for one release; `conventions/site.yaml` replaces `storybook.yaml`, still read for one release. The site carries a Home page, Foundations (Color, Typography, Icons, Images, Tokens, Props), and Components (Inventory, Testing Status, per-component Overview and Visual Test Cases pages), plus `specs site build` for a self-contained static build at `site/dist/`. The visual shoot drives the site's `/story/` route with JSON-encoded args, so overlay values carrying `:` `;` `,` now shoot instead of deferring, and workspace data directories are served per request, so a visual report created under a running server appears without a restart.
+
+### Fixed
+
+- **The site's pages carry their meaning to a keyboard and a screen reader**, with report tables announcing their columns and sort state, the component Overview's anatomy tree and pane divider taking focus, a skip link past the navigation rail, and the palette, annotation markers and logo clearing their contrast floor. The skip link and the logo live in the scaffolded shell, so an existing workspace picks them up with `specs site init --force`.
 
 ### Removed
 

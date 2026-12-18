@@ -117,6 +117,26 @@ describe('specs validate', () => {
     expect(errors.some(f => f.path === '/anatomy/good/instanceOf')).toBe(false);
   });
 
+  it('accepts an instanceOf naming another component’s subcomponent key', () => {
+    const badge = validSpec();
+    (badge.api as Record<string, unknown>).subcomponents = {
+      reviews: { title: 'Badge / Reviews' },
+    };
+    writeSpec('components', 'badge', badge);
+    const host = validSpec();
+    (host.api as { anatomy: Record<string, unknown> }).anatomy = {
+      root: { type: 'container' },
+      label: { type: 'text' },
+      // The derived key the whole pipeline shares: parent key + capitalized block name.
+      sub: { type: 'instance', instanceOf: 'badgeReviews' },
+      bad: { type: 'instance', instanceOf: 'badgeRatings' },
+    };
+    writeSpec('components', 'host', host);
+    const errors = errorsOf(runValidate({ specsPath: specsDir }).findings);
+    expect(errors.some(f => f.path === '/anatomy/sub/instanceOf')).toBe(false);
+    expect(errors.some(f => f.path === '/anatomy/bad/instanceOf')).toBe(true);
+  });
+
   it('reports a layout element missing from anatomy', () => {
     const spec = validSpec();
     const variants = spec.variants as { default: { layout: unknown } };

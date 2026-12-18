@@ -1,7 +1,7 @@
 // `specs run` — bring the whole workspace up to date, then watch and redo
 // whichever part a change affects.
 import { Command } from 'commander';
-import { resolveWorkspace } from '../storybook/workspace.js';
+import { resolveWorkspace } from '../site/workspace.js';
 import { run } from '../pipeline/drive.js';
 import { reportFailure, toDriveOptions, withChainOptions, type ChainOptions } from '../pipeline/chainCommand.js';
 

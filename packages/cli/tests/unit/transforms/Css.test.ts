@@ -237,7 +237,7 @@ describe('CssTransformer', () => {
       it('is revealed by a variant that says so outright', async () => {
         const out = await run(tmpDir, withAriaLabel({ visible: true }), 'dsToggle');
         expect(out).toMatch(
-          /\.ds-toggle\[data-icon-only="true"\] \.ds-toggle__aria-label \{\s*display: revert-layer;/,
+          /\.ds-toggle\[data-icon-only="true"\] > \.ds-toggle__aria-label \{\s*display: revert-layer;/,
         );
       });
     });
@@ -933,8 +933,8 @@ describe('CssTransformer', () => {
       const out = await run(tmpDir, structuralVariants);
       const baseBlock = out.match(/\.ds-button__background \{[^}]*\}/)?.[0];
       expect(baseBlock).toContain('display: none');
-      expect(out).toContain('.ds-button[data-appearance="overlay"] .ds-button__background {');
-      const overlayBlock = out.match(/\.ds-button\[data-appearance="overlay"\] \.ds-button__background \{[^}]*\}/)?.[0];
+      expect(out).toContain('.ds-button[data-appearance="overlay"] > .ds-button__background {');
+      const overlayBlock = out.match(/\.ds-button\[data-appearance="overlay"\] > \.ds-button__background \{[^}]*\}/)?.[0];
       expect(overlayBlock).toContain('display: block');
     });
 
@@ -948,7 +948,7 @@ describe('CssTransformer', () => {
           { configuration: { compact: true }, layout: [{ root: ['label'] }] },
         ],
       });
-      const compactIcon = out.match(/\.ds-button\[data-compact\] \.ds-button__icon \{[^}]*\}/)?.[0];
+      const compactIcon = out.match(/\.ds-button\[data-compact\] > \.ds-button__icon \{[^}]*\}/)?.[0];
       expect(compactIcon).toContain('display: none');
     });
 

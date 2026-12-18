@@ -50,7 +50,7 @@ packages/
 │       ├── types/               # TypeScript types
 │       ├── writers/             # Output writers
 │       ├── utilities/           # Shared helpers, owned by no one feature
-│       ├── <feature>/           # cache, emit, fetch, pipeline, render, storybook,
+│       ├── <feature>/           # cache, emit, fetch, pipeline, render, site,
 │       │                        #   testing, transforms, version — a command's work
 │       └── figma-shim.ts        # Figma API shim for Node.js context
 adr/                             # Architecture Decision Records

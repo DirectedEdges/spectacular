@@ -4,7 +4,7 @@ title: "testing visual"
 
 <script>document.querySelector('#_top').insertAdjacentHTML('beforeend',' <span class="sl-badge experimental-badge">Experimental</span>')</script>
 
-Pixel-diffs your emitted Storybook against Figma exports (fidelity) or against the renders you last accepted (regression). [The Testing section](/testing/) covers what you get and how the stages fit together; this page is the command reference.
+Pixel-diffs your emitted components against Figma exports (fidelity) or against the renders you last accepted (regression). [The Testing section](/testing/) covers what you get and how the stages fit together; this page is the command reference.
 
 The CLI never ships a browser: `init` writes a `package.json` declaring Playwright, pixelmatch and pngjs, and you run the one install in your own workspace.
 
@@ -15,7 +15,7 @@ specs testing visual init                        # scaffold testing/visual/, onc
 specs testing visual manifest [--check]          # payloads + specs + contracts → manifest
 specs testing visual status                      # which baselines exist
 specs testing visual baseline                    # capture Figma exports — only when you ask
-specs testing visual shoot [--target <t>]        # screenshot the running Storybook
+specs testing visual shoot [--target <t>]        # screenshot the running site
 specs testing visual diff [--against accepted]   # score pairs, write the report
 specs testing visual report                      # regenerate report views
 specs testing visual accept --components <k...>  # promote renders into the regression baseline
@@ -26,7 +26,7 @@ Every form accepts `--config <path>` for a workspace whose `config/` is not in t
 
 ## Platforms
 
-`shoot`, `diff`, `accept` and the bare command take `--target <react|webcomponents>`, defaulting to `react`. One Storybook serves both platforms' stories, so the target picks a story-title prefix rather than a server — but each platform keeps its own renders, diffs, accepted baselines and report.
+`shoot`, `diff`, `accept` and the bare command take `--target <react|webcomponents>`, defaulting to `react`. One site serves both platforms’ stories, so the target picks a story-title prefix rather than a server — but each platform keeps its own renders, diffs, accepted baselines and report.
 
 A stage never does both platforms at once. Measuring both means two calls:
 
@@ -104,9 +104,9 @@ Recapture the scope even where baselines exist — the recapture path after a de
 
 ## `specs testing visual shoot`
 
-Screenshots the Storybook render for every shootable variant on a pool of parallel browser pages, recording exactly how each pair was produced (story, URL, join kind). Needs the Storybook running ([`specs storybook dev`](/cli/commands/storybook/)) and the customer-installed Playwright.
+Screenshots the site’s story route for every shootable variant on a pool of parallel browser pages, recording exactly how each pair was produced (story, URL, join kind). Needs the site running ([`specs site dev`](/cli/commands/site/)) and the customer-installed Playwright.
 
-Renders are pinned to each variant's authored width — Figma constrains a fill root by the frame it sits in, and Storybook has no equivalent, so an unpinned render measures the viewport instead of the component. Compositions also pin height when the frame's vertical sizing is fixed. If the running Storybook's index doesn't match the manifest, the shoot warns — a stale server measures old code and would read as a pass.
+Renders are pinned to each variant's authored width — Figma constrains a fill root by the frame it sits in, and the story route has no equivalent, so an unpinned render measures the viewport instead of the component. Compositions also pin height when the frame's vertical sizing is fixed. If the running site’s index doesn’t match the manifest, the shoot warns — a stale server measures old code and would read as a pass.
 
 ### `--components <keys...>`
 
@@ -118,7 +118,7 @@ Parallel pages (default 8).
 
 ### `--port <port>`
 
-The Storybook port, for this run. Default: [`host.port` in `conventions/storybook.yaml`](/schema/conventions/#host), else the scaffolded npm script, else `6006` — the same resolution `specs storybook dev` serves on.
+The site port, for this run. Default: [`host.port` in `conventions/site.yaml`](/schema/conventions/#host), else the scaffolded Astro config, else `6006` — the same resolution `specs site dev` serves on.
 
 ### `--target <react|webcomponents>`
 
@@ -230,4 +230,4 @@ specs testing visual diff --components badge
 
 - [Testing Overview](/testing/) — the two questions, the stages, and the report pages
 - [Testing Getting Started](/testing/getting-started/) — the first run, step by step
-- [`specs storybook`](/cli/commands/storybook/) — the host the shoot runs against, and where the report pages publish
+- [`specs site`](/cli/commands/site/) — the host the shoot runs against, and where the report pages publish

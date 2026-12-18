@@ -4,7 +4,7 @@
 // chain can do — ordering, deciding what a change affects, suppressing a step's
 // own writes — reads those declarations rather than knowing about any particular
 // command.
-import type { Workspace } from '../storybook/workspace.js';
+import type { Workspace } from '../site/workspace.js';
 
 /**
  * The steps, in the order they depend on each other.
@@ -19,7 +19,7 @@ export const STEP_IDS = [
   'analyze',
   'react',
   'webcomponents',
-  'storybook',
+  'site',
   'render',
 ] as const;
 
@@ -86,7 +86,7 @@ export interface Step {
    * An inactive step used to be dropped before anything could report it, so a
    * chain missing half its steps read as a broken run rather than as a workspace
    * that has not got there yet. Written as the condition, not the remedy —
-   * "nothing scaffolded", not "run storybook init".
+   * "nothing scaffolded", not "run site init".
    */
   inactiveBecause(workspace: Workspace): string;
   /** Paths that, when changed, mean this step should run. */
