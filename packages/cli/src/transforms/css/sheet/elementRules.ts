@@ -78,6 +78,16 @@ export function isGlyphLike(elemType: string | undefined): boolean {
   return elemType === 'glyph' || elemType === 'vector';
 }
 
+/**
+ * A mask that hides the element it is applied to.
+ *
+ * CSS has no keyword for "mask everything out" — `none` means *do not mask*,
+ * which reveals the glyph's solid `currentColor` box rather than hiding it. A
+ * fully transparent image is the only spelling, and it is what a glyph falls
+ * back to while `--glyph` is unset.
+ */
+export const EMPTY_MASK = 'linear-gradient(transparent, transparent)';
+
 /** Declarations that only mean something on an element that generates a box. */
 const BOX_DECL = /^(width|height|min-width|min-height|max-width|max-height|flex|align-self|padding|margin):/;
 

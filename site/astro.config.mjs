@@ -295,6 +295,7 @@ export default defineConfig({
                 { label: 'skills', slug: 'cli/commands/skills' },
                 { label: 'authoring.primer', slug: 'cli/skills/authoring-primer' },
                 { label: 'component.author', slug: 'cli/skills/component-author' },
+                { label: 'component.author.textbox', slug: 'cli/skills/component-author-textbox', badge: experimental },
                 { label: 'guidelines.propose', slug: 'cli/skills/guidelines-propose' },
                 { label: 'icons.setup', slug: 'cli/skills/icons-setup' },
                 { label: 'images.setup', slug: 'cli/skills/images-setup' },

@@ -5,8 +5,8 @@ import { coversParent } from '../analysis/layoutQueries.js';
 import { toKebab } from '../../naming.js';
 import { composedSelector, elemSelector, rootSelector, splitChildrenLayout } from './selectors.js';
 import {
-  TEXT_PROPERTIES, backgroundImageDecls, gradientRingRule, inlineBlockIfBoxed, isGlyphLike, overlapRule,
-  preserveLineBreaks,
+  TEXT_PROPERTIES, EMPTY_MASK, backgroundImageDecls, gradientRingRule, inlineBlockIfBoxed, isGlyphLike,
+  overlapRule, preserveLineBreaks,
 } from './elementRules.js';
 import { imageRoleTakesFill, imageElementFitDecls } from './imageRole.js';
 import { decorationIsHitTransparent, DECORATION_HIT_DECL } from './decorationRole.js';
@@ -42,7 +42,70 @@ export interface DefaultBlockResult {
 export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult {
   const { componentClass, rootAs, tokensFormat, elemTypes, elemRoles, images, facts, apiProps } = input;
   const rootSel = rootSelector(componentClass, rootAs);
-  const { defaultElements, parentOf, needsRelative, structuralKeys, consumedByCollapse, collapseControl } = facts;
+  const {
+    defaultElements, parentOf, needsRelative, structuralKeys, consumedByCollapse,
+    collapseControl, controlElement,
+  } = facts;
+
+  /**
+   * Whether this element's whole content in the spec is other elements.
+   *
+   * True only where it has at least one child and carries no text of its own,
+   * which is what makes "nothing rendered inside it" the same as "it has
+   * nothing to show".
+   */
+  const holdsOnlyElements = (elemKey: string): boolean => {
+    let hasChild = false;
+    for (const parent of parentOf.values()) if (parent === elemKey) { hasChild = true; break; }
+    if (!hasChild) return false;
+    const elem = defaultElements[elemKey] ?? {};
+    if (elem.content !== undefined) return false;
+    // Out of flow, and inside a control. Both conditions earn their place.
+    //
+    // In-flow is excluded because a box with nothing in it is often the point:
+    // a checkbox's own box holds a check glyph that hides when unselected, and
+    // the box must still draw its border. Hiding those made unselected
+    // checkboxes vanish.
+    //
+    // Inside a control is excluded elsewhere because a positioned empty box is
+    // often the point too: a slider's track, a card's overlay, a scrim. The
+    // harm being fixed is specific — an affordance group pinned over a field
+    // masks the value as it is typed, because it paints a surface across the
+    // control with nothing in it.
+    const position = ((elem.styles ?? {}) as Record<string, unknown>).position;
+    if (position !== 'ABSOLUTE' || !collapseControl) return false;
+    for (let p = parentOf.get(elemKey); p; p = parentOf.get(p)) {
+      if (p === collapseControl) return true;
+    }
+    return false;
+  };
+
+  /**
+   * The sizing a control takes, which is not the sizing its layer declared.
+   *
+   * A value layer is a text run: its width and height are where the sample text
+   * happened to end, measured in a design at one width. A control is not a text
+   * run — it takes the space the things beside it leave, and its height comes
+   * from the box it sits in. Emitting the layer's own box made a field reserve
+   * dead space to one side of a fixed-width input, and a shorter field than its
+   * own minimum.
+   *
+   * So the control fills its track and the declared box is dropped. Everything
+   * else the layer declares — its colour, its typography, its alignment — is
+   * the field's text styling and is kept exactly.
+   */
+  const controlStyles = (elemKey: string, styles: Record<string, unknown>) => {
+    if (!controlElement || elemKey !== controlElement || controlElement === collapseControl) {
+      return styles;
+    }
+    // `visible` goes too. The layer's visibility says whether the design shows
+    // that TEXT — a value layer gives way to a placeholder layer, and a design
+    // drawing its empty state hides it outright — while the control is the
+    // field itself and is always there. Honouring it emitted `display: none`
+    // on the input.
+    const { width: _w, height: _h, visible: _v, ...rest } = styles;
+    return { ...rest, layoutSizingHorizontal: 'FILL' };
+  };
 
   const lines: string[] = [];
   const displayedInDefault = new Set<string>();
@@ -52,7 +115,7 @@ export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult 
     const selector = elemKey === 'root'
       ? rootSel()
       : composedSelector(elemSelector(componentClass, elemKey), elemTypes[elemKey]);
-    const styles = (elem.styles ?? {}) as Record<string, unknown>;
+    const styles = controlStyles(elemKey, (elem.styles ?? {}) as Record<string, unknown>);
     const decls = [
       ...layoutToCSS(styles, tokensFormat, facts.parentLayoutMode(elemKey), true, facts.parentCrossAxisAlignment(elemKey), elemTypes[elemKey] === 'instance', facts.instanceRootSize(elemKey)),
       ...styleToCSS(styles, tokensFormat, elemTypes[elemKey], { ...facts.styleOptions(elemKey), isDefaultBlock: true }),
@@ -89,8 +152,13 @@ export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult 
     preserveLineBreaks(elem as Record<string, unknown>, apiProps, decls);
     if (decls.some(d => d.startsWith('display:'))) displayedInDefault.add(elemKey);
     if (isGlyphLike(elemTypes[elemKey])) {
-      decls.push('mask: var(--glyph, none) no-repeat center / contain');
-      decls.push('-webkit-mask: var(--glyph, none) no-repeat center / contain');
+      // The fallback masks everything OUT, not nothing. `mask: none` means "do
+      // not mask", so a glyph whose name resolves to nothing painted its full
+      // `currentColor` box — a solid square wherever an icon prop was left
+      // empty. A transparent image is the only way to spell an empty mask, so
+      // the element draws nothing until a glyph arrives.
+      decls.push(`mask: var(--glyph, ${EMPTY_MASK}) no-repeat center / contain`);
+      decls.push(`-webkit-mask: var(--glyph, ${EMPTY_MASK}) no-repeat center / contain`);
       if (!decls.some(d => d.startsWith('display:'))) decls.push('display: block');
       if (!decls.some(d => d.startsWith('background'))) decls.push('background-color: currentColor');
     }
@@ -161,6 +229,25 @@ export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult 
       lines.push('');
     }
 
+    // A group that exists to hold things paints nothing of its own once they
+    // are all hidden — but the box is still there, and where it carries a
+    // background it covers whatever is behind it. A trailing affordance group
+    // pinned over a field's right edge masked the value as it was typed, which
+    // reads as the control refusing input rather than as an empty overlay.
+    //
+    // Scoped three ways, because an empty box is not always a mistake: the
+    // element must hold only other ELEMENTS in the spec (a group with text of
+    // its own is not empty when they hide), it must actually hold some (a
+    // decorative layer with no children — a focus ring — paints by design and
+    // must never be hidden), and the test is `:has(> *)` rather than `:empty`
+    // so comment markers and template whitespace do not count as content.
+    if (elemTypes[elemKey] === 'container' && holdsOnlyElements(elemKey)) {
+      lines.push(`${selector}:not(:has(> *)) {`);
+      lines.push('  display: none;');
+      lines.push('}');
+      lines.push('');
+    }
+
     // Formatting for the slot's primitive content (ADR-102) — what the removed
     // anatomy children used to carry. See ./contentRules.ts for where each
     // property lands and the component-fill residuals.
@@ -187,9 +274,12 @@ export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult 
     }
   }
 
-  if (collapseControl) {
+  if (collapseControl && controlElement) {
+    // The element the control is DRAWN at, which is the value layer wherever the
+    // control keeps its own box. Writing an input's font against the box leaves
+    // the input with the user-agent's, since an input inherits no font.
     const controlSel =
-      collapseControl === 'root' ? rootSel() : elemSelector(componentClass, collapseControl);
+      controlElement === 'root' ? rootSel() : elemSelector(componentClass, controlElement);
     const valueText = foldedText.get('value') ?? [];
     if (valueText.length) {
       lines.push(

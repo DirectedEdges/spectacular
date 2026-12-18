@@ -1,9 +1,11 @@
 ---
 title: "textbox, password, searchbox, and textarea"
-description: "Collapse the elements standing in for a text control into a native input with label association and a change contract"
+description: "Turn the elements standing in for a text control into a real input, keeping the box the field is drawn as"
 ---
 
-Four roles cover free-text entry. Without one, a text input is a stack of styled text elements standing in for a control — a label span, a conditional placeholder span, a value span — with no input anywhere. The component is render-only: no focus, no typing, no form participation, no label association, and the `:placeholder-shown`, `:disabled`, and `:focus-visible` selectors the `css` transformer emits target states the markup can never enter.
+Four roles cover free-text entry. Without one, a text input is a box of styled text elements standing in for a control — a label span, a conditional placeholder span, a value span — with no input anywhere. The component is render-only: no focus, no typing, no form participation, no label association, and the `:placeholder-shown`, `:disabled`, and `:focus-visible` selectors the `css` transformer emits target states the markup can never enter.
+
+With one, the field keeps everything the design drew and the value span becomes a real control.
 
 **Status** — React: Implemented • Web Components: Implemented • iOS: Not yet planned • Android: Not yet planned
 
@@ -32,26 +34,31 @@ Apply the following roles to elements:
 | `errormessage` | Part | Element of `type: text` or `type: instance` |
 | `indicator` | Part | Element of `type: text`, `type: glyph`, or `type: vector` |
 
-### The collapse
+### Where the control goes
 
-The role replaces its subtree with the control, driven by part roles rather than discovery:
+A field is two things: a **box** — the border, radius, background, padding and row that make it look like a field — and a **value area** inside it where typing appears. The role keeps the box and puts the control in the value area.
 
-| Descendant | Result |
+| Element | Result |
 |---|---|
-| `value` | Becomes the control's value |
-| `placeholder` | Becomes the `placeholder` attribute |
-| `label` | Lifted out as a `<label htmlFor>` sibling at the control's depth |
-| `indicator` | Lifted out the same way — a required asterisk drawn inside the field's stack — `aria-hidden`, keeping its render condition |
-| Bare wrapper | Dropped silently |
-| Text, glyph, image, or composed instance | Dropped, named together in one warning |
-| A `slot` | Dropped with a warning — place the role below the slot, not above it |
-| A role this control does not accept | Dropped, named in a warning |
+| The element carrying the role | Stays as it is, keeping its border, radius, background, padding, direction and gap |
+| `value` | **Becomes the control.** It keeps its own class and its own track in the layout, so the field's text styling and sizing reach the input |
+| `placeholder` | Becomes the `placeholder` attribute; its text styling becomes `::placeholder`. The layer itself does not draw |
+| Everything else in the box | Renders where it was drawn — a leading icon keeps its track, a pinned overlay stays pinned, a slot composes, a label drawn above the value keeps the stack that positions it |
 
-Land the role on the container holding **only** the control's own layers. Leading icons, affordance buttons, and adjacent chrome belong *beside* that container. Where the layer tree offers no such container, restructure the layers rather than accepting the drops.
+Nothing is dropped and nothing is relocated, so a field with icons, affordances, a focus ring or a floating label needs no restructuring.
 
-The field's appearance goes with the drops, which is the part that surprises. A frame one level too high usually carries nothing but layout — a direction, a gap, a width — while the background, border, radius and padding that make the field look like a field sit on the container inside it. Collapse from the outer frame and that container goes, taking the whole visual box with it: the control emits with the role's reset applied and nothing in its place, and the stylesheet still carries rules for an element that no longer renders. The tell is an input that works, announces correctly, and is drawn as bare text.
+Two consequences worth knowing:
 
-A password field's reveal affordance is the clearest case: it is a control in its own right, usually an icon button instance, and carries [`button`](/roles/button/) as a **sibling** of the collapsing container. Inside, it is dropped with a warning.
+- **The box's padding is outside the control**, so the box forwards a click to it. Pressing anywhere in the field starts typing; an affordance inside the box that handles its own clicks is unaffected.
+- **The focus ring belongs to the box.** The control's own outline is cleared, because a second ring inside the first is the browser outlining an element the reader does not perceive as the control. A component that draws no focus state of its own gets the platform ring on its box rather than losing one.
+
+A password field's reveal affordance stays where it is drawn, inside the box, and carries [`button`](/roles/button/) so it is operable and announced.
+
+### When the whole element becomes the control
+
+Where **nothing carries `value`**, there is no element to put the control in and the role replaces its element outright. The subtree is consumed: `placeholder` becomes the attribute, `label` and `indicator` are re-emitted beside the control, and anything else is dropped with a warning naming it.
+
+This is a field that has not been finished rather than a second way to author one. Annotate the text layer the typed value is drawn with, and the field keeps its box.
 
 ### States
 
@@ -75,19 +82,24 @@ Component anatomy typically has elements and roles like:
 
 ```yaml
 anatomy:
-  labelAndValue:
+  field:
     type: container
     role: textbox
-  label:
-    type: text
-    role: label
-  placeholder:
-    type: text
-    role: placeholder
+  leadingIcon:
+    type: glyph
+    role: decoration
   value:
     type: text
     role: value
+  placeholder:
+    type: text
+    role: placeholder
+  clearAction:
+    type: instance
+    role: button
 ```
+
+Only three of those carry a role the control reads. `leadingIcon` and `clearAction` are annotated for what they *are* — a decoration, a button — not for where they go; they render on either side of the value because that is where the layout puts them.
 
 ## Figma
 
@@ -99,7 +111,18 @@ Annotate the following layers:
 - the label text layer as `role:label`
 - a required asterisk as `role:indicator`
 
-The container must hold **only** those layers. Icons and affordance buttons go beside it, each with its own role.
+Put the role on the layer that **is** the box — the one with the border, radius, background and padding. A frame one level above it usually carries nothing but a direction and a gap, and annotating that one gives you a field whose box is a child rather than the field itself.
+
+Everything else in the box renders where you drew it, so no icon, affordance or overlay needs moving:
+
+| How you drew it | What happens |
+|---|---|
+| A fixed-width icon beside the value | Keeps its own track; the value takes the space left |
+| An element set to hug | The same, sized to its content |
+| A layer pinned over the field | Stays pinned and out of flow, so the value scrolls underneath it |
+| A label above the value, inside the box | Stays above it, in the stack you drew |
+
+**A pinned overlay needs a background fill.** It reserves no space, so a long value runs under it, and the fill is what hides the text. Painting it with the field's own surface keeps it correct as the field changes state.
 
 ## React
 
@@ -115,37 +138,40 @@ The container must hold **only** those layers. Icons and affordance buttons go b
 
 ```tsx
 // before
-<div className="text-input__label-and-value" data-element="labelAndValue">
-  <span className="text-input__label" data-element="label">{p.label}</span>
+<div className="text-input__field" data-element="field">
+  <span className="text-input__leading-icon" data-element="leadingIcon" />
   {p.displayedContent === "Placeholder" && (
     <span className="text-input__placeholder" data-element="placeholder">{p.placeholder}</span>
   )}
   <span className="text-input__value" data-element="value">&nbsp;</span>
+  {p.showClear && <Icon className="text-input__clear-action" data-element="clearAction" />}
 </div>
 
 // after
-<label className="text-input__label" data-element="label" htmlFor={controlId}>{p.label}</label>
-<input
-  id={controlId}
-  type="text"
-  data-element="labelAndValue"
-  value={value}
-  onChange={(e) => { setValue(e.target.value); p.onChange?.(e); }}
-  placeholder={p.placeholder}
-  required={p.required}
-/>
+<div
+  className="text-input__field"
+  data-element="field"
+  onPointerDown={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault();
+    (e.currentTarget.querySelector('input,textarea') as HTMLElement | null)?.focus(); }}
+>
+  <span className="text-input__leading-icon" data-element="leadingIcon" />
+  <input
+    className="text-input__value"
+    data-element="value"
+    id={controlId}
+    type="text"
+    value={value}
+    onChange={(e) => { setValue(e.target.value); p.onChange?.(e); }}
+    placeholder={p.placeholder}
+    required={p.required}
+  />
+  {p.showClear && <Icon className="text-input__clear-action" data-element="clearAction" />}
+</div>
 ```
 
-The placeholder conditional vanishes because it was compensating for the missing control — placeholder is an attribute, and the browser knows when to show it. The lift changes the label's depth, so a float-label library needs restyling; one whose label is already a sibling pays almost nothing.
+The field keeps its box, the icons keep their tracks, and the value span becomes the input in place — so the stylesheet's rules for `__value` now govern a real control rather than a span that stood in for one. The placeholder conditional vanishes because it was compensating for the missing control: placeholder is an attribute, and the browser knows when to show it.
 
-The same component as `password` differs by two lines — the emitted `type`, and the reveal affordance that survives by sitting beside the collapse:
-
-```tsx
-<input id={controlId} type="password" data-element="labelAndValue" value={value}
-  onChange={(e) => { setValue(e.target.value); p.onChange?.(e); }}
-  autoComplete={p.autoComplete} />
-<IconButton {...defaults} data-element="maskedAction" onClick={p.onMaskedActionClick} />
-```
+The same component as `password` differs by one line — the emitted `type`. Its reveal affordance stays inside the box where it was drawn.
 
 ### Contract
 
@@ -163,7 +189,7 @@ The same component as `password` differs by two lines — the emitted `type`, an
 
 ## Web Components
 
-Same collapse inside the shadow root. Shadow DOM hides the inner input from a containing form, so the host participates directly through `formAssociated` and `ElementInternals`, reporting value and validity from `willUpdate`.
+The same box and the same control inside the shadow root. Shadow DOM hides the inner input from a containing form, so the host participates directly through `formAssociated` and `ElementInternals`, reporting value and validity from `willUpdate`.
 
 One thing form association does not recover: **autofill is weaker across a shadow boundary**, because password managers match fields heuristically on surrounding form structure they cannot see into. An explicit `autoComplete` matters more here than in light DOM.
 
@@ -205,7 +231,7 @@ Not yet planned. Intended binding:
 
 ### Where `searchbox` differs
 
-`<input type="search">` brings a user-agent clear affordance the design did not draw. The `css` transformer suppresses it alongside the other UA resets. Where the design draws its own clear affordance, it is a `button` sibling of the collapsing container, as the password reveal is.
+`<input type="search">` brings a user-agent clear affordance the design did not draw. The `css` transformer suppresses it alongside the other UA resets. Where the design draws its own clear affordance, it renders where it was drawn and carries `button`, as the password reveal does.
 
 ### Autofill is the consumer's to set
 
@@ -231,11 +257,11 @@ Prerequisite: a resolved `value` binding, either an existing variant prop or the
 
 ### Accessible name
 
-From the `label` part, lifted out beside the control and associated by `htmlFor`.
+From the `label` part, associated by `htmlFor`. The label renders where the design drew it — beside the field, or above the value inside the box for a floating label — and the association is the same either way.
 
 ## See also
 
-- [value](/roles/value/) — the part driving the collapse, and where `placeholder` is described
+- [value](/roles/value/) — the part the control is drawn at, and where `placeholder` is described
 - [checkbox](/roles/checkbox/) — the proxy alternative for selection controls
 - [button](/roles/button/) — reveal and clear affordances beside a text field
 - [group](/roles/group/) — grouping several fields under one legend

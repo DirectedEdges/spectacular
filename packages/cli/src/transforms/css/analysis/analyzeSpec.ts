@@ -59,6 +59,8 @@ export interface SpecAnalysis {
    * suppressed, matching how part ownership resolves for a value-bearing concept.
    */
   collapseControl: string | undefined;
+  /** The element the native control is drawn at — the `#value` layer where the control wraps. */
+  controlElement: string | undefined;
   /** Elements a collapsing role consumes into the emitted control's attributes. */
   consumedByCollapse: Map<string, 'value' | 'placeholder'>;
   /**
@@ -239,6 +241,15 @@ export function analyzeSpec(
     .filter(([, role]) => COLLAPSING_ROLES.has(role))
     .map(([key]) => key);
   const collapseControl = collapsingKeys.length === 1 ? collapsingKeys[0]! : undefined;
+  // Where the native control is actually drawn. A collapsing control with a
+  // `#value` element keeps its own box and draws the control at that element
+  // instead of becoming it, so the two things written for the control — the
+  // user-agent reset, and the text styling folded off the consumed layers — go
+  // there. Written against the box they strip the field's own border and leave
+  // the input with a font it does not inherit, because an input inherits none.
+  const valueKey = Object.entries(elemRoles).find(([, role]) => role === 'value')?.[0];
+  const controlElement =
+    collapseControl && valueKey && valueKey !== collapseControl ? valueKey : collapseControl;
   const contentStylesCache = new Map<string, SlotContentStyles>();
   const contentStylesOf = (elemKey: string): SlotContentStyles => {
     let read = contentStylesCache.get(elemKey);
@@ -266,9 +277,20 @@ export function analyzeSpec(
     return rootSizeOf(elements.root?.styles as Record<string, unknown> | undefined);
   };
 
+  // Consumed means "folded into the control and never drawn", which is true of
+  // both layers only in the full collapse.
+  //
+  // Where the control is drawn AT the value element, that element renders — it
+  // IS the control — so it needs its own rule like any other: its sizing, its
+  // track in the row, its text. Treating it as consumed emitted nothing but the
+  // user-agent reset, leaving the input at the browser's intrinsic width. That
+  // reads as a field that truncates typing part-way across, and as a smaller box
+  // inset inside the one the design drew.
   const consumedByCollapse = new Map<string, 'value' | 'placeholder'>();
   if (collapseControl) {
+    const drawnAtValue = controlElement !== collapseControl;
     for (const [elemKey, role] of Object.entries(elemRoles)) {
+      if (role === 'value' && drawnAtValue) continue;
       if (role === 'value' || role === 'placeholder') consumedByCollapse.set(elemKey, role);
     }
   }
@@ -287,6 +309,7 @@ export function analyzeSpec(
     parentCrossAxisAlignment,
     styleOptions,
     collapseControl,
+    controlElement,
     consumedByCollapse,
     contentStylesOf,
     instanceRootSize,

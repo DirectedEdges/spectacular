@@ -19,6 +19,38 @@ import type { RootForm } from '../types.js';
  */
 export const UA_STYLED_ROLES = new Set(['button', 'togglebutton', 'link', 'disclosure', 'textbox', 'image']);
 
+/**
+ * The half of the reset that removes chrome the component never asked for.
+ *
+ * Split out because it is the half that has to survive the page around it. A
+ * role emits a real `<input>`, and every stylesheet in the world has an opinion
+ * about `input` — the host page's own form styling lands on a control the
+ * component emitted, and the component cannot see it coming.
+ *
+ * It cannot be defended from inside `@layer specs`: an unlayered rule beats a
+ * layered one whatever its specificity, which is the layer's whole point for
+ * theming and exactly wrong for a reset. So where the control is drawn inside
+ * the component's own box, these go out of the layer with a doubled class, and
+ * win on specificity against the tag selectors that ambient styling uses.
+ *
+ * Inheritance restoration — `font`, `color`, `text-align` — is deliberately NOT
+ * here. Those are defaults meant to be overridden, and the component's own text
+ * styling is layered; hoisting them out would make the reset beat the design.
+ */
+const STRUCTURAL_RESET = [
+  'appearance: none',
+  '-webkit-appearance: none',
+  'background: none',
+  'border: 0',
+  'margin: 0',
+  'padding: 0',
+];
+
+/** The structural half, for an element the component draws a control inside. */
+export function structuralResetDecls(): string[] {
+  return [...STRUCTURAL_RESET];
+}
+
 /** Neutralize the emitted element's UA styling so the spec's declarations govern. */
 export function uaResetDecls(role: string): string[] {
   const decls = [
@@ -58,10 +90,68 @@ export function uaResetDecls(role: string): string[] {
  * order the stylesheet needs them: non-root elements first, then proxy inputs,
  * then the root.
  */
+/**
+ * The reset rules that must sit OUTSIDE `@layer specs`.
+ *
+ * Emitted only for a control a role draws inside the component's own box — an
+ * `<input>` within a field, rather than an element that became the control
+ * itself. That control is a tag the host page has opinions about and the
+ * component never consented to: an ambient `input[type=text]` rule landed a
+ * bordered, rounded box inside the field the design drew, and a layered rule
+ * cannot answer it at any specificity.
+ *
+ * The class is doubled so it outranks the tag and tag-plus-class selectors
+ * ambient styling uses, without reaching for `!important`.
+ *
+ * Deliberately narrow. Only the structural half is here, and only where the
+ * element is NOT the component's own box: an element that became the control
+ * carries the spec's own border, background and padding, and hoisting a reset
+ * above the layer would erase them.
+ */
+export function unlayeredResetLines(
+  componentClass: string,
+  elemRoles: Record<string, string>,
+  controlElement?: string,
+): string[] {
+  const lines: string[] = [];
+  for (const [elemKey, elemRole] of Object.entries(elemRoles)) {
+    if (elemKey === 'root' || !UA_STYLED_ROLES.has(elemRole)) continue;
+    if (!controlElement || controlElement === elemKey) continue;
+    const sel = `.${componentClass}__${toKebab(controlElement)}`;
+    lines.push(
+      `/* ${elemRole} role: the control the component draws inside its own box.`,
+      `   Unlayered on purpose — an ambient rule for this tag would otherwise`,
+      `   paint over it, and no rule inside the layer can outrank one. */`,
+      `${sel}${sel} {`,
+      ...structuralResetDecls().map(d => `  ${d};`),
+      // The platform's focus ring belongs on the field, and the field is the
+      // box. Drawn inside one, the default paints a second ring within the
+      // first — the browser outlining a box the reader does not perceive as
+      // the control.
+      '  outline: none;',
+      '}',
+      '',
+    );
+  }
+  return lines;
+}
+
 export function roleResetLines(
   componentClass: string,
   rootAs: RootForm,
   elemRoles: Record<string, string>,
+  /**
+   * The element a collapsing role's native control is drawn at, where that is
+   * not the annotated element itself. The reset belongs to the control, so a
+   * wrapping role sends it to the value layer — written against the box it
+   * erases the border, background and padding that make the field a field.
+   */
+  controlElement?: string,
+  /**
+   * Whether the component draws a focus state of its own, so the box already
+   * shows focus and the platform default is not needed there.
+   */
+  declaresFocus?: boolean,
 ): string[] {
   const rootSel = rootSelector(componentClass, rootAs);
   const lines: string[] = [];
@@ -71,13 +161,32 @@ export function roleResetLines(
   // becomes a real <button>, and browser chrome would paint over the design.
   for (const [elemKey, elemRole] of Object.entries(elemRoles)) {
     if (elemKey === 'root' || !UA_STYLED_ROLES.has(elemRole)) continue;
+    const drawnAtChild = !!controlElement && controlElement !== elemKey;
+    const target = drawnAtChild ? controlElement! : elemKey;
+    // Where the control is drawn inside the component's own box, the structural
+    // half of the reset is emitted unlayered by `unlayeredResetLines` — it has
+    // to outrank the page's own form styling, which no layered rule can.
+    const structural = new Set(drawnAtChild ? structuralResetDecls() : []);
     lines.push(
       `/* ${elemRole} role: neutralize user-agent styling for the emitted element. */`,
-      `.${componentClass}__${toKebab(elemKey)} {`,
-      ...uaResetDecls(elemRole).map(d => `  ${d};`),
+      `.${componentClass}__${toKebab(target)} {`,
+      ...uaResetDecls(elemRole).filter(d => !structural.has(d)).map(d => `  ${d};`),
       '}',
       '',
     );
+    // Removing a focus ring without replacing it is how a field becomes
+    // unusable by keyboard. Where the design draws its own focus state the box
+    // already shows one and this would double it; where it draws none, the
+    // platform default moves up to the box rather than disappearing.
+    if (drawnAtChild && !declaresFocus) {
+      lines.push(
+        `/* ${elemRole} role: the platform focus ring, on the box the control sits in. */`,
+        `.${componentClass}__${toKebab(elemKey)}:focus-within {`,
+        '  outline: auto;',
+        '}',
+        '',
+      );
+    }
   }
 
   // A proxy-input role injects a hidden native control beside the visual
