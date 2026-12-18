@@ -22,7 +22,7 @@ Follow the specs-cli.workspace.setup skill to set up a Spectacular workspace her
 
 **Quick nav:**
 1. [Install](#1-install)
-2. [Initialize configuration](#2-initialize-configuration)
+2. [Initialize config and source(s)](#2-initialize-config-and-sources)
 3. [Set up environment keys](#3-set-up-environment-keys)
 4. [Fetch the Figma file](#4-fetch-the-figma-file)
 5. [Scan Figma file(s)](#5-scan-figma-files)
@@ -42,7 +42,7 @@ npm install -g @directededges/specs-cli
 specs --version
 ```
 
-## 2. Initialize configuration
+## 2. Initialize config and source(s)
 
 Scaffold the `config/` directory with sensible defaults:
 
@@ -52,7 +52,9 @@ specs init
 
 Four files, each answering one question: [`conventions/figma.yaml`](/schema/conventions/) for facts about the Figma library, [`conventions/specs.yaml`](/schema/conventions/) for conventions about the spec, [`conventions/react.yaml`](/settings/react/) and [`conventions/web-components.yaml`](/settings/web-components/) for what each platform calls things, and [`settings.yaml`](/schema/settings/) for choices about the run. The platform files are scaffolded fully commented, so they are inert until you uncomment a binding.
 
-Then add your Figma file key — the string between `/design/` (or `/file/`) and the file name in your file's URL:
+### Figma file key
+
+Your file key is the string between `/design/` (or `/file/`) and the file name in your Figma file's URL:
 
 ```
 https://www.figma.com/design/AbCdEfGhIjKlMnOpQr/My-Design-System
