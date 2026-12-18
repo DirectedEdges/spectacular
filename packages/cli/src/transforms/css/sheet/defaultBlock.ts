@@ -47,6 +47,20 @@ export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult 
     collapseControl, controlElement,
   } = facts;
 
+  /**
+   * Whether this element's whole content in the spec is other elements.
+   *
+   * True only where it has at least one child and carries no text of its own,
+   * which is what makes "nothing rendered inside it" the same as "it has
+   * nothing to show".
+   */
+  const holdsOnlyElements = (elemKey: string): boolean => {
+    let hasChild = false;
+    for (const parent of parentOf.values()) if (parent === elemKey) { hasChild = true; break; }
+    if (!hasChild) return false;
+    return (defaultElements[elemKey] ?? {}).content === undefined;
+  };
+
   const lines: string[] = [];
   const displayedInDefault = new Set<string>();
   const foldedText = new Map<'value' | 'placeholder', string[]>();
@@ -164,6 +178,25 @@ export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult 
     if (elemTypes[elemKey] === 'slot') {
       lines.push(`${selector}:empty,`);
       lines.push(`${selector}[data-empty] {`);
+      lines.push('  display: none;');
+      lines.push('}');
+      lines.push('');
+    }
+
+    // A group that exists to hold things paints nothing of its own once they
+    // are all hidden — but the box is still there, and where it carries a
+    // background it covers whatever is behind it. A trailing affordance group
+    // pinned over a field's right edge masked the value as it was typed, which
+    // reads as the control refusing input rather than as an empty overlay.
+    //
+    // Scoped three ways, because an empty box is not always a mistake: the
+    // element must hold only other ELEMENTS in the spec (a group with text of
+    // its own is not empty when they hide), it must actually hold some (a
+    // decorative layer with no children — a focus ring — paints by design and
+    // must never be hidden), and the test is `:has(> *)` rather than `:empty`
+    // so comment markers and template whitespace do not count as content.
+    if (elemTypes[elemKey] === 'container' && holdsOnlyElements(elemKey)) {
+      lines.push(`${selector}:not(:has(> *)) {`);
       lines.push('  display: none;');
       lines.push('}');
       lines.push('');
