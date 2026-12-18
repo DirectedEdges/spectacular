@@ -392,6 +392,7 @@ export default defineConfig({
             { label: 'images.setup', slug: 'cli/skills/images-setup' },
             { label: 'posture', slug: 'cli/skills/posture' },
             { label: 'states.setup', slug: 'cli/skills/states-setup' },
+            { label: 'workspace.setup', slug: 'cli/skills/workspace-setup' },
           ],
         },
         {
