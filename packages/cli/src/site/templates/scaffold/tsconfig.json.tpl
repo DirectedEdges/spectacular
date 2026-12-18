@@ -15,9 +15,6 @@
   "include": [
     "src/**/*",
     "content/**/*",
-    "content-overrides/**/*",
-    "../react/src/**/*.ts",
-    "../react/src/**/*.tsx",
-    "../webcomponents/src/**/*.ts"
+    "content-overrides/**/*"
   ]
 }

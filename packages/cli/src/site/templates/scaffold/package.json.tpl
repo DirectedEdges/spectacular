@@ -21,7 +21,6 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@storybook/react": "^{{STORYBOOK_VERSION}}",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "typescript": "^5.6.3"

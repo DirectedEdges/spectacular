@@ -97,7 +97,7 @@ A failed component is logged and the watch continues, rather than exiting — th
 specs react --watch
 ```
 
-Pair it with [`render --watch`](/cli/commands/render/#--watch) and a running Storybook to edit a spec and see it land in both Figma and the browser.
+Pair it with [`render --watch`](/cli/commands/render/#--watch) and a running [site](/cli/commands/site/) to edit a spec and see it land in both Figma and the browser. [`specs run`](/cli/commands/run/) does both halves in one process.
 
 ### `-o, --output <path>`
 

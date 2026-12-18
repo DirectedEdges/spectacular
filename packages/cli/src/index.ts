@@ -115,22 +115,6 @@ export function createProgram(): Command {
   auditAlias.helpOption(false);
   program.addCommand(auditAlias);
 
-  // Deprecated alias: 'storybook' → 'site'. The host is Astro now; the alias
-  // keeps muscle memory and scripts working for one release.
-  const storybookAlias = new Command('storybook')
-    .description('(deprecated: use "site") The workspace design-system site')
-    .allowUnknownOption(true)
-    .allowExcessArguments(true)
-    .action(() => {
-      console.error('Warning: "specs storybook" is deprecated — the workspace UI is a site now. Use "specs site".');
-      const args = process.argv.slice(2);
-      args[args.indexOf('storybook')] = 'site';
-      const prog = createProgram();
-      prog.parse(['node', 'specs', ...args]);
-    });
-  storybookAlias.helpOption(false);
-  program.addCommand(storybookAlias);
-
   return program;
 }
 

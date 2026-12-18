@@ -9,7 +9,7 @@
 // broken page errors in the overlay and recovers when the file is fixed, so
 // serving is just serving.
 import { spawn, type ChildProcess } from 'node:child_process';
-import type { Workspace } from './workspace.js';
+import type { Workspace } from '../config/workspace.js';
 import { resolveSitePort, scaffoldedPort } from './port.js';
 
 /**

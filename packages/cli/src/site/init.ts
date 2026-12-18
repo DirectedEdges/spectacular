@@ -5,14 +5,13 @@
 // site's dependencies — we never ship or vendor them.
 import fs from 'fs-extra';
 import path from 'path';
-import type { Workspace } from './workspace.js';
+import type { Workspace } from '../config/workspace.js';
 import {
   readTemplate,
   renderTemplate,
   templatesHash,
   ASTRO_VERSION,
   ASTRO_REACT_VERSION,
-  STORYBOOK_VERSION,
 } from './templates.js';
 import { modesManifest } from './concerns/components/index.js';
 import { resolveSitePort, type PortSource } from './port.js';
@@ -39,7 +38,20 @@ export interface InitResult {
   staleInstall: string[];
 }
 
-/** Files init owns. `--force` rewrites exactly these — never content/ or content-overrides/. */
+/**
+ * Files init owns. `--force` rewrites exactly these — never content/ or
+ * content-overrides/.
+ *
+ * The scaffolded `tsconfig.json` covers the site's own source and stops there.
+ * It used to reach into `../react/src` and `../webcomponents/src` as well,
+ * which made the site responsible for typechecking packages it does not
+ * install: the emitted trees declare their own devDependencies and carry their
+ * own tsconfig, and the only thing the site's copy achieved was dragging
+ * `@storybook/react` — and the 22MB `storybook` package behind it — into the
+ * site install to satisfy a type-only import in someone else's source. Those
+ * trees are typechecked after an install inside the tree, which is the path
+ * the transform typecheck harness already takes.
+ */
 const HOST_FILES: Array<{ out: string; template: string }> = [
   { out: 'package.json', template: 'scaffold/package.json.tpl' },
   { out: 'tsconfig.json', template: 'scaffold/tsconfig.json.tpl' },
@@ -91,7 +103,6 @@ export function init(ws: Workspace, options: InitOptions): InitResult {
     PORT: String(resolvedPort.port),
     ASTRO_VERSION,
     ASTRO_REACT_VERSION,
-    STORYBOOK_VERSION,
   };
 
   const written: string[] = [];

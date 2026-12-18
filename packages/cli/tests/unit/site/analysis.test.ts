@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { analysis as analysisConcern, discoverAnalyses } from '../../../src/site/concerns/analysis/index.js';
-import type { Workspace } from '../../../src/site/workspace.js';
+import type { Workspace } from '../../../src/config/workspace.js';
 
 let dir: string;
 

@@ -13,13 +13,6 @@ import { fileURLToPath } from 'url';
  */
 export const ASTRO_VERSION = '5.1.1';
 export const ASTRO_REACT_VERSION = '4.1.2';
-/**
- * `@storybook/react` survives as a type-only devDependency: the emitted story
- * trees are valid CSF — a product feature, a customer can point their own
- * Storybook at them — and their `Meta`/`StoryObj` imports must still
- * typecheck inside the site's tsconfig.
- */
-export const STORYBOOK_VERSION = '10.6.1';
 
 /**
  * Where the template files live. The published package carries them at

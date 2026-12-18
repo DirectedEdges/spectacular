@@ -4,7 +4,7 @@
 // own opinion: which steps a workspace has, and — for `run` — which step a
 // changed file belongs to.
 import path from 'path';
-import type { Workspace } from '../site/workspace.js';
+import type { Workspace } from '../config/workspace.js';
 import { STEPS, OPT_IN, type Step } from './steps.js';
 import { STEP_IDS, StepError, type StepId } from './types.js';
 

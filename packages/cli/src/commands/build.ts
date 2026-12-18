@@ -1,6 +1,6 @@
 // `specs build` — bring the whole workspace up to date once, then exit.
 import { Command } from 'commander';
-import { resolveWorkspace } from '../site/workspace.js';
+import { resolveWorkspace } from '../config/workspace.js';
 import { build } from '../pipeline/drive.js';
 import { reportFailure, toDriveOptions, withChainOptions, type ChainOptions } from '../pipeline/chainCommand.js';
 

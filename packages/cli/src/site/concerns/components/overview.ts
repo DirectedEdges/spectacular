@@ -5,7 +5,7 @@
 import fs from 'fs-extra';
 import path from 'path';
 import yaml from 'yaml';
-import type { Workspace } from '../../workspace.js';
+import type { Workspace } from '../../../config/workspace.js';
 import { resolveSpecsLayout } from '../../../utilities/specsLayout.js';
 
 type Dict = Record<string, unknown>;

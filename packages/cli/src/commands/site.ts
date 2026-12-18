@@ -10,7 +10,7 @@
 // CLI takes on no Astro, React, or Playwright dependency — init writes a
 // package.json declaring them and the customer installs in their workspace.
 import { Command } from 'commander';
-import { resolveWorkspace } from '../site/workspace.js';
+import { resolveWorkspace } from '../config/workspace.js';
 import { init } from '../site/init.js';
 import { publish } from '../site/publish.js';
 import { warnIfOwned } from '../site/owner.js';

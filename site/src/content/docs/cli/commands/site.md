@@ -5,7 +5,7 @@ description: "The four commands that scaffold, run, publish and build the worksp
 
 <script>document.querySelector('#_top').insertAdjacentHTML('beforeend',' <span class="sl-badge experimental-badge">Experimental</span>')</script>
 
-Scaffolds, generates, runs, and builds the workspace design-system site — one site for the whole system, not one per framework. [The Site section](/site/) covers what you get; these pages are the command reference. `specs site` survives as a deprecated alias for one release.
+Scaffolds, generates, runs, and builds the workspace design-system site — one site for the whole system, not one per framework. [The Site section](/site/) covers what you get; these pages are the command reference.
 
 Free on every tier. The CLI never ships or installs the site's dependencies: `init` writes a `package.json` that declares them, and you run the one install in your own workspace.
 
