@@ -104,9 +104,9 @@ const SLACK_PATHS = [
     </button>
     <SiteTitle {...Astro.props} />
   </div>
-  <div class="search-wrapper sl-flex">
-    {shouldRenderSearch && <Search {...Astro.props} />}
-  </div>
+  {/* Search, the section links and the social icons moved to the sidebar when
+      the top bar was removed at ≥50rem. They are not rendered here as well:
+      two `<site-search>` elements both bind Cmd-K and both open a dialog. */}
   <script>
     const toggle = document.getElementById('sidebar-collapse-toggle');
     if (toggle) {

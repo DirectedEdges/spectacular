@@ -5,6 +5,15 @@ All notable changes to the Specs schema will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.44.0] - 2026-12-18
+
+**Your workspace's presentation conventions now live under `site`**, the same word as the file they come from and the surface they describe — one vocabulary to learn instead of two. **A variant can also clear a stroke it inherits**, because `strokeIncludedInLayout` now takes the same removal form its sibling stroke properties already accepted.
+
+### Changed
+
+- **The workspace presentation conventions slot is `site`**, carrying `SiteConventions` — the declared vocabulary now matches the file it loads from (`conventions/site.yaml`) and the UI it describes. Was `storybook` / `StorybookConventions`.
+- **`strokeIncludedInLayout` accepts `null`**, the removed-by-this-variant form every other stroke property already takes — a variant clearing its stroke validates.
+
 ## [0.43.0] - 2026-12-14
 
 **A promoted element now renders back to Figma as the component it came from.** The library's own primitives table is what decides this, so an element promoted for its content alone, one matched without a value map, and one an author pinned by hand all survive the round trip. **A primitives entry only claims the layers it named**, so editing the table no longer sweeps in elements the entry never mentioned, and a mismatch is reported rather than silently absorbed. **A spec also states two layout facts it previously lost** — whether a stroke's weight counts toward an element's size, and what layout a collapsed wrapper was carrying — so a rebuilt element occupies the space the design gave it.

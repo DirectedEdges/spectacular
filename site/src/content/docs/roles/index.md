@@ -329,6 +329,38 @@ same event, they compose into one handler rather than competing — see
 annotation, with the same variant rules, and both route rather than emit when they land on an
 `instance` element.
 
+## Finding a role's props in emitted code
+
+A role's obligations arrive in the contract as ordinary props, which is the problem: nothing
+about `onChange?: (e: React.ChangeEvent) => void` says a role put it there. A reader holding
+`api.yaml` sees a prop no spec declares and has to guess whether it was generated or written
+by hand.
+
+The emitted [contract](/code/contract/) answers that twice. Each obligation carries its own
+doc comment, which an editor shows on hover, and the contract's
+[props description](/code/contract/#props-description) names its origin as data:
+
+```ts
+export const CheckboxPropsMeta = {
+  value: { origin: 'spec', control: 'select', options: ["unchecked","checked","indeterminate"] },
+  state: { origin: 'spec', control: 'none', omitted: true },
+  onChange: { origin: 'role', control: 'none', note: "Fires after the checked state flips." },
+  onBlur: { origin: 'role', control: 'none', note: "What happens on blur — typically validation — is the consumer's." },
+  name: { origin: 'role', control: 'none', note: "Form submission identity." },
+} satisfies Record<string, CheckboxPropMeta>;
+```
+
+Three things are legible there that the props interface alone cannot state:
+
+- `onChange`, `onBlur` and `name` came from the `checkbox` role, not from the spec and not
+  from a person.
+- `state` is in the spec and in no interface, withheld on purpose rather than missed.
+- An [action](/actions/)'s obligations read the same way, with `origin: 'action'`.
+
+Tooling that documents a component reads this rather than parsing the types above it — which
+is how the Props panel on a component's Overview page shows a role's handlers alongside the
+props you can actually drive.
+
 ## Roles and states
 
 Roles and the [`states` convention](/settings/states/) are **independent inputs**. Either can

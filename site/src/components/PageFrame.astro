@@ -84,9 +84,22 @@ const { hasSidebar } = Astro.props;
 	}
 
 	@media (min-width: 50rem) {
+		/* No top bar at this width. Everything it carried — the wordmark, the
+		   search, the social links — is in the sidebar, which is always visible
+		   here, so the bar was a strip of chrome duplicating the column beside
+		   it. It stays below this breakpoint, where the sidebar is behind a
+		   toggle and the bar is the only thing on screen. */
 		.header {
-			/* The mobile menu button is gone; the header's own toggle is in flow. */
-			padding-inline-start: var(--sl-nav-pad-x);
+			display: none;
+		}
+		.page {
+			--sl-nav-height: 0rem;
+		}
+		.sidebar-pane {
+			inset-block-start: 0;
+		}
+		.main-frame {
+			padding-top: var(--sl-mobile-toc-height);
 		}
 		/* A splash page has no [data-has-sidebar], so Starlight never insets
 		   its main frame. While its sidebar is open, inset it here. */

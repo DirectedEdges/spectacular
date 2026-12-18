@@ -17,7 +17,7 @@ import { readJson, writeJson, sanitizeNodeId } from './paths.js';
 import { loadPngjs, loadPixelmatch } from './deps.js';
 import { createPngKit, type PngKit } from './png.js';
 import { loadIgnore, scoringFor, SCORING_DEFAULTS } from './ignore.js';
-import { resolveStorybookPort } from '../../storybook/port.js';
+import { resolveSitePort } from '../../site/port.js';
 import {
   manifestEntries,
   reportNameFor,
@@ -386,7 +386,7 @@ export async function runDiff(
  *
  * The page is a shell that fetches the report JSON at view time, so it needs
  * writing once and is then always current — but nothing wrote it, because the
- * only command that publishes Storybook content is `specs storybook`, and in
+ * only command that publishes site content is `specs site`, and in
  * the documented setup order that runs before the first report exists. The
  * concern correctly detected nothing, wrote nothing, and a workspace whose
  * numbers were entirely scored had no page to read them on.
@@ -401,17 +401,17 @@ export async function runDiff(
 async function publishReportPage(vw: VisualWorkspace, mode: DiffMode, target: Target): Promise<void> {
   if (!vw.ws.scaffolded) return;
   try {
-    const { publish } = await import('../../storybook/publish.js');
-    const result = await publish(vw.ws, 'visualtesting');
-    const written = result.concerns.visualtesting;
+    const { publish } = await import('../../site/publish.js');
+    const result = await publish(vw.ws, 'testing');
+    const written = result.concerns.testing;
     if (written?.changed) {
       console.log(
-        `✓ Storybook page for the ${target} ${mode === 'accepted' ? 'regression' : 'fidelity'} report → storybook/content/visualtesting/`,
+        `✓ Site page for the ${target} ${mode === 'accepted' ? 'regression' : 'fidelity'} report → site/content/testing/`,
       );
     }
   } catch (err) {
     console.warn(
-      `⚠ The report is written, but its Storybook page could not be published: ${err instanceof Error ? err.message : String(err)}`,
+      `⚠ The report is written, but its site page could not be published: ${err instanceof Error ? err.message : String(err)}`,
     );
   }
   await warnIfPageCannotRead(vw, mode, target);
@@ -431,7 +431,7 @@ async function publishReportPage(vw: VisualWorkspace, mode: DiffMode, target: Ta
  * be noise on every such run.
  */
 async function warnIfPageCannotRead(vw: VisualWorkspace, mode: DiffMode, target: Target): Promise<void> {
-  const { port } = resolveStorybookPort(vw.ws);
+  const { port } = resolveSitePort(vw.ws);
   const dataPath = `/baselines/report/${reportNameFor(mode, target)}.json`;
   let status: number;
   try {

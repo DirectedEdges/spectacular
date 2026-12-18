@@ -12,13 +12,12 @@ import fs from 'fs-extra';
 import path from 'path';
 import type { VisualWorkspace } from './paths.js';
 import { readJson, writeJson, sanitizeNodeId } from './paths.js';
-import { resolveStorybookPort } from '../../storybook/port.js';
+import { resolveSitePort } from '../../site/port.js';
 import { loadPlaywright } from './deps.js';
 import {
   loadStoriesForTitle,
   attachStoryIds,
   resolveStory,
-  serializeArgs,
   type IndexEntry,
 } from './storyJoin.js';
 import {
@@ -289,14 +288,14 @@ export async function runShoot(
   const only = opts.components?.length ? new Set(opts.components) : null;
   const workers = Math.max(1, Number(opts.workers ?? WORKERS));
   const target = opts.target ?? DEFAULT_TARGET;
-  const { port } = resolveStorybookPort(vw.ws, opts.port);
+  const { port } = resolveSitePort(vw.ws, opts.port);
   const host = `http://localhost:${port}`;
 
   let index: { entries: Record<string, IndexEntry> };
   try {
     index = (await (await fetch(`${host}/index.json`)).json()) as typeof index;
   } catch {
-    console.error(`✗ Storybook unreachable at ${host} — start it with \`specs storybook dev\`.`);
+    console.error(`✗ Site unreachable at ${host} — start it with \`specs site dev\`.`);
     process.exitCode = 1;
     return null;
   }
@@ -312,7 +311,7 @@ export async function runShoot(
     const title = titleCandidates(target, kind, entry.storyTitle).find((t) =>
       indexEntries.some((e) => e.type === 'story' && e.title === t),
     );
-    const parsed = title ? loadStoriesForTitle(indexEntries, title, vw.ws.storybookDir) : [];
+    const parsed = title ? loadStoriesForTitle(indexEntries, title, vw.ws.siteDir) : [];
     const stories = title ? attachStoryIds(parsed, indexEntries, title) : [];
     // A manifest naming stories the running index does not have is a stale
     // Storybook — a scoped shoot against it measures the old code and reads
@@ -363,27 +362,13 @@ export async function runShoot(
       const resets = Object.entries(entry.resets ?? {})
         .filter(([key, value]) => storyArgs[key] !== value);
       const args = { ...Object.fromEntries(resets), ...resolved.overlay };
-      // Storybook's args URL has no escape for its own separators. An overlay
-      // carrying one is silently dropped and the story renders its own value —
-      // a large diff that says nothing about the transform. Record it as a gap.
-      const unrepresentable = Object.entries(args)
-        .filter(([, v]) => typeof v === 'string' && /[:;,]/.test(v))
-        .map(([k]) => k);
-      if (unrepresentable.length > 0) {
-        stats.unrepresentable = (stats.unrepresentable ?? 0) + 1;
-        shots.push({
-          nodeId: variant.nodeId,
-          status: 'deferred-unrepresentable',
-          config: variant.config,
-          note: `no story pins ${unrepresentable.join(', ')}; the value cannot travel in a Storybook args URL`,
-        });
-        continue;
-      }
-
-      const overlayQs = serializeArgs(args);
+      // The site's story route takes a JSON args object, so every value
+      // travels — Storybook's args URL had no escape for its own `:;,`
+      // separators, and an overlay carrying one was a recorded gap
+      // (`deferred-unrepresentable`). That defect class is gone with the URL.
       const url =
-        `${host}/iframe.html?id=${resolved.story.id}&viewMode=story` +
-        (overlayQs ? `&args=${overlayQs}` : '');
+        `${host}/story/?id=${resolved.story.id}` +
+        (Object.keys(args).length ? `&args=${encodeURIComponent(JSON.stringify(args))}` : '');
       const baselineFile = path.join(
         vw.dirFor('figma', kind, key),
         `${sanitizeNodeId(variant.nodeId)}.png`,

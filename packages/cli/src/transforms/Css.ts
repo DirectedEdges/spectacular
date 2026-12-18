@@ -30,7 +30,7 @@ import { instanceRootSizeResolver } from './css/analysis/instanceRootSize.js';
 import { resolveSpecsLayout } from '../utilities/specsLayout.js';
 import { anatomyRoles, anatomyTypes, apiPropsOf } from './css/analysis/readApi.js';
 import { disabledSelectorFor, focusSelectorFor, rootSelector, hasProxyInput, relocatedSelectorFor } from './css/sheet/selectors.js';
-import { roleResetLines } from './css/sheet/roleResets.js';
+import { roleResetLines, unlayeredResetLines } from './css/sheet/roleResets.js';
 import { defaultBlockLines } from './css/sheet/defaultBlock.js';
 import { variantBlockLines } from './css/sheet/variantBlock.js';
 import { cursorLines } from './css/sheet/cursors.js';
@@ -260,7 +260,20 @@ function buildCssLines(input: SheetInput): string[] {
   // A role may have replaced an element's tag with an interactive one (ADR-067).
   // These come first: the spec's declarations were authored against the plain
   // box, so what the new tag brings has to be neutralized before any of them.
-  lines.push(...roleResetLines(componentClass, rootAs, elemRoles));
+  // A collapsing role with a `#value` element draws its control there and keeps
+  // its own box, so the reset follows the control. Derived here rather than read
+  // off the analysis, which is built further down.
+  const drawnControlKey = Object.entries(elemRoles).find(([, r]) => r === 'value')?.[0];
+  // Whether the design draws a focus state itself, which decides if the box
+  // needs the platform ring moved up to it. A concept the states convention
+  // names counts only when this component declares the prop carrying it.
+  const declaresFocus = Object.entries(context.processingStates ?? {}).some(
+    ([concept, entry]) =>
+      concept.startsWith('focus') &&
+      !!(entry as { prop?: string } | undefined)?.prop &&
+      (entry as { prop: string }).prop in (input.apiProps ?? {}),
+  );
+  lines.push(...roleResetLines(componentClass, rootAs, elemRoles, drawnControlKey, declaresFocus));
 
   // Built per component rather than cached for the process: `specs run` keeps a
   // watcher alive across edits, and a resolver that outlived one would answer from
@@ -357,5 +370,12 @@ function buildCssLines(input: SheetInput): string[] {
 
   lines.push('}');
   lines.push('');
+
+  // After the layer closes, and outside it. A control a role draws inside the
+  // component's own box is a tag the host page styles without knowing this
+  // component exists, and an unlayered page rule beats a layered one at any
+  // specificity — so the reset that defends it cannot live in the layer.
+  lines.push(...unlayeredResetLines(componentClass, elemRoles, drawnControlKey));
+
   return lines;
 }

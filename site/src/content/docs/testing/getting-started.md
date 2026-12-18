@@ -5,7 +5,7 @@ description: "From nothing to a scored visual report: scaffold, capture, shoot, 
 
 <script>document.querySelector('#_top').insertAdjacentHTML('beforeend',' <span class="sl-badge experimental-badge">Experimental</span>')</script>
 
-This walks a workspace from nothing to a scored fidelity report, then sets up the everyday regression loop. It assumes a working workspace: specs generated, a platform tree emitted ([`specs react`](/cli/commands/react/) or [`specs webcomponents`](/cli/commands/webcomponents/)), and the [Storybook host](/storybook/) scaffolded. The [Overview](/testing/) explains what each stage is for; the [command reference](/cli/commands/testing/) has every flag.
+This walks a workspace from nothing to a scored fidelity report, then sets up the everyday regression loop. It assumes a working workspace: specs generated, a platform tree emitted ([`specs react`](/cli/commands/react/) or [`specs webcomponents`](/cli/commands/webcomponents/)), and the [site host](/site/) scaffolded. The [Overview](/testing/) explains what each stage is for; the [command reference](/cli/commands/testing/) has every flag.
 
 The steps below measure React, the default. Each platform is measured separately, so if you emit both, run steps 4 onward a second time with `--target webcomponents`.
 
@@ -56,7 +56,7 @@ Capture is deliberate and scoped: start with a few components (`--components but
 
 ## Step 4: Shoot and diff
 
-With your Storybook running ([`specs storybook dev`](/cli/commands/storybook/)):
+With your site running ([`specs site dev`](/cli/commands/site/)):
 
 ```bash
 specs testing visual shoot --target react
@@ -69,11 +69,11 @@ Or both at once — the bare command is shoot → diff (capture is never part of
 specs testing visual --target react
 ```
 
-One Storybook serves every platform's stories, so `--target` picks which stories to shoot, not which server to talk to. It defaults to `react`, and a stage never does both platforms at once: each keeps its own screenshots, diffs and report, so measuring Web Components too is the same two commands again with `--target webcomponents`.
+One site serves every platform’s stories, so `--target` picks which stories to shoot, not which server to talk to. It defaults to `react`, and a stage never does both platforms at once: each keeps its own screenshots, diffs and report, so measuring Web Components too is the same two commands again with `--target webcomponents`.
 
 ## Step 5: Read the report
 
-Open your Storybook's **Testing → React: Fidelity to Figma** page. Results are ranked with dependency-graph leaves first — fix a leaf and every component built on it improves for free. Click a failing row: its worst variants expand as **baseline | render | diff** composites.
+Open your site’s **Components → Testing Status** page. Results are ranked with dependency-graph leaves first — fix a leaf and every component built on it improves for free. Click a failing row: its worst variants expand as **baseline | render | diff** composites.
 
 Reading a failure from its numbers:
 

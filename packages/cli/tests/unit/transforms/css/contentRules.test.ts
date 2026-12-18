@@ -198,7 +198,7 @@ describe('slot contentStyles (ADR-102)', () => {
       ]), glyphOnlyApi);
       expect(react).toContain('/* Variant: emphasized — children slot content */');
       expect(react).toMatch(
-        /\.ds-badge\[data-emphasized[^\]]*\] \.ds-badge__children > \[data-content="glyph"\] \{\n {2}background-color: var\(--color-inverse-on-surface\);\n\}/,
+        /\.ds-badge\[data-emphasized[^\]]*\] > \.ds-badge__children > \[data-content="glyph"\] \{\n {2}background-color: var\(--color-inverse-on-surface\);\n\}/,
       );
       expect(host).toMatch(
         /\.ds-badge__children > slot::slotted\(\[data-content="glyph"\]\) \{\n {2}background-color: var\(--color-inverse-on-surface\);\n\}/,
@@ -397,7 +397,7 @@ describe('slot contentStyles (ADR-102)', () => {
       ]), noAnyOfApi);
       expect(react).toContain('/* Variant: emphasized — children slot content */');
       expect(react).toMatch(
-        /\.ds-badge\[data-emphasized[^\]]*\] \.ds-badge__children > \[data-content="glyph"\] \{\n {2}background-color: var\(--color-inverse-on-surface\);\n\}/,
+        /\.ds-badge\[data-emphasized[^\]]*\] > \.ds-badge__children > \[data-content="glyph"\] \{\n {2}background-color: var\(--color-inverse-on-surface\);\n\}/,
       );
     });
 
@@ -449,7 +449,7 @@ describe('slot contentStyles (ADR-102)', () => {
         ],
       }, noAnyOfApi);
       expect(react).toMatch(
-        /\.ds-badge\[data-emphasized[^\]]*\] \.ds-badge__children > \[data-content="glyph"\] \{/,
+        /\.ds-badge\[data-emphasized[^\]]*\] > \.ds-badge__children > \[data-content="glyph"\] \{/,
       );
       expect(react).toContain('background-color: var(--color-inverse-on-surface);');
       expect(react).toContain('width: var(--constants-sizing-4x);');

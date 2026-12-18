@@ -1,6 +1,6 @@
 {
   "name": "@directededges/specs-cli",
-  "version": "0.42.0",
+  "version": "0.43.0",
   "description": "Command-line interface for Spectacular design system operations",
   "type": "module",
   "main": "./dist/index.js",
@@ -14,18 +14,18 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "esbuild src/bin/specs.ts --bundle --platform=node --target=node18 --format=esm --packages=external --define:__SPECS_CLI_VERSION__=\\\"$npm_package_version\\\" --loader:.md=text --loader:.yaml=text --outfile=dist/specs.js --banner:js='#!/usr/bin/env node' && chmod +x dist/specs.js && rm -rf dist/storybook-templates && cp -R src/storybook/templates dist/storybook-templates && cp ../../README.md README.md && npm run build:bridge-server",
+    "build": "esbuild src/bin/specs.ts --bundle --platform=node --target=node18 --format=esm --packages=external --define:__SPECS_CLI_VERSION__=\\\"$npm_package_version\\\" --loader:.md=text --loader:.yaml=text --outfile=dist/specs.js --banner:js='#!/usr/bin/env node' && chmod +x dist/specs.js && rm -rf dist/site-templates && cp -R src/site/templates dist/site-templates && cp ../../README.md README.md && npm run build:bridge-server",
     "build:bridge-server": "esbuild src/bridge/server.ts --bundle --platform=node --target=node18 --format=esm --packages=external --outfile=dist/bridge-server.js && chmod +x dist/bridge-server.js",
     "watch:bridge-server": "esbuild src/bridge/server.ts --bundle --platform=node --target=node18 --format=esm --packages=external --outfile=dist/bridge-server.js --watch=forever",
     "watch": "esbuild src/bin/specs.ts --bundle --platform=node --target=node18 --format=esm --packages=external --define:__SPECS_CLI_VERSION__=\\\"$npm_package_version\\\" --loader:.md=text --loader:.yaml=text --banner:js='#!/usr/bin/env node' --outfile=dist/specs.js --watch=forever",
     "test": "cd ../.. && vitest -c vitest.config.ts packages/cli/tests"
   },
   "dependencies": {
-    "@directededges/react-from-specs": "^0.10.0",
-    "@directededges/specs-from-figma": "^0.43.0",
-    "@directededges/specs-schema": "^0.43.0",
+    "@directededges/react-from-specs": "^0.11.0",
+    "@directededges/specs-from-figma": "^0.44.0",
+    "@directededges/specs-schema": "^0.44.0",
     "@directededges/specs-schema-core": "^0.1.0",
-    "@directededges/webcomponents-from-specs": "^0.10.0",
+    "@directededges/webcomponents-from-specs": "^0.11.0",
     "commander": "^11.1.0",
     "fs-extra": "^11.2.0",
     "tslib": "^2.6.2",

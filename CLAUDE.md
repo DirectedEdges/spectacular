@@ -46,11 +46,10 @@ packages/
 │       ├── index.ts             # Entry: command registry, createProgram(), runCli()
 │       ├── bin/                 # CLI binary entry point
 │       ├── commands/            # One file per command, named for the command
-│       ├── config/              # CLI configuration
-│       ├── types/               # TypeScript types
+│       ├── config/              # CLI configuration, and the workspace seam
 │       ├── writers/             # Output writers
 │       ├── utilities/           # Shared helpers, owned by no one feature
-│       ├── <feature>/           # cache, emit, fetch, pipeline, render, storybook,
+│       ├── <feature>/           # cache, emit, fetch, pipeline, render, site,
 │       │                        #   testing, transforms, version — a command's work
 │       └── figma-shim.ts        # Figma API shim for Node.js context
 adr/                             # Architecture Decision Records

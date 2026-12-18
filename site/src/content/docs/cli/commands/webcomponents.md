@@ -26,8 +26,7 @@ webcomponents/
 │   ├── _runtime.ts                 shared helpers, one per tree
 │   └── components/
 │       └── ActionList/
-│           ├── contract.ts         props, defaults, enums
-│           ├── metadata.ts         slot shapes and rules, when it has slots
+│           ├── contract.ts         props, defaults, enums, slot rules
 │           ├── api.ts              tag name, parts, element-tag map
 │           ├── scaffold.ts         the custom element
 │           ├── host.css            the host's own styling
@@ -35,7 +34,6 @@ webcomponents/
 │           ├── stories.ts          Storybook CSF
 │           └── Item/               a subcomponent, nested as its spec is
 │               ├── contract.ts
-│               ├── metadata.ts
 │               ├── scaffold.ts
 │               ├── host.css
 │               ├── light.css
@@ -66,8 +64,7 @@ Storybook glue lands in `storybook/lib/`, not here. A Lit element renders inside
 
 | File | What it carries |
 |---|---|
-| [`contract.ts`](/code/contract/) | The props interface, the enums those props draw from, and a defaults constant — byte-for-byte what [`react`](/cli/commands/react/) emits |
-| [`metadata.ts`](/code/contract/#metadatats) | Slot shapes and the visibility rule governing each — emitted only when the component has slots |
+| [`contract.ts`](/code/contract/) | The props interface, the enums those props draw from, a defaults constant, the [slot rules](/code/contract/#slot-rules) where the component has slots, and a [props description](/code/contract/#props-description) naming each member's origin — byte-for-byte what [`react`](/cli/commands/react/) emits |
 | [`api.ts`](/code/contract/#apits) | The custom-element surface: tag name, the `::part()` names, and the `HTMLElementTagNameMap` entry |
 | [`scaffold.ts`](/code/scaffold/) | The Lit element: reflected properties, `part`-annotated markup from the merged layout tree, conditional slots |
 | [`host.css`](/code/styles/) and [`light.css`](/code/styles/#the-web-components-split) | The element's own styling, and the styling for content a consumer slots in |

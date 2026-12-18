@@ -3,7 +3,7 @@ title: "component.author"
 description: "Author a new component spec from a request, one validated file at a time"
 ---
 
-A skill that authors a new component spec end to end: it splits the request into what the schema can carry and what it cannot, correlates the result against your catalogue, writes the three concern files with a [`validate`](/cli/commands/validate/) gate between each, and compiles the result into Storybook and onto the Figma canvas.
+A skill that authors a new component spec end to end: it splits the request into what the schema can carry and what it cannot, correlates the result against your catalogue, writes the three concern files with a [`validate`](/cli/commands/validate/) gate between each, and compiles the result onto the site and onto the Figma canvas.
 
 Installed by [`specs skills install`](/cli/commands/skills/) as `.claude/skills/specs-cli.component.author/`, then invoked in Claude Code.
 
@@ -19,7 +19,7 @@ Installed by [`specs skills install`](/cli/commands/skills/) as `.claude/skills/
 - Splits every requirement in the request into spec, supplemental or guidelines, naming the schema path in each case.
 - Correlates against `config/conventions/`, the catalogue, [`analysis/props.yaml`](/cli/analyze/props/) and [`analysis/dependencies`](/cli/analyze/dependencies/) so the result looks native.
 - Writes `api.yaml`, then `variants.yaml`, then `examples.yaml` — validating after each, zero errors before the next.
-- Renders once to the canvas and observes the component in Storybook, after all three files are clean.
+- Renders once to the canvas and observes the component on the site, after all three files are clean.
 - Writes the two authored documents last: `supplemental.yaml` for what the component must do, `guidelines.yaml` for what its caller must do.
 - Closes with a structured report — files, props, tokens, decisions to confirm, gaps, suggestions.
 

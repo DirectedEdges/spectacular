@@ -7,6 +7,8 @@ import { layoutToCSS } from '../style/layoutToCSS.js';
 import { parseLayout } from '../style/layoutTree.js';
 import { childOrder, collectLayoutKeys } from '../analysis/layoutQueries.js';
 import { composedSelector, elemSelector, rootSelector, hasProxyInput, splitRelocatedSuffix, proxyInputSelector } from './selectors.js';
+import { splitChildrenLayout } from './selectors.js';
+import { toKebab } from '../../naming.js';
 import { expandVariantSelectors } from './variantSelectors.js';
 import { backgroundImageDecls, gradientRingRule, inlineBlockIfBoxed, overlapRule } from './elementRules.js';
 import { imageRoleTakesFill, imageElementFitDecls } from './imageRole.js';
@@ -156,7 +158,18 @@ export function variantBlockLines(input: VariantBlockInput): string[] {
         const variantStyles = (variantElements[key]?.styles ?? {}) as Record<string, unknown>;
         const visible = 'visible' in variantStyles ? variantStyles.visible : styles.visible;
         if (visible === false) continue;
-        displayDecls.set(key, `display: ${styles.layoutMode ? 'flex' : 'block'}`);
+        // An instance lays its children out in its OWN spec, and this host
+        // records only where the box sits. Reading `layoutMode` off the host's
+        // entry therefore always misses, and the `block` fallback then beats the
+        // target's own `display: flex` — this rule carries the variant's
+        // qualifiers and a doubled class. So ask the target.
+        const layoutMode =
+          elemTypes[key] === 'instance'
+            ? facts.instanceRootSize(key).layoutMode
+            : (styles.layoutMode as string | null | undefined);
+        // Only `display` needs restoring: the host writes no `flex-direction`
+        // for an instance, so the target's own rule still supplies it.
+        displayDecls.set(key, `display: ${layoutMode ? 'flex' : 'block'}`);
       }
       for (const key of defaultKeys) {
         if (key !== 'root' && !variantKeys.has(key)) displayDecls.set(key, 'display: none');
@@ -237,14 +250,35 @@ export function variantBlockLines(input: VariantBlockInput): string[] {
       }
       return { ...carried, ...own };
     };
+    // A qualified element rule written with a descendant combinator leaks into
+    // nested instances of the same component: `.de-layout[data-direction=
+    // "horizontal"] .de-layout__children` restyles every DeLayout nested under
+    // a horizontal one, whatever its own direction says. The element's DOM
+    // nesting follows the layout tree, so the rule chains child combinators
+    // through the element's ancestors instead — each hop stops the selector at
+    // this instance's own boundary. An element the parent map cannot walk to
+    // the root keeps the descendant form rather than emitting a dead selector.
+    const elemPath = (elemKey: string): string => {
+      const chain: string[] = [];
+      let cur: string | undefined = elemKey;
+      for (let hops = 0; cur && cur !== 'root' && hops < 32; hops++) {
+        chain.unshift(cur);
+        cur = facts.parentOf.get(cur);
+      }
+      if (cur !== 'root') return ` ${composedSelector(elemSelector(componentClass, elemKey), elemTypes[elemKey])}`;
+      const segments = chain.map((key, i) =>
+        i === chain.length - 1
+          ? composedSelector(elemSelector(componentClass, key), elemTypes[key])
+          : elemSelector(componentClass, key),
+      );
+      return ` > ${segments.join(' > ')}`;
+    };
     for (const elemKey of elemKeys) {
       // A composed instance's delta lands on the component's own root, beside
       // that component's rules, so it needs the same specificity the element's
       // base rule uses. The root's own deltas carry the variant's qualifiers and
       // already outrank a bare class.
-      const elemSuffix = elemKey === 'root'
-        ? ''
-        : ` ${composedSelector(elemSelector(componentClass, elemKey), elemTypes[elemKey])}`;
+      const elemSuffix = elemKey === 'root' ? '' : elemPath(elemKey);
       const selector = rootSelectors.map(s => `${s}${elemSuffix}`).join(',\n');
 
       const styles = (variantElements[elemKey]?.styles ?? {}) as Record<string, unknown>;
@@ -288,10 +322,21 @@ export function variantBlockLines(input: VariantBlockInput): string[] {
       const reverse = reverseDecls.get(elemKey);
       if (reverse && !decls.some(d => d.startsWith('flex-direction:'))) decls.push(reverse);
 
-      if (decls.length > 0) {
+      // As in the default block: a composed instance's children-layout delta
+      // belongs on the target's slot wrapper, not on the instance root.
+      const host = facts.slotHost(elemKey);
+      const split = host ? splitChildrenLayout(decls) : { onSlot: [], onRoot: decls };
+      if (split.onRoot.length > 0) {
         lines.push(`/* ${variantLabel(configuration)}${elemKey === 'root' ? '' : ` — ${elemKey}`} */`);
         lines.push(`${selector} {`);
-        for (const d of decls) lines.push(`  ${d};`);
+        for (const d of split.onRoot) lines.push(`  ${d};`);
+        lines.push('}');
+        lines.push('');
+      }
+      if (host && split.onSlot.length > 0) {
+        lines.push(`/* ${variantLabel(configuration)} — ${elemKey} slot content */`);
+        lines.push(`${selector} > ${elemSelector(toKebab(host.componentKey), host.slotKey)} {`);
+        for (const d of split.onSlot) lines.push(`  ${d};`);
         lines.push('}');
         lines.push('');
       }

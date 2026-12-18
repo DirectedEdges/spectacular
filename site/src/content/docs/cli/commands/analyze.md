@@ -49,7 +49,7 @@ Two differences from running it yourself:
 - **It is never narrowed.** `--components Alert` limits the rest of the pass to Alert and still analyses the whole catalogue, because every report here aggregates across it. A one-component report would overwrite a catalogue-wide one.
 - **A fetch is an input.** Refreshing variables or styles changes what `styling.unused` should say with no spec having changed, so `specs run` re-analyses when `data/<alias>.variables.json` or `<alias>.styles.json` moves.
 
-`--skip analyze` leaves the reports as they are. Nothing downstream reads them — the platform code does not consult an analysis, and Storybook publishes whatever reports are on disk.
+`--skip analyze` leaves the reports as they are. Nothing downstream reads them — the platform code does not consult an analysis, and the site publishes whatever reports are on disk.
 
 ## Arguments
 

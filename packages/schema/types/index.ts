@@ -44,7 +44,7 @@ export type { PropConfigurations, PropConfigurationValue, NestedPropConfiguratio
 export type {
   Conventions,
   ResolvedConventions,
-  StorybookConventions,
+  SiteConventions,
   MetadataConventions,
   PlatformConventions,
   ResolvedPlatformConventions,

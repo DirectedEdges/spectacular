@@ -213,9 +213,16 @@
           "examples": [{ "dash": 8, "gap": 4 }]
         },
         "strokeIncludedInLayout": {
-          "$ref": "#/definitions/BooleanStyleValue",
           "description": "Whether the stroke's weight counts toward the element's own size, on an element that lays out its children.",
-          "default": false
+          "default": false,
+          "oneOf": [
+            { "$ref": "#/definitions/BooleanStyleValue" },
+            {
+              "type": "null",
+              "title": "Removed by this variant",
+              "description": "The variant drops the value its base element carried."
+            }
+          ]
         },
         "typography": {
           "$ref": "#/definitions/TypographyStyleValue",
