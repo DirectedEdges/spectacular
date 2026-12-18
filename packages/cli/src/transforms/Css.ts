@@ -30,7 +30,7 @@ import { instanceRootSizeResolver } from './css/analysis/instanceRootSize.js';
 import { resolveSpecsLayout } from '../utilities/specsLayout.js';
 import { anatomyRoles, anatomyTypes, apiPropsOf } from './css/analysis/readApi.js';
 import { disabledSelectorFor, focusSelectorFor, rootSelector, hasProxyInput, relocatedSelectorFor } from './css/sheet/selectors.js';
-import { roleResetLines } from './css/sheet/roleResets.js';
+import { roleResetLines, unlayeredResetLines } from './css/sheet/roleResets.js';
 import { defaultBlockLines } from './css/sheet/defaultBlock.js';
 import { variantBlockLines } from './css/sheet/variantBlock.js';
 import { cursorLines } from './css/sheet/cursors.js';
@@ -370,5 +370,12 @@ function buildCssLines(input: SheetInput): string[] {
 
   lines.push('}');
   lines.push('');
+
+  // After the layer closes, and outside it. A control a role draws inside the
+  // component's own box is a tag the host page styles without knowing this
+  // component exists, and an unlayered page rule beats a layered one at any
+  // specificity — so the reset that defends it cannot live in the layer.
+  lines.push(...unlayeredResetLines(componentClass, elemRoles, drawnControlKey));
+
   return lines;
 }

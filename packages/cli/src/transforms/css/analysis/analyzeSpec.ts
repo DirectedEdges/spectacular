@@ -277,9 +277,20 @@ export function analyzeSpec(
     return rootSizeOf(elements.root?.styles as Record<string, unknown> | undefined);
   };
 
+  // Consumed means "folded into the control and never drawn", which is true of
+  // both layers only in the full collapse.
+  //
+  // Where the control is drawn AT the value element, that element renders — it
+  // IS the control — so it needs its own rule like any other: its sizing, its
+  // track in the row, its text. Treating it as consumed emitted nothing but the
+  // user-agent reset, leaving the input at the browser's intrinsic width. That
+  // reads as a field that truncates typing part-way across, and as a smaller box
+  // inset inside the one the design drew.
   const consumedByCollapse = new Map<string, 'value' | 'placeholder'>();
   if (collapseControl) {
+    const drawnAtValue = controlElement !== collapseControl;
     for (const [elemKey, role] of Object.entries(elemRoles)) {
+      if (role === 'value' && drawnAtValue) continue;
       if (role === 'value' || role === 'placeholder') consumedByCollapse.set(elemKey, role);
     }
   }

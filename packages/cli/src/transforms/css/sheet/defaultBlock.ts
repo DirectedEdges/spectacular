@@ -58,7 +58,53 @@ export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult 
     let hasChild = false;
     for (const parent of parentOf.values()) if (parent === elemKey) { hasChild = true; break; }
     if (!hasChild) return false;
-    return (defaultElements[elemKey] ?? {}).content === undefined;
+    const elem = defaultElements[elemKey] ?? {};
+    if (elem.content !== undefined) return false;
+    // Out of flow, and inside a control. Both conditions earn their place.
+    //
+    // In-flow is excluded because a box with nothing in it is often the point:
+    // a checkbox's own box holds a check glyph that hides when unselected, and
+    // the box must still draw its border. Hiding those made unselected
+    // checkboxes vanish.
+    //
+    // Inside a control is excluded elsewhere because a positioned empty box is
+    // often the point too: a slider's track, a card's overlay, a scrim. The
+    // harm being fixed is specific — an affordance group pinned over a field
+    // masks the value as it is typed, because it paints a surface across the
+    // control with nothing in it.
+    const position = ((elem.styles ?? {}) as Record<string, unknown>).position;
+    if (position !== 'ABSOLUTE' || !collapseControl) return false;
+    for (let p = parentOf.get(elemKey); p; p = parentOf.get(p)) {
+      if (p === collapseControl) return true;
+    }
+    return false;
+  };
+
+  /**
+   * The sizing a control takes, which is not the sizing its layer declared.
+   *
+   * A value layer is a text run: its width and height are where the sample text
+   * happened to end, measured in a design at one width. A control is not a text
+   * run — it takes the space the things beside it leave, and its height comes
+   * from the box it sits in. Emitting the layer's own box made a field reserve
+   * dead space to one side of a fixed-width input, and a shorter field than its
+   * own minimum.
+   *
+   * So the control fills its track and the declared box is dropped. Everything
+   * else the layer declares — its colour, its typography, its alignment — is
+   * the field's text styling and is kept exactly.
+   */
+  const controlStyles = (elemKey: string, styles: Record<string, unknown>) => {
+    if (!controlElement || elemKey !== controlElement || controlElement === collapseControl) {
+      return styles;
+    }
+    // `visible` goes too. The layer's visibility says whether the design shows
+    // that TEXT — a value layer gives way to a placeholder layer, and a design
+    // drawing its empty state hides it outright — while the control is the
+    // field itself and is always there. Honouring it emitted `display: none`
+    // on the input.
+    const { width: _w, height: _h, visible: _v, ...rest } = styles;
+    return { ...rest, layoutSizingHorizontal: 'FILL' };
   };
 
   const lines: string[] = [];
@@ -69,7 +115,7 @@ export function defaultBlockLines(input: DefaultBlockInput): DefaultBlockResult 
     const selector = elemKey === 'root'
       ? rootSel()
       : composedSelector(elemSelector(componentClass, elemKey), elemTypes[elemKey]);
-    const styles = (elem.styles ?? {}) as Record<string, unknown>;
+    const styles = controlStyles(elemKey, (elem.styles ?? {}) as Record<string, unknown>);
     const decls = [
       ...layoutToCSS(styles, tokensFormat, facts.parentLayoutMode(elemKey), true, facts.parentCrossAxisAlignment(elemKey), elemTypes[elemKey] === 'instance', facts.instanceRootSize(elemKey)),
       ...styleToCSS(styles, tokensFormat, elemTypes[elemKey], { ...facts.styleOptions(elemKey), isDefaultBlock: true }),

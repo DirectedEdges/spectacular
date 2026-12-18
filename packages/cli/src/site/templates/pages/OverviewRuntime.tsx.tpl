@@ -159,7 +159,12 @@ const CSS = `
 .sxov .toggle .knob { position:absolute; top:2px; left:2px; width:13px; height:13px; border-radius:50%; background:#fff; transition:left 0.12s; }
 .sxov .toggle[aria-pressed="true"] .knob { left:15px; }
 @media (prefers-reduced-motion:reduce) { .sxov .toggle .track, .sxov .toggle .knob { transition:none; } }
-.sxov input[type=text] { background:var(--page); color:var(--ink); border:1px solid var(--border); border-radius:6px; padding:3px 9px; font:inherit; font-size:13.5px; width:100%; box-sizing:border-box; }
+/* Scoped to the panels, never .sxov at large. The stage holds the component
+   being previewed, and a component with a text field emits its own input:
+   unscoped, this page's own control styling painted a bordered, rounded box
+   inside the field the design drew. */
+.sxov .props input[type=text],
+.sxov .stylePane input[type=text] { background:var(--page); color:var(--ink); border:1px solid var(--border); border-radius:6px; padding:3px 9px; font:inherit; font-size:13.5px; width:100%; box-sizing:border-box; }
 .sxov .phead { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
 .sxov .phead h2 { margin:0; }
 .sxov .reset { font:inherit; font-size:13px; color:var(--ink-2); background:none; border:1px dashed var(--border); border-radius:6px; padding:5px 12px; cursor:pointer; flex:none; }
