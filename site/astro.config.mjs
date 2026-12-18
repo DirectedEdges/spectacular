@@ -230,18 +230,6 @@ export default defineConfig({
                 { label: 'dismiss', slug: 'actions/dismiss', badge: experimental },
               ],
             },
-            {
-              label: 'Platform Mappings',
-              collapsed: true,
-              items: [
-                { label: 'Overview', slug: 'schema/mappings' },
-                { label: 'Neutrality', slug: 'schema/platform-neutrality' },
-                { label: 'Figma', slug: 'schema/mappings/figma' },
-                { label: 'CSS', slug: 'schema/mappings/css' },
-                { label: 'React', slug: 'schema/mappings/react' },
-                { label: 'Web Components', slug: 'schema/mappings/webcomponents' },
-              ],
-            },
           ],
         },
         {
@@ -300,6 +288,20 @@ export default defineConfig({
           badge: experimental,
           items: [
             { label: 'Overview', slug: 'code' },
+            {
+              // The mappings answer "what does this spec become on my
+              // platform", which is the question this section is about.
+              label: 'Platform Mappings',
+              collapsed: true,
+              items: [
+                { label: 'Overview', slug: 'schema/mappings' },
+                { label: 'Neutrality', slug: 'schema/platform-neutrality' },
+                { label: 'Figma', slug: 'schema/mappings/figma' },
+                { label: 'CSS', slug: 'schema/mappings/css' },
+                { label: 'React', slug: 'schema/mappings/react' },
+                { label: 'Web Components', slug: 'schema/mappings/webcomponents' },
+              ],
+            },
             { label: 'react', slug: 'cli/commands/react' },
             { label: 'webcomponents', slug: 'cli/commands/webcomponents' },
             // What the two commands write, one page per artifact. Flat rather
