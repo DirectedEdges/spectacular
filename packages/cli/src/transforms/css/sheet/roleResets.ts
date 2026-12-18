@@ -69,6 +69,11 @@ export function roleResetLines(
    * erases the border, background and padding that make the field a field.
    */
   controlElement?: string,
+  /**
+   * Whether the component draws a focus state of its own, so the box already
+   * shows focus and the platform default is not needed there.
+   */
+  declaresFocus?: boolean,
 ): string[] {
   const rootSel = rootSelector(componentClass, rootAs);
   const lines: string[] = [];
@@ -78,14 +83,33 @@ export function roleResetLines(
   // becomes a real <button>, and browser chrome would paint over the design.
   for (const [elemKey, elemRole] of Object.entries(elemRoles)) {
     if (elemKey === 'root' || !UA_STYLED_ROLES.has(elemRole)) continue;
-    const target = controlElement && controlElement !== elemKey ? controlElement : elemKey;
+    const drawnAtChild = !!controlElement && controlElement !== elemKey;
+    const target = drawnAtChild ? controlElement! : elemKey;
     lines.push(
       `/* ${elemRole} role: neutralize user-agent styling for the emitted element. */`,
       `.${componentClass}__${toKebab(target)} {`,
       ...uaResetDecls(elemRole).map(d => `  ${d};`),
+      // The platform's focus ring belongs on the field, and the field is the
+      // box. While the control WAS the box the default landed correctly; drawn
+      // inside one it paints a second ring within the first, which is the
+      // browser outlining a box the reader does not perceive as the control.
+      ...(drawnAtChild ? ['  outline: none;'] : []),
       '}',
       '',
     );
+    // Removing a focus ring without replacing it is how a field becomes
+    // unusable by keyboard. Where the design draws its own focus state the box
+    // already shows one and this would double it; where it draws none, the
+    // platform default moves up to the box rather than disappearing.
+    if (drawnAtChild && !declaresFocus) {
+      lines.push(
+        `/* ${elemRole} role: the platform focus ring, on the box the control sits in. */`,
+        `.${componentClass}__${toKebab(elemKey)}:focus-within {`,
+        '  outline: auto;',
+        '}',
+        '',
+      );
+    }
   }
 
   // A proxy-input role injects a hidden native control beside the visual

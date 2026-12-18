@@ -264,7 +264,16 @@ function buildCssLines(input: SheetInput): string[] {
   // its own box, so the reset follows the control. Derived here rather than read
   // off the analysis, which is built further down.
   const drawnControlKey = Object.entries(elemRoles).find(([, r]) => r === 'value')?.[0];
-  lines.push(...roleResetLines(componentClass, rootAs, elemRoles, drawnControlKey));
+  // Whether the design draws a focus state itself, which decides if the box
+  // needs the platform ring moved up to it. A concept the states convention
+  // names counts only when this component declares the prop carrying it.
+  const declaresFocus = Object.entries(context.processingStates ?? {}).some(
+    ([concept, entry]) =>
+      concept.startsWith('focus') &&
+      !!(entry as { prop?: string } | undefined)?.prop &&
+      (entry as { prop: string }).prop in (input.apiProps ?? {}),
+  );
+  lines.push(...roleResetLines(componentClass, rootAs, elemRoles, drawnControlKey, declaresFocus));
 
   // Built per component rather than cached for the process: `specs run` keeps a
   // watcher alive across edits, and a resolver that outlived one would answer from
