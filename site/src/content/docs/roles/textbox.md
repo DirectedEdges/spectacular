@@ -124,6 +124,86 @@ Everything else in the box renders where you drew it, so no icon, affordance or 
 
 **A pinned overlay needs a background fill.** It reserves no space, so a long value runs under it, and the fill is what hides the text. Painting it with the field's own surface keeps it correct as the field changes state.
 
+## Assemblies that work
+
+Seven real libraries, with every name removed — the shapes are the point. Five of the seven need no restructuring at all, which is the useful finding: this is a description of how fields are already drawn, not a new thing to ask of them.
+
+### Value only
+
+```
+field            role: textbox      border, radius, padding, row
+  placeholder    role: placeholder
+  value          role: value
+```
+
+The simplest field, and the one every other case is this plus something. Nothing to decide.
+
+### A fixed icon on each side
+
+```
+field            role: textbox
+  leadingIcon    instance, 16px fixed   role: decoration
+  value          role: value
+  clearAction    instance, 16px fixed   role: button
+```
+
+Both siblings reserve their own width, so the control takes what is left. The clear affordance carries `button` because it is operable — without it the element still renders, correctly placed, but is not focusable or announced.
+
+### Icons inside grouping frames
+
+```
+field            role: textbox
+  leadingGroup   container              ← a frame holding one icon
+    icon         glyph                  role: decoration
+  valueGroup     container
+    value        role: value
+  trailingGroup  container
+    icon2        glyph                  role: decoration
+```
+
+A wrapper around a slot's content is normal and needs nothing. The gap between the three comes from `field`'s own spacing, not the wrappers.
+
+### A pinned affordance group, and a focus ring
+
+```
+field            role: textbox
+  focusRing      container, pinned, inset -4, no fill
+  startGroup     container, hug
+    startIcon    glyph                  role: indicator
+  value          role: value
+  placeholder    role: placeholder
+  endGroup       container, PINNED, inset 1, own background fill
+    inlineAction text                   role: button
+    endIcon      glyph                  role: indicator
+```
+
+All three placement behaviours at once. `startGroup` is in flow and reserves its width; `endGroup` is pinned, reserves nothing, and its opaque fill is what hides a long value scrolling underneath. `focusRing` is pinned too but sits *outside* the box and paints a ring rather than a mask — a pinned element with no fill is only a problem when it covers the value.
+
+### A floating label, and a composition slot
+
+```
+field              role: textbox        radius, padding, height, fill
+  border           container, pinned, full-bleed, stroke only
+  row              container            horizontal, gap
+    startVisual    slot
+    stack          container            VERTICAL
+      labelRow     container            horizontal
+        label      role: label
+        required   text                 role: indicator
+      value        role: value
+      placeholder  role: placeholder
+```
+
+The label sits above the value **and** above the start visual, which is what a floating label is. It needs no separate concept: it is a `label` part that happens to be drawn inside the box, and the stack the design already has is what positions it.
+
+Note the stroke lives on a pinned full-bleed child rather than on the box. That is deliberate in libraries that change stroke weight on focus without reflowing the row, and it is fine — the box is the element carrying the role, whether it paints its own border or delegates to a child.
+
+### Two that do not work yet
+
+**A composed control.** Where the value is an instance of another component rather than a text layer, there is no element for the control to be drawn at — a part concept on an instance routes to the composed component instead. Such a field has no path today: annotate it and the box collapses, leave it and there is no control at all.
+
+**No value layer.** A box annotated as a field with no `value` anywhere is an unfinished field. The role has nothing to bind and nothing to draw at, so it falls back to replacing the element outright. Annotate the text layer the typed value is drawn with.
+
 ## React
 
 ### Implementation

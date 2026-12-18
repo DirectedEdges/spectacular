@@ -15,6 +15,7 @@ import { PageTitle, TabBar, PAGE_MAX_WIDTH } from './lib/page';
 import { highlight } from './lib/code';
 import { choiceControl, CHOICE_CSS } from './lib/choice';
 import { iconButton, stage, stageBar, STAGE_CSS } from './lib/stage';
+import { MARKER_CSS, MARKER_SIZE, MARKER_R, markerSvg } from './lib/marker';
 import { A11Y_CSS } from './lib/a11y';
 import { TOOLTIP_CSS } from './lib/tooltip';
 import { applyModes, publishModes, readModes, MODES_EVENT, type ModeControl } from './lib/modes';
@@ -77,9 +78,7 @@ const CSS = `
 .sxov .anno-svg g.mk { transition:opacity 0.12s; }
 .sxov .anno-svg g.mk.dim { opacity:0.2; }
 .sxov .anno-outline { position:absolute; border:1px solid var(--anno); border-radius:2px; pointer-events:none; }
-.sxov .amark { width:18px; height:18px; border-radius:50%; background:var(--anno); color:#fff; font-family:system-ui,sans-serif; font-size:11.5px; font-weight:700;
-  display:inline-flex; align-items:center; justify-content:center; flex:none;
-  position:absolute; top:50%; transform:translateY(-50%); }
+${MARKER_CSS}
 .sxov .render-host { max-width:85%; }
 .sxov .split { display:grid; grid-template-columns:var(--split-left, 40%) minmax(0,1fr); border-top:1px solid var(--grid); position:relative; }
 .sxov .split-handle { position:absolute; top:0; bottom:0; left:var(--split-left, 40%); width:9px; margin-left:-4px; cursor:col-resize; z-index:3; touch-action:none; }
@@ -344,22 +343,70 @@ const MARKUP = `
 </div>
 `;
 
-// Prop-binding icon paths from spectacular-plugin src/Output/Foundations/Icons.ts (propReferences).
+// Prop-binding icons.
 //
-// `role` and `figma` are drawn at other scales than the rest: the lucide glyph is
-// a 24-unit stroke and the Figma mark is 380 × 570, so both carry a `scale` that
-// brings them to the ~16 units every other entry is drawn at. `scale` shrinks the
-// stroke width with the path, which is why `role` declares lucide's own 2.
+// Every prop type is a lucide glyph (lucide.dev, ISC), taken from
+// `lucide-static` verbatim rather than redrawn — `raw` carries the icon's own
+// elements, including the rects and circles a path list cannot express, and the
+// renderer wraps them in one transformed group. They are 24-unit strokes, so
+// each carries `scale` bringing it to the ~16 units the frame is drawn at;
+// `scale` shrinks the stroke with the geometry, which is why they declare
+// lucide's own width of 2.
+//
+// `instance` and `figma` are not lucide: the first is the plugin's own diamond
+// and the second is the Figma mark at 380 × 570, each scaled the same way.
+//
+// NOTE: these were once transcribed from spectacular-plugin
+// `src/Output/Foundations/Icons.ts`. They have deliberately diverged — the
+// plugin still draws its own set.
+const LUCIDE: any = { scale: 16 / 24, mode: "stroke", x: 2, y: 2 };
 const PROP_ICON_PATHS: any = {
-  variant: { x: 2, y: 2, d: ["M 11.654440259558008 12.4072265625 L 8.061622619628906 16 L 4.468804979699803 12.4072265625 L 8.061622619628906 8.8134765625 L 11.654440259558008 12.4072265625 Z M 5.881908302607498 12.40625 L 8.061622619628906 14.5859375 L 10.240360362135519 12.40625 L 8.061622619628906 10.2275390625 L 5.881908302607498 12.40625 Z M 7.186611854373 8 L 3.5928176399291027 11.5927734375 L 0 8 L 3.5928176399291027 4.4072265625 L 7.186611854373 8 Z M 16.123245239257812 8 L 12.530427599328709 11.5927734375 L 8.937609959399605 8 L 12.530427599328709 4.4072265625 L 16.123245239257812 8 Z M 1.41407989742249 8 L 3.5928176399291027 10.1787109375 L 5.771555382435715 8 L 3.5928176399291027 5.8203125 L 1.41407989742249 8 Z M 10.351689856822096 8 L 12.530427599328709 10.1787109375 L 14.709165341835321 8 L 12.530427599328709 5.8212890625 L 10.351689856822096 8 Z M 11.654440259558008 3.5927734375 L 8.061622619628906 7.1865234375 L 4.468804979699803 3.5927734375 L 8.061622619628906 0 L 11.654440259558008 3.5927734375 Z M 5.881908302607498 3.5927734375 L 8.061622619628906 5.771484375 L 10.240360362135519 3.5927734375 L 8.061622619628906 1.4140625 L 5.881908302607498 3.5927734375 Z"] },
-  boolean: { x: 2, y: 3, d: ["M 9.142857142857142 5.714285850524902 C 9.142857142857142 7.607833634972008 7.607833453587123 9.142857360839844 5.7142857142857135 9.142857360839844 C 3.8207379749843047 9.142857360839844 2.2857142857142856 7.607833634972008 2.2857142857142856 5.714285850524902 C 2.2857142857142856 3.820738066077797 3.8207379749843047 2.285714340209961 5.7142857142857135 2.285714340209961 C 7.607833453587123 2.285714340209961 9.142857142857142 3.820738066077797 9.142857142857142 5.714285850524902 Z", "M 10.285714285714285 10.285714530944825 L 10.285714285714285 11.428571701049805 L 5.7142857142857135 11.428571701049805 L 5.7142857142857135 10.285714530944825 L 10.285714285714285 10.285714530944825 Z M 14.857142857142856 5.714285850524902 C 14.857142857142856 3.1895556529143505 12.81044442313058 1.1428572437342708 10.285714285714285 1.1428571701049806 L 5.7142857142857135 1.1428571701049806 C 3.189555576869419 1.1428572437353834 1.1428571428571428 3.1895556529143505 1.1428571428571428 5.714285850524902 C 1.1428571428571428 8.239016048135454 3.189555576869419 10.285714457315533 5.7142857142857135 10.285714530944825 L 5.7142857142857135 11.428571701049805 L 5.420758928571428 11.420759200863541 C 2.401263373238699 11.267967577919864 0 8.771748343202853 0 5.714285850524902 C 0 2.6568233578469513 2.401263373238699 0.16060412312994288 5.420758928571428 0.007812500186264516 L 5.7142857142857135 0 L 10.285714285714285 0 L 10.579241071428571 0.007812500186264516 C 13.5987366267613 0.16060412312994288 16 2.6568233578469513 16 5.714285850524902 C 16 8.771748343202853 13.5987366267613 11.267967577919864 10.579241071428571 11.420759200863541 L 10.285714285714285 11.428571701049805 L 10.285714285714285 10.285714530944825 C 12.81044442313058 10.285714457314421 14.857142857142856 8.239016048135454 14.857142857142856 5.714285850524902 Z"] },
-  text: { x: 4, y: 2, d: ["M 10 11 L 10 12 L 2 12 L 2 11 L 10 11 Z M 11 10 L 11 2 C 11 1.4477153420448303 10.55228465795517 1 10 1 L 2 1 C 1.4477155208587646 1 1.0000001288510418 1.4477152824401855 1 2 L 1 10 C 1 10.552284479141235 1.4477152824401855 10.999999871148958 2 11 L 2 12 L 1.7958984375 11.9892578125 C 0.7872227430343628 11.886995129287243 0 11.035650491714478 0 10 L 0 2 C 1.2885320188615879e-7 0.8954306840896606 0.8954306840896606 0 2 0 L 10 0 C 11.104569435119629 0 12 0.8954305648803711 12 2 L 12 10 C 12 11.104569435119629 11.104569435119629 12 10 12 L 10 11 C 10.55228465795517 11 11 10.55228465795517 11 10 Z M 9.640625 2.359375 L 9.640625 4.3251953125 L 8.640625 4.3251953125 L 8.640625 3.359375 L 6.5 3.359375 L 6.5 8.640625 L 7.83203125 8.640625 L 7.83203125 9.640625 L 4.16796875 9.640625 L 4.16796875 8.640625 L 5.5 8.640625 L 5.5 3.359375 L 3.359375 3.359375 L 3.359375 4.3251953125 L 2.359375 4.3251953125 L 2.359375 2.359375 L 9.640625 2.359375 Z"] },
-  slot: { x: 2, y: 3, d: ["M 9 5.5 L 9 6.5 L 3 6.5 L 3 5.5 L 9 5.5 Z", "M 6.5 9 L 5.5 9 L 5.500000476837158 3 L 6.500000476837158 3 L 6.5 9 Z", "M 10 11 L 10 12 L 2 12 L 2 11 L 10 11 Z M 11 10 L 11 2 C 11 1.4477153420448303 10.55228465795517 1 10 1 L 2 1 C 1.4477155208587646 1 1.0000001288510418 1.4477152824401855 1 2 L 1 10 C 1 10.552284479141235 1.4477152824401855 10.999999871148958 2 11 L 2 12 C 0.8954306840896606 11.999999871148901 0 11.10456931591034 0 10 L 0 2 C 1.2885320188615879e-7 0.8954306840896606 0.8954306840896606 0 2 0 L 10 0 C 11.104569435119629 0 12 0.8954305648803711 12 2 L 12 10 C 12 11.104569435119629 11.104569435119629 12 10 12 L 10 11 C 10.55228465795517 11 11 10.55228465795517 11 10 Z"] },
+  // enum / variant
+  variant: { ...LUCIDE, raw: [
+    '<path d="M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/>',
+    '<path d="M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z"/>',
+    '<path d="M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z"/>',
+    '<path d="M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"/>',
+  ] },
+  boolean: { ...LUCIDE, raw: [
+    '<circle cx="9" cy="12" r="3"/>',
+    '<rect width="20" height="14" x="2" y="5" rx="7"/>',
+  ] },
+  // string
+  text: { ...LUCIDE, raw: [
+    '<path d="M15 8H9"/>',
+    '<path d="M21 15.354a4 4 0 1 0 0 5.292"/>',
+    '<path d="M3 18h4a2 2 0 0 1 0 4H3.5a.5.5 0 0 1-.5-.5v-7a.5.5 0 0 1 .5-.5H6a2 2 0 0 1 0 4"/>',
+    '<path d="m8 10 3.453-7.648a.6.6 0 0 1 1.094 0L16 10"/>',
+  ] },
+  number: { ...LUCIDE, raw: [
+    '<path d="m10 4 2.6-1.95a.25.25 0 0 1 .4.2V10"/>',
+    '<path d="M16 14.535A4 4 0 0 1 18 14a2 2 0 0 1 0 4 2 2 0 0 1 0 4 4 4 0 0 1-2-.535"/>',
+    '<path d="M8 22H4.5a.5.5 0 0 1-.5-.5c0-2.68 4-2.932 4-5.5a2 2 0 0 0-2-2 2.5 2.5 0 0 0-2 1"/>',
+  ] },
+  slot: { ...LUCIDE, raw: [
+    '<rect width="18" height="18" x="3" y="3" rx="2"/>',
+    '<path d="M8 12h8"/>',
+    '<path d="M12 8v8"/>',
+  ] },
+  image: { ...LUCIDE, raw: [
+    '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>',
+    '<circle cx="9" cy="9" r="2"/>',
+    '<path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  ] },
+  object: { ...LUCIDE, raw: [
+    '<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/>',
+    '<path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>',
+  ] },
+  // The role and action rows take lucide `code` — they are the code-side
+  // members rather than a spec prop, which is what the glyph says.
+  role: { ...LUCIDE, raw: ['<path d="m16 18 6-6-6-6"/>', '<path d="m8 6-6 6 6 6"/>'] },
+};
+
+// The two prop glyphs that are not lucide: the plugin's own instance diamond,
+// and the Figma mark at 380 x 570. Both scale into the same ~16-unit frame.
+const PROP_ICON_EXTRAS: any = {
   instance: { x: 2, y: 2, d: ["M 7.337497558252723 0.3385886783271548 L 14.00030517578125 7.009174823760986 L 7.000152587890625 14.018349647521973 L 0 7.009174823760986 L 6.662807617528526 0.3385886783271548 L 7.000152587890625 0 L 7.337497558252723 0.3385886783271548 Z M 1.340579577873732 7.009174823760986 L 7.000152587890625 12.675670405879806 L 12.658747786399221 7.009174823760986 L 7.000152587890625 1.34365219761437 L 1.340579577873732 7.009174823760986 Z"] },
-  image: { x: 2, y: 3, d: ["M 5.3 3.9 C 5.3 4.5627 4.7627 5.1 4.1 5.1 C 3.4373 5.1 2.9 4.5627 2.9 3.9 C 2.9 3.2373 3.4373 2.7 4.1 2.7 C 4.7627 2.7 5.3 3.2373 5.3 3.9 Z", "M 2 10 L 5 6 L 7.2 8.75 L 8.7 7 L 10 10 L 2 10 Z", "M 10 11 L 10 12 L 2 12 L 2 11 L 10 11 Z M 11 10 L 11 2 C 11 1.4477153420448303 10.55228465795517 1 10 1 L 2 1 C 1.4477155208587646 1 1.0000001288510418 1.4477152824401855 1 2 L 1 10 C 1 10.552284479141235 1.4477152824401855 10.999999871148958 2 11 L 2 12 C 0.8954306840896606 11.999999871148901 0 11.10456931591034 0 10 L 0 2 C 1.2885320188615879e-7 0.8954306840896606 0.8954306840896606 0 2 0 L 10 0 C 11.104569435119629 0 12 0.8954305648803711 12 2 L 12 10 C 12 11.104569435119629 11.104569435119629 12 10 12 L 10 11 C 10.55228465795517 11 11 10.55228465795517 11 10 Z"] },
-  // Lucide `code` (lucide.dev, ISC) — the same glyph the stage bar carries, taken
-  // from `lucide-static` rather than redrawn.
-  role: { x: 2, y: 2, scale: 16 / 24, mode: "stroke", d: ["m16 18 6-6-6-6", "m8 6-6 6 6 6"] },
   figma: { x: 4.7, y: 2, scale: 16 / 570, d: [
     "M 190.00006103515625 285.0001220703125 C 190.0000610351563 259.8045539855957 200.00896453857422 235.64093780517578 217.82492065429688 217.82498168945312 C 235.64087677001953 200.00902557373047 259.80449295043945 190.0001220703125 285.00006103515625 190.0001220703125 C 310.19562911987305 190.0001220703125 334.35924530029297 200.00902557373047 352.1752014160156 217.82498168945312 C 369.9911575317383 235.64093780517578 380.0000610351562 259.8045539855957 380.00006103515625 285.0001220703125 C 380.00006103515625 310.1956901550293 369.9911575317383 334.3593063354492 352.1752014160156 352.1752624511719 C 334.35924530029297 369.99121856689453 310.19562911987305 380.0001220703125 285.00006103515625 380.0001220703125 C 259.80449295043945 380.0001220703125 235.64087677001953 369.99121856689453 217.82492065429688 352.1752624511719 C 200.00896453857422 334.3593063354492 190.00006103515625 310.1956901550293 190.00006103515625 285.0001220703125 Z",
     "M 0 475 C 0 449.8044319152832 10.008899688720703 425.6408157348633 27.82485580444336 407.8248596191406 C 45.640811920166016 390.00890350341797 69.8044319152832 380.00000000000006 95 380 L 190 380 L 190 475 C 190 500.1955680847168 179.99109649658203 524.3592147827148 162.17514038085938 542.1751708984375 C 144.35918426513672 559.9911270141602 120.1955680847168 570 95 570 C 69.8044319152832 570 45.640811920166016 559.9911270141602 27.82485580444336 542.1751708984375 C 10.008899688720703 524.3592147827148 0 500.1955680847168 0 475 Z",
@@ -703,15 +750,21 @@ function engine(root: HTMLElement): void {
   // keeps its type's ink, and a row the props analysis never evaluates — a role or
   // action member, a Figma-only property — is named for where it came from and is
   // drawn in the secondary ink.
-  const PROP_TYPE_ICON: any = { enum: "variant", boolean: "boolean", string: "text", number: "text", slot: "slot", instance: "instance", image: "image", role: "role", action: "role", figma: "figma" };
-  const PROP_TYPE_LABEL: any = { enum: "Enum", boolean: "Boolean", string: "Text", number: "Number", slot: "Slot", instance: "Instance", image: "Image", role: "Role", action: "Action", figma: "Figma only" };
+  const PROP_TYPE_ICON: any = { enum: "variant", boolean: "boolean", string: "text", number: "number", object: "object", slot: "slot", instance: "instance", image: "image", role: "role", action: "role", figma: "figma" };
+  const PROP_TYPE_LABEL: any = { enum: "Enum", boolean: "Boolean", string: "Text", number: "Number", object: "Object", slot: "Slot", instance: "Instance", image: "Image", role: "Role", action: "Action", figma: "Figma only" };
   const PROP_ICONS: any = {};
-  for (const [key, p] of Object.entries(PROP_ICON_PATHS) as any) {
+  for (const [key, p] of Object.entries({ ...PROP_ICON_PATHS, ...PROP_ICON_EXTRAS }) as any) {
     const paint = p.mode === "stroke"
       ? 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
       : 'fill="currentColor"';
     const tx = `translate(${p.x},${p.y})` + (p.scale ? ` scale(${p.scale})` : "");
-    PROP_ICONS[key] = `<svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">${p.d.map((d: string) => `<path transform="${tx}" d="${d}" ${paint}/>`).join("")}</svg>`;
+    // `raw` carries an icon's own elements verbatim — a rect or a circle that a
+    // path list cannot express — so they share one transformed group rather
+    // than each carrying the transform.
+    const body = p.raw
+      ? `<g transform="${tx}" ${paint}>${p.raw.join("")}</g>`
+      : p.d.map((d: string) => `<path transform="${tx}" d="${d}" ${paint}/>`).join("");
+    PROP_ICONS[key] = `<svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">${body}</svg>`;
   }
 
   // ---------------- anatomy tree
@@ -1349,7 +1402,10 @@ function engine(root: HTMLElement): void {
     const box = { left: boxRect.left - base.left, right: boxRect.right - base.left, top: boxRect.top - base.top, bottom: boxRect.bottom - base.top };
     const focusName = hoverEl ?? selectedEl;
     // The plugin's constants, scaled to this page's 18px dot (it uses 24px).
-    const SIZE = 18, R = SIZE / 2, GAP = 24, THRESHOLD = 22;
+    // Kept in step with `.amark` in the stylesheet — the same marker appears
+    // in the anatomy list, and the two reading at different sizes is the sort
+    // of difference nobody can name but everybody sees.
+    const SIZE = MARKER_SIZE, R = MARKER_R, GAP = 24, THRESHOLD = 22;
 
     const placed: Array<{ x: number; y: number }> = [];
     const collides = (x: number, y: number) =>
@@ -1395,8 +1451,7 @@ function engine(root: HTMLElement): void {
       defsParts.push(
         `<g class="mk${dim}" data-mk="${name}">` +
         `<path d="${tail}" stroke="var(--anno)" stroke-width="1" fill="none"></path>` +
-        `<circle cx="${best.x}" cy="${best.y}" r="${R}" fill="var(--anno)"></circle>` +
-        `<text x="${best.x}" y="${best.y}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="11" font-weight="700" font-family="system-ui">${n}</text>` +
+        markerSvg(n, best.x, best.y) +
         `</g>`
       );
     }

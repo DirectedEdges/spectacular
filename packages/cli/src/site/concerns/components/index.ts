@@ -36,6 +36,7 @@ const LIB_FILES = [
   'modes.ts',
   'tooltip.ts',
   'stage.ts',
+  'marker.ts',
   'stageTheme.tsx',
   'docblocks.tsx',
   'Dot.tsx',
