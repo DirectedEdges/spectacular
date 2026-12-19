@@ -102,7 +102,7 @@
         "cases": [
           {
             "when": { "operation": "equals", "args": { "value": "concept.contract", "compareTo": "omit" } },
-            "emit": ["nothing — the prop leaves the contract; the CSS binding selects on the browser pseudo-class"],
+            "emit": ["no parameter — the prop leaves the Props interface; the CSS binding selects on the browser pseudo-class, and the props description records it as `omitted` so a reader can tell a withheld prop from a missing one"],
             "why": "Hover, focus, active are the browser's to drive; a consumer cannot meaningfully set them"
           },
           {

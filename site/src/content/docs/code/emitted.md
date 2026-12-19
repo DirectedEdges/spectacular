@@ -17,7 +17,7 @@ description: "The files specs react and specs webcomponents write for every comp
 | `stories.tsx` / `stories.ts` | [Stories](/code/stories/) | Storybook CSF — controls typed from the contract, a story per variant axis, a sticker sheet. |
 | `cssvars.css` + `modes.json` | [CSS variables](/code/cssvars/) | Library-level custom properties the stylesheets resolve against. Written once, shared by both targets. |
 
-Two more files appear when a component earns them: `metadata.ts` (slot shapes and visibility rules) when the component has slots, and `api.ts` (tag, parts, element-tag map) for every Web Components root. Both are covered on the [contract](/code/contract/) page, because they are the same job — declaring the surface — for a different consumer.
+One more file appears when a component earns it: `api.ts` (tag, parts, element-tag map) for every Web Components root. It is covered on the [contract](/code/contract/) page, because it is the same job — declaring the surface — for a different consumer.
 
 ## Where they land
 
@@ -30,7 +30,6 @@ react/
 │   └── components/
 │       └── Checkbox/
 │           ├── contract.ts
-│           ├── metadata.ts
 │           ├── scaffold.tsx
 │           ├── styles.css
 │           ├── stories.tsx
@@ -43,7 +42,6 @@ webcomponents/
     └── components/
         └── Checkbox/
             ├── contract.ts
-            ├── metadata.ts
             ├── api.ts
             ├── scaffold.ts
             ├── host.css

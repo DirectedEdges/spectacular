@@ -106,7 +106,7 @@ The workflows below type each step. [`specs build`](/cli/commands/build/) *(expe
 
 ```bash
 specs fetch     # you choose when to spend an API call
-specs build     # scan → generate → analyze → react, webcomponents → storybook
+specs build     # scan → generate → analyze → react, webcomponents → site
 ```
 
 Both work out what your workspace has from what is on disk, so there is nothing to configure. They are worth reading first if you keep forgetting which command comes next — that is the problem they exist to remove. The steps below are still the reference for what each one does, and still what you reach for when you want to run just one.
@@ -168,7 +168,7 @@ jobs:
 - `FIGMA_TOKEN` - Figma Personal Access Token
 - `SPECS_LICENSE_KEY` - Spectacular license key (optional, for Pro features)
 
-To bring the emitted platform trees and Storybook up to date in the same run, replace the generate step with [`specs build`](/cli/commands/build/) *(experimental)*. It runs generate and everything downstream of it, and exits non-zero at the first step that fails:
+To bring the emitted platform trees and the site up to date in the same run, replace the generate step with [`specs build`](/cli/commands/build/) *(experimental)*. It runs generate and everything downstream of it, and exits non-zero at the first step that fails:
 
 ```yaml
       - name: Build the workspace

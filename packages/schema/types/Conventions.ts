@@ -552,10 +552,10 @@ export interface ValueConvention {
 }
 
 /**
- * Conventions for the workspace Storybook, keyed by concern, each holding
+ * Conventions for the workspace site, keyed by concern, each holding
  * per-feature settings. Most concerns are publish concerns — `color`,
  * `typography`, `icons`, … — naming how a page presents. `host` is the
- * exception, and names where the Storybook serves rather than what it shows.
+ * exception, and names where the site serves rather than what it shows.
  *
  * Both levels are deliberately open (ADR-098): the vocabulary is unstable while
  * concerns gain pages, so this contract fixes only the file, the concern
@@ -566,7 +566,7 @@ export interface ValueConvention {
  *
  * @since 0.35.0
  */
-export interface StorybookConventions {
+export interface SiteConventions {
   [concern: string]: { [feature: string]: unknown };
 }
 
@@ -610,12 +610,12 @@ export interface Conventions {
    */
   specs?: SpecsConventions;
   /**
-   * Workspace Storybook conventions — how its pages present, and where it serves.
-   * Loaded from `conventions/storybook.yaml` — the third reserved basename,
+   * Workspace site conventions — how its pages present, and where it serves.
+   * Loaded from `conventions/site.yaml` — the third reserved basename,
    * after `figma.primitives` and `specs`; no platform may take the id.
    * Optional; absence means none are declared. @since 0.35.0
    */
-  storybook?: StorybookConventions;
+  site?: SiteConventions;
 }
 
 /**
@@ -707,8 +707,8 @@ export interface ResolvedConventions {
   specs?: SpecsConventions;
   /** Component-keyed promotion entries. Optional; absence means nothing is promoted. @since 0.32.0 */
   primitives?: Record<string, PrimitiveEntry>;
-  /** Workspace Storybook conventions — how its pages present, and where it serves. Optional; absence means none are declared. @since 0.35.0 */
-  storybook?: StorybookConventions;
+  /** Workspace site conventions — how its pages present, and where it serves. Optional; absence means none are declared. @since 0.35.0 */
+  site?: SiteConventions;
 }
 
 /**
@@ -722,9 +722,9 @@ export interface ResolvedConventions {
  * platform a workspace happens to configure would both leak vocabulary the spec has no
  * bearing on and make a drift check fire on unrelated changes.
  *
- * `primitives` and `storybook` are deliberately absent: the promotion table is
+ * `primitives` and `site` are deliberately absent: the promotion table is
  * workspace-level contract, stated once and supplied to a consumer alongside the spec
- * rather than recorded per component (ADR-132), and Storybook presentation bears on no
+ * rather than recorded per component (ADR-132), and site presentation bears on no
  * reader of one.
  *
  * @since 0.32.0

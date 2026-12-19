@@ -123,20 +123,20 @@ function balancedBlock(src: string, openBraceIndex: number): string {
   return src.slice(openBraceIndex);
 }
 
-// Load a component's stories source through the live Storybook index: the
+// Load a component's stories source through the live story index: the
 // entry's own importPath names the file, so this survives layout changes and
 // covers nested subcomponent stories without path guessing. importPath is
-// relative to the storybook package directory.
+// relative to the site directory.
 export function loadStoriesForTitle(
   indexEntries: IndexEntry[],
   storyTitle: string,
-  storybookDir: string,
+  siteDir: string,
 ): ParsedStory[] {
   const entry = indexEntries.find(
     (e) => e.type === 'story' && e.title === storyTitle && e.importPath,
   );
   if (!entry) return [];
-  const file = path.resolve(storybookDir, entry.importPath!);
+  const file = path.resolve(siteDir, entry.importPath!);
   if (!fs.existsSync(file)) return [];
   return parseStories(fs.readFileSync(file, 'utf8'));
 }
@@ -258,16 +258,4 @@ export function resolveStory(
     if (have[prop] !== want[prop]) overlay[prop] = want[prop];
   }
   return { story: best.story, overlay, exact: false };
-}
-
-/** Storybook URL args serialization: `key:value;key2:!true`. */
-export function serializeArgs(overlay: Record<string, unknown>): string {
-  return Object.entries(overlay)
-    .map(([key, value]) => {
-      if (value === true) return `${key}:!true`;
-      if (value === false) return `${key}:!false`;
-      if (value === null) return `${key}:!null`;
-      return `${key}:${encodeURIComponent(String(value))}`;
-    })
-    .join(';');
 }

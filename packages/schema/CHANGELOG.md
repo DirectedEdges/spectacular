@@ -5,14 +5,14 @@ All notable changes to the Specs schema will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.44.0] - Unreleased
+## [0.44.0] - 2026-12-18
 
-### Added
+**Your workspace's presentation conventions now live under `site`**, the same word as the file they come from and the surface they describe — one vocabulary to learn instead of two. **A variant can also clear a stroke it inherits**, because `strokeIncludedInLayout` now takes the same removal form its sibling stroke properties already accepted.
 
 ### Changed
 
-### Removed
-
+- **The workspace presentation conventions slot is `site`**, carrying `SiteConventions` — the declared vocabulary now matches the file it loads from (`conventions/site.yaml`) and the UI it describes. Was `storybook` / `StorybookConventions`.
+- **`strokeIncludedInLayout` accepts `null`**, the removed-by-this-variant form every other stroke property already takes — a variant clearing its stroke validates.
 
 ## [0.43.0] - 2026-12-14
 

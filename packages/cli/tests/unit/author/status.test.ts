@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { buildStatus, readPinnedStorybookPort } from '../../../src/author/status.js';
+import { buildStatus, readPinnedSitePort } from '../../../src/author/status.js';
 
 let dir: string;
 
@@ -42,7 +42,7 @@ describe('author status', () => {
     write('config/conventions/figma.yaml');
     write('config/conventions/react.yaml');
     write('data/cache/icons.yaml', 'a: 1', OLD);
-    write('storybook/package.json', JSON.stringify({ scripts: { storybook: 'storybook dev -p 6106 --ci' } }));
+    write('site/astro.config.mjs', 'export default { server: { port: 6106 } };');
 
     const result = await status();
     expect(result.catalogue).toEqual({ components: ['badge', 'button'], compositions: [] });
@@ -52,7 +52,7 @@ describe('author status', () => {
       path.join('config', 'conventions', 'figma.yaml'),
       path.join('config', 'conventions', 'react.yaml'),
     ]);
-    expect(result.posture).toEqual({ storybookPort: 6106, up: true, hostStale: null });
+    expect(result.posture).toEqual({ sitePort: 6106, up: true, hostStale: null });
   });
 
   it('marks analysis stale when a report is missing or older than the newest payload', async () => {
@@ -71,12 +71,12 @@ describe('author status', () => {
   it('reports the posture down without a readable port, and never probes', async () => {
     let probed = false;
     const result = await status({ probe: async () => { probed = true; return true; } });
-    expect(result.posture).toEqual({ storybookPort: null, up: false, hostStale: null });
+    expect(result.posture).toEqual({ sitePort: null, up: false, hostStale: null });
     expect(probed).toBe(false);
   });
 
-  it('reads the pinned port only from the storybook script', () => {
-    write('storybook/package.json', JSON.stringify({ scripts: { storybook: 'storybook dev --ci' } }));
-    expect(readPinnedStorybookPort(dir)).toBeNull();
+  it('reads the pinned port only from the astro config', () => {
+    write('site/astro.config.mjs', 'export default { output: \'static\' };');
+    expect(readPinnedSitePort(dir)).toBeNull();
   });
 });

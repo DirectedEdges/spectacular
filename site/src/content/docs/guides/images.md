@@ -126,7 +126,7 @@ entries:
     file: library
 ```
 
-`origin` says where the image lives — `style`, `pageFrame`, or `component`, and an image can be more than one. The whole set is also browsable as the **Foundations → Images** page in a published Storybook.
+`origin` says where the image lives — `style`, `pageFrame`, or `component`, and an image can be more than one. The whole set is also browsable as the **Foundations → Images** page on the published site.
 
 That file is what makes a library image usable in a spec you are writing by hand: [Using a library image in a spec you are writing](/cli/commands/fetch/#using-a-library-image-in-a-spec-you-are-writing) shows the registry entry to author from it.
 

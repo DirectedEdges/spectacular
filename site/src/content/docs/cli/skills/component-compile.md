@@ -28,14 +28,14 @@ It is a directive, not a decision: the parent skill names the invocation at a nu
 ## Outline
 
 - Renders once with [`specs render`](/cli/commands/render/) and `--overwrite`, against a spec path rather than a key. Never as a watch — a render per save on a many-variant component cannot finish before the next save.
-- Names the two surfaces to observe, and the sanctioned substitute when an agent cannot see them: report the render log's result and node id with an explicit "not visually verified". Scraping Storybook or driving a browser to compensate is not an alternative.
+- Names the two surfaces to observe, and the sanctioned substitute when an agent cannot see them: report the render log's result and node id with an explicit "not visually verified". Scraping the site server or driving a browser to compensate is not an alternative.
 - Carries the two situations that cost no deliberation — the bridge plugin disconnected, the canvas needing a refresh.
 - Classifies every warning the render log can produce, so only the spec defects get acted on.
 - Diagnoses `INCOMPLETE` down to its two usual causes: an instance of a component never rendered into this file, or a subcomponent whose title, key and `anyOf` disagree.
 
 ## Your input
 
-Visual verification. The skill reports what rendered and where; whether the component looks right on the canvas and in Storybook is yours to judge, and the skill is explicit that it never substitutes for you.
+Visual verification. The skill reports what rendered and where; whether the component looks right on the canvas and on the site is yours to judge, and the skill is explicit that it never substitutes for you.
 
 ## Related
 

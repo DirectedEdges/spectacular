@@ -43,7 +43,7 @@ A convention that matches nothing fails exactly like one that was never written 
 ✓ Downloaded: library.images (29/29 from 24 fill styles + 5 laid out, 3s)
 ```
 
-Three artifacts have to agree: the entries in [`data/cache/images.yaml`](/cli/commands/cache/#what-it-writes), the hash-named files under `assets/images/`, and the **Foundations → Images** page in a published Storybook.
+Three artifacts have to agree: the entries in [`data/cache/images.yaml`](/cli/commands/cache/#what-it-writes), the hash-named files under `assets/images/`, and the **Foundations → Images** page on the published site.
 
 `0 laid out` with a pattern declared is the failure worth distinguishing: usually the `file` payload predates the frames rather than the pattern being wrong. Refetching `file` comes before touching the convention.
 

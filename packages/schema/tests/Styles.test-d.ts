@@ -792,7 +792,7 @@ const withOldClipName: Styles = { clipContent: true };
 const withStrokeInLayoutTrue: Styles = { strokeIncludedInLayout: true };
 const withStrokeInLayoutFalse: Styles = { strokeIncludedInLayout: false };
 
-// @ts-expect-error: a boolean style is true or false; an unset key is omitted
+// null is the removed-by-this-variant form every stroke property accepts
 const withStrokeInLayoutNull: Styles = { strokeIncludedInLayout: null };
 
 // Not token-bindable: the value is a structural fact about the element's box,

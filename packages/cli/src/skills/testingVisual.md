@@ -1,6 +1,6 @@
 ---
 name: specs-cli.testing.visual
-description: Set up and run visual testing in a spec workspace — scaffold, Figma baselines, screenshot the running Storybook, score the pairs, and report where the emitted code does not match the design. Uses the shipped `specs testing visual` stages; never builds a harness.
+description: Set up and run visual testing in a spec workspace — scaffold, Figma baselines, screenshot the running site, score the pairs, and report where the emitted code does not match the design. Uses the shipped `specs testing visual` stages; never builds a harness.
 ---
 <!--
   Canonical skill emitted by `specs skills install` — overwritten on every
@@ -15,7 +15,7 @@ description: Set up and run visual testing in a spec workspace — scaffold, Fig
 
 # Visual testing
 
-Measure the emitted Storybook against the design, variant by variant, and hand over a scored report. Two questions, and the workspace chooses which it is asking:
+Measure the emitted components, served by the site, against the design, variant by variant, and hand over a scored report. Two questions, and the workspace chooses which it is asking:
 
 | Question | Baseline | Command |
 |---|---|---|
@@ -34,7 +34,7 @@ The one thing the CLI does not ship is a browser. `init` writes a `package.json`
 
 1. **Check what the measurement needs.** Three things, and each failure has a different fix:
 
-   - **A running Storybook**, serving the emitted trees. `specs run` or `specs storybook dev` — the shoot reads its index, and warns when that index does not match the manifest. A stale server measures code that no longer exists and reads as a pass.
+   - **A running site**, serving the emitted trees. `specs run` or `specs site dev` — the shoot reads its /index.json, and warns when that index does not match the manifest. A stale server measures code that no longer exists and reads as a pass.
    - **`FIGMA_TOKEN`** in the environment or the workspace `.env`, for the baseline capture only.
    - **Fetched payloads on disk.** The manifest locates each spec's Figma node in them; a workspace that has never fetched has nothing to build a manifest from.
 
@@ -48,7 +48,7 @@ The one thing the CLI does not ship is a browser. `init` writes a `package.json`
 
    `visual-ignore.yaml` is the user's file. `--force` rewrites the scaffold and never touches it, because every line in it is a judgment about this workspace's fixtures.
 
-   **If Storybook was already running when you ran `init`, restart it now.** The host mounts `testing/visual/` as `/baselines` only when that directory exists *at boot* — a one-time `fs.existsSync` in `main.ts`. A Storybook started before the scaffold existed has no mount, serves nothing under `/baselines`, and says nothing about it: the report page loads and its data fetch 404s. Take the posture down and back up; this is the one stage in the procedure that needs it.
+   No restart is needed around `init`: the site serves `/baselines` by checking the directory per request, so `testing/visual/` created under a running server is served on the next reload.
 
 3. **Build the manifest, and drive its problems to zero.**
 
@@ -101,9 +101,9 @@ The one thing the CLI does not ship is a browser. `init` writes a `package.json`
    specs testing visual diff  --target webcomponents
    ```
 
-   One Storybook serves both, but each platform keeps its own renders, diffs and report. A stage that quietly did both would overwrite one platform's results with the other's.
+   One site serves both, but each platform keeps its own renders, diffs and report. A stage that quietly did both would overwrite one platform's results with the other's.
 
-6. **Read the published page's own warning.** `diff` publishes a Storybook page per report — one page for each mode and platform, `FidelityToFigmaReact` and its siblings, each carrying **one table for the whole library**, not a page per component. The page is a client-side fetch of its report JSON through the `/baselines` static mount, and `diff` now requests that path itself: a line saying Storybook answers 404 for it means the page is published and empty, and the fix is the restart from step 2, never another diff.
+6. **Read the published page's own warning.** `diff` publishes the site's Testing Status page from the report — **one table for the whole library**, not a page per component — and each covered spec gets a Visual Test Cases tab on its own page. The pages are client-side fetches of the report JSON through the `/baselines` mount, and `diff` requests that path itself: a line saying the server answers 404 for it means the page is published and empty — check that the server is the workspace's own site, never run another diff for it.
 
    Silence means it reached the data, or that nothing is serving to ask. When you need to confirm it by hand:
 
@@ -123,7 +123,7 @@ The one thing the CLI does not ship is a browser. `init` writes a `package.json`
 
    The scoring keys re-score on a `diff` alone — seconds, no browser. `sampleVariants`, `pinWidth` and `driveInteractions` are read when the manifest is built, so they need a rebuild and a re-shoot before they mean anything.
 
-   `specs testing visual report` is not the command for any of this. It rewrites the **markdown** views from the stored JSON — it re-scores nothing and it does not republish the Storybook page, so it cannot fix an empty report page or a changed tolerance.
+   `specs testing visual report` is not the command for any of this. It rewrites the **markdown** views from the stored JSON — it re-scores nothing and it does not republish the site page, so it cannot fix an empty report page or a changed tolerance.
 
 9. **Promote only what a human reviewed.** `specs testing visual accept --components <keys…>` moves the current renders into the regression baseline, which is what later `--against accepted` runs compare to. Scope it explicitly; `--all` blesses every render on disk, including rows nobody opened.
 
@@ -135,11 +135,11 @@ The order is diagnostic, not severity — check them in this order, because an e
 
 | Reading | Check first |
 |---|---|
-| Every variant of every component fails | The shoot warned about a stale index, or the Storybook is serving an older emit |
+| Every variant of every component fails | The shoot warned about a stale index, or the site is serving an older emit |
 | One component fails at every variant, by the same amount | A dimension or font difference, not a per-variant defect |
 | A dimension delta at a low pixel difference | The render measured the viewport rather than the component — check the width pin |
 | Many variants missing rather than failing | Deferred in the manifest — read the status, per the table in step 3 |
-| The report page in Storybook is empty, with a published line that said it was written | The `/baselines` mount, not the report — step 6 |
+| The report page on the site is empty, with a published line that said it was written | The `/baselines` mount, not the report — step 6 |
 | A whole component ignored | An entry in `visual-ignore.yaml` — read its `note` |
 
 ## Where the numbers go

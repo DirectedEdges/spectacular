@@ -62,7 +62,7 @@ A variant named `Margin.compact=none` carries the member-keyed configuration `ma
 
 ## Downstream
 
-Generated code treats the prop as one object — `margin={{ compact: "none" }}` in React, a JS property with Lit's `Object` converter in Web Components — while Storybook exposes one control per member under its dotted key (`margin.compact`).
+Generated code treats the prop as one object — `margin={{ compact: "none" }}` in React, a JS property with Lit's `Object` converter in Web Components — while the emitted stories expose one control per member under its dotted key (`margin.compact`).
 
 ## See Also
 

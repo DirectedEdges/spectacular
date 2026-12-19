@@ -188,7 +188,7 @@ export SPECS_LICENSE_KEY="your-license-key"
 specs generate
 ```
 
-No effect in bridge mode, where the plugin's own license applies. See [Getting Started](/cli/getting-started/#step-2-set-up-your-environment) for setup.
+No effect in bridge mode, where the plugin's own license applies. See [Getting Started](/cli/getting-started/#3-set-up-environment-keys) for setup.
 
 ### `--data-dir <dir>`
 Override the data directory used for resolving input files and auxiliary data (variables, styles). Defaults to `data.directory` from `config/settings.yaml`, or `./data`.
@@ -460,10 +460,9 @@ Delete only directories you generate into. Anything you author or keep alongside
 them — analysis reports, notes, hand-written files — is yours, and no command
 removes it.
 
-If a Storybook is running against those trees, restart it afterwards. Its index
-holds the story ids it saw at startup, so components you removed keep appearing —
-and a snapshot run that walks the index will spend its time on stories that no
-longer exist.
+A running site follows along on its own: `specs site dev` watches the emitted
+trees and republishes, so a component you removed leaves the story index on the
+next pass rather than lingering until a restart.
 
 ---
 
