@@ -5,6 +5,15 @@ All notable changes to `@directededges/specs-cli` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.44.0] - Unreleased
+
+### Added
+
+### Changed
+
+### Removed
+
+
 ## [0.43.0] - 2026-12-18
 
 **Your workspace UI is a generated site you run with `specs site`**, carrying Home, Foundations and per-component pages, a theme panel that dresses every example in the mode you pick, and a static build at `site/dist/` you can host anywhere. **A text field now emits as the design drew it** — the annotated box keeps its border, padding and row, and the native control is drawn at the value element inside it, so a leading glyph, an affordance or a label above the value renders where it was positioned. **Every page reaches a keyboard and a screen reader**, with announced tables, focusable anatomy trees, a skip link past the navigation rail, and contrast floors cleared.

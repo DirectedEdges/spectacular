@@ -5,6 +5,15 @@ All notable changes to the Specs schema will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.45.0] - Unreleased
+
+### Added
+
+### Changed
+
+### Removed
+
+
 ## [0.44.0] - 2026-12-18
 
 **Your workspace's presentation conventions now live under `site`**, the same word as the file they come from and the surface they describe — one vocabulary to learn instead of two. **A variant can also clear a stroke it inherits**, because `strokeIncludedInLayout` now takes the same removal form its sibling stroke properties already accepted.
