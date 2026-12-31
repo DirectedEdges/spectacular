@@ -35,7 +35,9 @@ motion:
       path: styles.schema.json#/definitions/Styles
       need: "the property set carries no transition, duration or easing key, so no variant delta can state how a style change is traversed"
     platforms: [web]
-    checkedBy: manual
+    checks:
+      - kind: manual
+        note: "The easing curve on the way out, which no test asserts."
   - intent: "Durations and easings resolve from library motion tokens rather than literals."
     schemaGap:
       path: analysis/foundations.yaml
@@ -60,8 +62,20 @@ A document carrying only a `meta` block is valid, and so is an empty one.
 | `intent` | `string` | Yes | A testable statement of what the component must do, written to transfer to a test criterion. No rationale prose |
 | `schemaGap` | `SchemaGap` | Yes | The surface that would carry this, and why it does not |
 | `platforms` | [`Platform[]`](#platform) | No | The platforms this applies to. Absent means every platform |
-| `checkedBy` | `'automated' \| 'assisted' \| 'manual'` | No | How this is checked |
-| `checks` | `Pointer[]` | No | What does the checking. Required when `checkedBy` is `automated` |
+| `checks` | [`SupplementalCheck[]`](#supplementalcheck) | No | How the requirement is checked, one entry per check |
+
+### SupplementalCheck
+
+One entry per check, and a requirement checked two ways carries two of them. A tool that flags candidates is one check; the person who judges what it flagged is a second, whose `note` says which cases they cover.
+
+| Property | Type | Required | Description |
+|----------|------|----------|-------------|
+| `kind` | `'programmatic' \| 'discriminative' \| 'generative' \| 'manual'` | Yes | How this check works |
+| `to` | `string` | No | What does the checking, inside the workspace |
+| `href` | `string` | No | What does the checking, outside the workspace. Required on `programmatic` and `discriminative` |
+| `note` | `string` | No | Which cases the review covers. `manual` only |
+
+The four kinds are the same set the guidelines document uses — see [GuidelineCheck](/schema/documents/guidelines/#guidelinecheck) for what each one means. A check that depends on something an emitter produces, such as a BEM class or a generated selector, is where that dependency is recorded: a `manual` check whose `to` names the file and whose `note` names the selector gives the next re-emit something to re-verify against.
 
 ### SchemaGap
 

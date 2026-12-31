@@ -8,7 +8,7 @@ import type {
   Platform,
   SchemaGap,
   SupplementalCheck,
-  SupplementalCheckedBy,
+  SupplementalCheckKind,
   SupplementalConcern,
   SupplementalDocument,
   SupplementalEntry,
@@ -31,15 +31,17 @@ const entry: SupplementalEntry = {
   intent: 'The hover background fades from transparent to opaque over 160ms.',
   schemaGap: gap,
   platforms: ['react', 'webcomponents'],
-  checkedBy: 'manual',
+  checks: [{ kind: 'manual', note: 'The easing curve, which no test asserts.' }],
 };
 
-/** `platforms` absent means every platform; `checks` pairs with `automated`. */
+/** `platforms` absent means every platform. A machine check names what runs it. */
 const checked: SupplementalEntry = {
   intent: 'No transition exceeds 1ms under prefers-reduced-motion.',
   schemaGap: dataGap,
-  checkedBy: 'automated',
-  checks: [{ to: 'tests/motion.test.ts' }, { href: 'https://example.test/lint-rule' }],
+  checks: [
+    { kind: 'programmatic', href: 'https://example.test/lint-rule' },
+    { kind: 'generative', to: 'tests/motion.test.ts' },
+  ],
 };
 
 const meta: SupplementalMeta = {
@@ -70,9 +72,18 @@ const native: Platform[] = ['ios', 'android'];
 
 const concern: SupplementalConcern = 'slotComposition';
 const foundation: FoundationConcern = 'elevation';
-const verification: SupplementalCheckedBy = 'assisted';
+const verification: SupplementalCheckKind = 'discriminative';
 const status: SupplementalStatus = 'deprecated';
-const check: SupplementalCheck = { to: 'tests/badge.test.tsx' };
+const check: SupplementalCheck = { kind: 'generative', to: 'tests/badge.test.tsx' };
+
+// @ts-expect-error — `assisted` was one word for two checks, and is gone (ADR-136).
+const assisted: SupplementalCheckKind = 'assisted';
+
+// @ts-expect-error — a check that does not say how it works is the field authors skip.
+const kindless: SupplementalCheck = { to: 'tests/badge.test.tsx' };
+
+// @ts-expect-error — the entry-scope label is gone; verification lives on each check.
+const labelled: SupplementalEntry = { intent: 'x', schemaGap: gap, checkedBy: 'manual' };
 
 // @ts-expect-error — `intent` alone is not an entry; the gap is what keeps the file overlay-only.
 const noGap: SupplementalEntry = { intent: 'Something the spec cannot carry.' };
@@ -109,6 +120,9 @@ export {
   verification,
   status,
   check,
+  assisted,
+  kindless,
+  labelled,
   noGap,
   stringGap,
   dropped,

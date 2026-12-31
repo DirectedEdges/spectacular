@@ -14,7 +14,7 @@
 # supplemental document uses — anatomy, props, styles, slotComposition, events,
 # accessibility, behavior, motion, layout, overrides, naming.
 #
-# An entry is a DSDS 0.23.1 guideline item. Fields:
+# An entry is a DSDS 0.25.1 guideline item. Fields:
 #   statement     required — the rule, as a sentence a reader can act on
 #   level         required — must | should | should-not | must-not | may
 #                 The colloquial words map onto these: always → must,
@@ -28,8 +28,17 @@
 #                 single token)
 #   refines       optional — a broader guideline this one narrows
 #   evidence      optional — source material supporting the rule
-#   checkedBy     optional — automated | assisted | manual
-#   checks        optional — what does the checking. Required under `automated`
+#   checks        optional — how the rule is checked, ONE ENTRY PER CHECK. Each
+#                 takes a required `kind`: programmatic (code that returns the
+#                 same answer every run), discriminative (a trained model that
+#                 returns decisions), generative (a model that judges the
+#                 statement, such as an LLM), or manual (a person).
+#                 A programmatic or discriminative check MUST carry `href`
+#                 naming what runs it. A generative or manual check may carry
+#                 `to` inside the workspace or `href` outside it, or neither,
+#                 and only a manual check may carry `note` — which cases the
+#                 review covers. A tool that flags cases and a person who then
+#                 judges them are TWO checks, not one
 #
 # An optional `meta` block takes concern, status (proposed | ratified |
 # deprecated), author, updated and sources. `status: proposed` is how a
@@ -39,7 +48,12 @@ accessibility:
   - statement: <the rule, e.g. "Set accessibilityLabel on a badge whose slot holds no text child.">
     level: must
     instead: <optional, e.g. "Give the badge a text child, if the design permits one.">
-    checkedBy: manual
+    checks:
+      - kind: manual
+        note: <optional, e.g. "slots filled with a non-text child a test cannot classify">
+      # A second check when code covers part of it:
+      # - kind: programmatic
+      #   href: <e.g. "https://github.com/acme/ds/blob/main/react/tests/badge-a11y.test.tsx">
 
 slotComposition:
   - statement: <a prohibition whose remedy is a thing, e.g. "Use a badge for a value that changes while on screen.">

@@ -20,9 +20,12 @@ import { readAuthored, unique, writeReport } from './Supplemental.js';
  *   `should-not` that carries neither `alternatives` nor `instead` tells a
  *   reader to stop without telling them what to do, which is the failure mode
  *   the two remedy fields exist to prevent.
- * - `unverifiable` counts rules with no `checkedBy` at all. Not a defect — most
+ * - `unverifiable` counts rules naming no check at all. Not a defect — most
  *   guidance is judged by people — but it bounds how much of the catalogue's
  *   guidance could ever be enforced mechanically.
+ * - `byCheckKind` counts checks rather than rules, because a rule checked a
+ *   tool-then-person way carries two of them (ADR-136). It says how much of the
+ *   checking is code, how much is a model, and how much is a person reading.
  * - `byConcern` and `coverage` say where guidance clusters and where it is
  *   absent.
  *
@@ -58,7 +61,8 @@ interface Rule {
   level: string;
   hasAlternatives: boolean;
   hasInstead: boolean;
-  checkedBy?: string;
+  /** The `kind` of each check the rule carries; empty when it names none. */
+  checkKinds: string[];
 }
 
 interface Collected {
@@ -78,6 +82,8 @@ interface GuidelinesAggregate {
     unverifiable: number;
   };
   byLevel: Array<{ level: string; rules: number; specs: string[] }>;
+  /** How the catalogue's checking is done, counted per check rather than per rule. */
+  byCheckKind: Array<{ kind: string; checks: number; specs: string[] }>;
   /** A prohibition with no remedy: stop, with no statement of what to do instead. */
   prohibitionsWithoutRemedy: Array<{ spec: string; concern: string; level: string; statement: string }>;
   /** How a remedy is expressed, when one is given. */
@@ -124,7 +130,16 @@ export class GuidelinesAnalyzer implements Transformer {
           level: typeof rule.level === 'string' ? rule.level : '(none stated)',
           hasAlternatives: Array.isArray(rule.alternatives) && rule.alternatives.length > 0,
           hasInstead: typeof rule.instead === 'string' && rule.instead.length > 0,
-          checkedBy: typeof rule.checkedBy === 'string' ? rule.checkedBy : undefined,
+          // An off-vocabulary kind is reported as itself, for the same reason an
+          // off-vocabulary level is. A check with no kind at all — the shape
+          // before ADR-136 — reports as `(none stated)` rather than vanishing.
+          checkKinds: Array.isArray(rule.checks)
+            ? rule.checks.map(c =>
+                c && typeof c === 'object' && typeof (c as Record<string, unknown>).kind === 'string'
+                  ? ((c as Record<string, unknown>).kind as string)
+                  : '(none stated)',
+              )
+            : [],
         });
       }
     }
@@ -188,12 +203,22 @@ export class GuidelinesAnalyzer implements Transformer {
         rules: all.length,
         proposed: this._collected.filter(c => c.status === 'proposed').length,
         ratified: this._collected.filter(c => c.status === 'ratified').length,
-        unverifiable: all.filter(r => r.checkedBy === undefined).length,
+        unverifiable: all.filter(r => r.checkKinds.length === 0).length,
       },
       byLevel: levelsSeen.map(level => {
         const hits = all.filter(r => r.level === level);
         return { level, rules: hits.length, specs: unique(hits.map(r => r.spec)) };
       }),
+      byCheckKind: unique(all.flatMap(r => r.checkKinds))
+        .sort()
+        .map(kind => {
+          const hits = all.filter(r => r.checkKinds.includes(kind));
+          return {
+            kind,
+            checks: all.reduce((n, r) => n + r.checkKinds.filter(k => k === kind).length, 0),
+            specs: unique(hits.map(r => r.spec)),
+          };
+        }),
       prohibitionsWithoutRemedy: all
         .filter(r => PROHIBITIONS.includes(r.level) && !r.hasAlternatives && !r.hasInstead)
         .map(r => ({ spec: r.spec, concern: r.concern, level: r.level, statement: r.statement }))
