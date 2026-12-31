@@ -9,9 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Each entry in `checks` carries a `kind`** — `programmatic`, `discriminative`, `generative` or `manual` — on both `supplemental.yaml` and `guidelines.yaml`, so a rule checked by code and by a person is two checks, each naming its own verifier. A `programmatic` or `discriminative` check names what runs it with `href` (DSDS-03); a `manual` check may carry a `note` saying which cases the review covers (ADR-136).
+- `GuidelineCheck`, `GuidelineChecks`, `GuidelinesCheckKind` and `SupplementalCheckKind`. A check is its own type on the guidelines document, so `kind` and `note` do not reach `evidence`, `alternatives` or `refines`, which keep `GuidelineReference`.
+
 ### Changed
 
+- **`checks` is the whole verification story on both documents**, and is still optional — an entry naming no check says nothing about how it is checked rather than claiming a person does it.
+- The guideline item shape tracks **DSDS 0.25.1**, was 0.23.1. The four levels, the field names and the `to`-or-`href` pointer shape are unchanged, and `may` and `instead` remain declared departures.
+
 ### Removed
+
+- **`checkedBy` on both documents**, along with `GuidelinesCheckedBy`, `SupplementalCheckedBy`, and the rule requiring `checks` when `checkedBy` was `automated`. Its `assisted` value named a tool and a person with one word and could point at only one of them.
+
+### Migration
+
+- `checkedBy: manual` → one check: `checks: [{ kind: manual }]`, with a `note` where the review's scope is worth stating.
+- `checkedBy: automated` → `checks: [{ kind: programmatic, href: … }]`, each existing pointer becoming an `href` naming what runs it.
+- `checkedBy: assisted` → **two** checks: the tool as `programmatic`, and the person as `manual` with a `note` for the cases they cover. This one is a judgment, not a rewrite — the old single value does not say where the tool stopped.
 
 
 ## [0.44.0] - 2026-12-18

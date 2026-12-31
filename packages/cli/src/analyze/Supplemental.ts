@@ -22,8 +22,8 @@ import { authoredScopes } from '../utilities/authoredScopes.js';
  *   concern carrying entries for most of the catalogue is a candidate for a
  *   catalogue-scope entry instead of one per component.
  * - `coverage` names the components with no document at all. That is not a
- *   defect — most components need nothing — but a component with a long
- *   `checkedBy: manual` list and no automation is worth seeing.
+ *   defect — most components need nothing — but a component whose checks are
+ *   all `manual` and none programmatic is worth seeing.
  *
  * Reads components only. A composition declares no props and no variants, so it
  * has far less the schema can fail to carry, and rows for it would mostly be
@@ -58,7 +58,8 @@ interface Entry {
   gapPath: string;
   gapNeed: string;
   platforms: string[];
-  checkedBy?: string;
+  /** The `kind` of each check the entry carries; empty when it names none. */
+  checkKinds: string[];
   checks: number;
 }
 
@@ -84,7 +85,14 @@ interface SupplementalAggregate {
     entries: number;
     /** Distinct `schemaGap.path` values cited. */
     schemaSurfacesCited: number;
-    verified: { automated: number; assisted: number; manual: number; unstated: number };
+    verified: {
+      programmatic: number;
+      discriminative: number;
+      generative: number;
+      manual: number;
+      /** Entries naming no check at all — per entry, where the rest are per check. */
+      unstated: number;
+    };
   };
   /** Schema surfaces by how many entries name them — the schema's evidenced backlog. */
   bySchemaGap: GapGroup[];
@@ -139,7 +147,15 @@ export class SupplementalAnalyzer implements Transformer {
           platforms: Array.isArray(entry.platforms)
             ? entry.platforms.filter((p): p is string => typeof p === 'string')
             : [],
-          checkedBy: typeof entry.checkedBy === 'string' ? entry.checkedBy : undefined,
+          // An off-vocabulary kind, or a check with none at all — the shape
+          // before ADR-136 — reports as `(none stated)` rather than vanishing.
+          checkKinds: Array.isArray(entry.checks)
+            ? entry.checks.map(c =>
+                c && typeof c === 'object' && typeof (c as Record<string, unknown>).kind === 'string'
+                  ? ((c as Record<string, unknown>).kind as string)
+                  : '(none stated)',
+              )
+            : [],
           checks: Array.isArray(entry.checks) ? entry.checks.length : 0,
         });
       }
@@ -189,12 +205,18 @@ export class SupplementalAnalyzer implements Transformer {
       gaps.set(e.gapPath, group);
     }
 
-    const verified = { automated: 0, assisted: 0, manual: 0, unstated: 0 };
+    // Counted per check, not per entry: an entry a tool flags and a person then
+    // judges carries one of each (ADR-136). `unstated` stays per entry, because
+    // an entry naming no check is the thing it measures.
+    const verified = { programmatic: 0, discriminative: 0, generative: 0, manual: 0, unstated: 0 };
     for (const e of all) {
-      if (e.checkedBy === 'automated') verified.automated++;
-      else if (e.checkedBy === 'assisted') verified.assisted++;
-      else if (e.checkedBy === 'manual') verified.manual++;
-      else verified.unstated++;
+      if (e.checkKinds.length === 0) verified.unstated++;
+      for (const kind of e.checkKinds) {
+        if (kind === 'programmatic') verified.programmatic++;
+        else if (kind === 'discriminative') verified.discriminative++;
+        else if (kind === 'generative') verified.generative++;
+        else if (kind === 'manual') verified.manual++;
+      }
     }
 
     return {
@@ -230,7 +252,7 @@ export class SupplementalAnalyzer implements Transformer {
           entries: c.entries.length,
           concerns: unique(c.entries.map(e => e.concern)),
           platforms: unique(c.entries.flatMap(e => e.platforms)),
-          unverified: c.entries.filter(e => e.checkedBy === undefined).length,
+          unverified: c.entries.filter(e => e.checkKinds.length === 0).length,
         }))
         .sort((a, b) => b.entries - a.entries || a.component.localeCompare(b.component)),
       coverage: { withDocument: withDoc, without },

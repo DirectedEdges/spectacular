@@ -18,8 +18,8 @@ import type { FoundationConcern } from './SupplementalDocument.js';
  * does not (ADR-118, D11).
  *
  * An entry is a guideline item as the Design System Documentation Specification
- * (DSDS) 0.23.1 defines one: `statement`, `level`, `checkedBy`, `checks`,
- * `evidence`, `alternatives` and `refines` are its field names, used as it
+ * (DSDS) 0.25.1 defines one: `statement`, `level`, `checks`, `evidence`,
+ * `alternatives` and `refines` are its field names, used as it
  * defines them. The *document* is not a DSDS document — DSDS requires `kind` and
  * `for` on every section and this carries neither — so an exporter wraps a
  * concern's entries in a DSDS section rather than emitting this file as-is.
@@ -94,7 +94,7 @@ export type GuidelinesConcern =
 /**
  * How strongly a guideline binds, with RFC 2119 semantics.
  *
- * DSDS 0.23.1 defines the first four. `may` is RFC 2119's fifth and is added
+ * DSDS 0.25.1 defines the first four. `may` is RFC 2119's fifth and is added
  * here, because a permission recorded as `should` asserts an obligation the
  * system does not hold. Each description names the colloquial words an author
  * reaches for, because the authored files already use them: the level is what
@@ -114,18 +114,21 @@ export type ObligationLevel =
   | 'may';
 
 /**
- * How a guideline is checked.
+ * How one check works.
  *
- * `checks` names what does the checking, and the schema requires it whenever
- * this is `automated`.
- * @since 0.40.0
+ * A rule checked two ways carries two checks rather than one label covering
+ * both: a tool that flags candidates is one check, and the person who judges
+ * them is a second, whose `note` says which cases they cover (ADR-136).
+ * @since 0.45.0
  */
-export type GuidelinesCheckedBy =
-  /** A test or lint rule decides it, with no human reading required. */
-  | 'automated'
-  /** A tool surfaces candidates and a human judges them. */
-  | 'assisted'
-  /** A human decides it, with no tool involved. */
+export type GuidelinesCheckKind =
+  /** Code that returns the same answer every run. */
+  | 'programmatic'
+  /** A trained model that returns decisions. */
+  | 'discriminative'
+  /** A model that judges the statement, such as an LLM. */
+  | 'generative'
+  /** A person. */
   | 'manual';
 
 /**
@@ -148,6 +151,33 @@ export type GuidelineReference = {
  * @since 0.41.0
  */
 export type GuidelineReferences = GuidelineReference[];
+
+/**
+ * One check on a guideline: what kind of thing does the checking, and what it is.
+ *
+ * `kind` is required, because an optional one is the field an author skips and a
+ * catalogue in two shapes at once. A `programmatic` or `discriminative` check
+ * carries `href` naming what runs it (DSDS-03), and the never-both rule then
+ * leaves those two kinds no room for `to`. A `generative` or `manual` check may
+ * point at what guides the review, or at nothing.
+ * @since 0.45.0
+ */
+export type GuidelineCheck = {
+  /** How this check works. */
+  kind: GuidelinesCheckKind;
+  /** What does the checking, inside the workspace. Resolution is DSPEC-57. */
+  to?: string;
+  /** What does the checking, outside the workspace. Required on `programmatic` and `discriminative`. */
+  href?: string;
+  /** Which cases the review covers. `manual` only. */
+  note?: string;
+};
+
+/**
+ * A list of checks. Mirrors `GuidelineChecks` in `schema/guidelines.schema.json`.
+ * @since 0.45.0
+ */
+export type GuidelineChecks = GuidelineCheck[];
 
 /**
  * One rule a consumer must observe.
@@ -174,10 +204,8 @@ export type GuidelineEntry = {
   refines?: GuidelineReference;
   /** Source material supporting the rule. */
   evidence?: GuidelineReferences;
-  /** How this is checked. */
-  checkedBy?: GuidelinesCheckedBy;
-  /** What does the checking. Required when `checkedBy` is `automated`. */
-  checks?: GuidelineReferences;
+  /** How the rule is checked, one entry per check. */
+  checks?: GuidelineChecks;
 };
 
 /**

@@ -25,9 +25,18 @@
 #               It carries NO file path: an emitter finds an authored
 #               component.tsx / component.ts by NAME, beside the scaffold it
 #               generates, so nothing here declares it
-#   checkedBy   optional — automated | assisted | manual
-#   checks      optional — what does the checking, as { to } inside the
-#               workspace or { href } outside it. Required under `automated`
+#   checks      optional — how this is checked, ONE ENTRY PER CHECK. Each takes
+#               a required `kind`:
+#                 programmatic    code that returns the same answer every run
+#                 discriminative  a trained model that returns decisions
+#                 generative      a model that judges the intent, such as an LLM
+#                 manual          a person
+#               A programmatic or discriminative check MUST carry `href` naming
+#               what runs it. A generative or manual check may carry `to` inside
+#               the workspace or `href` outside it, or neither, and only a
+#               manual check may carry `note` — which cases the review covers.
+#               A tool that flags cases and a person who then judges them are
+#               TWO checks, not one: that is what the `note` is for
 #
 # An optional `meta` block takes concern, status (proposed | ratified |
 # deprecated), author, updated and sources.
@@ -38,4 +47,10 @@ behavior:
       path: <e.g. component-concern.schema.json#/definitions/ComponentVariantsDocument>
       need: <e.g. "no positioning-engine concept exists, so no authored surface can state it">
     platforms: [react]
-    checkedBy: manual
+    checks:
+      - kind: manual
+        note: <optional, e.g. "the flip at the right viewport edge, which no test asserts">
+      # A second check when code covers part of it:
+      # - kind: programmatic
+      #   href: <e.g. "https://github.com/acme/ds/blob/main/react/tests/tooltip.test.tsx">
+

@@ -56,7 +56,7 @@ describe('supplemental analyzer', () => {
     const button = specDir('button', {
       supplemental: {
         motion: [
-          { intent: 'fades in', schemaGap: { path: styles, need: 'no transition key' }, platforms: ['web'], checkedBy: 'manual' },
+          { intent: 'fades in', schemaGap: { path: styles, need: 'no transition key' }, platforms: ['web'], checks: [{ kind: 'manual', note: 'the easing curve' }] },
           { intent: 'scales on press', schemaGap: { path: styles, need: 'no transform key' }, platforms: ['react'] },
         ],
       },
@@ -64,7 +64,9 @@ describe('supplemental analyzer', () => {
     const icon = specDir('icon', {
       supplemental: {
         accessibility: [
-          { intent: 'hidden when unlabelled', schemaGap: { path: styles, need: 'no transition key' }, checkedBy: 'automated', checks: [{ to: 't.ts' }] },
+          // A tool flags the cases and a person judges them: two checks, which
+          // is what one `checkedBy` label could never say (ADR-136).
+          { intent: 'hidden when unlabelled', schemaGap: { path: styles, need: 'no transition key' }, checks: [{ kind: 'programmatic', href: 'https://ci.test/t.ts' }, { kind: 'manual', note: 'non-text children' }] },
         ],
       },
     });
@@ -88,7 +90,15 @@ describe('supplemental analyzer', () => {
     expect(report.bySchemaGap[0].components).toEqual(['button', 'icon']);
     expect(report.bySchemaGap[0].needs).toEqual(['no transform key', 'no transition key']);
 
-    expect(report.summary.verified).toEqual({ automated: 1, assisted: 0, manual: 1, unstated: 1 });
+    // Three checks across three entries, counted per check; the entry naming
+    // none is the one `unstated` reports.
+    expect(report.summary.verified).toEqual({
+      programmatic: 1,
+      discriminative: 0,
+      generative: 0,
+      manual: 2,
+      unstated: 1,
+    });
     expect(report.coverage.without).toEqual(['badge']);
   });
 
@@ -139,7 +149,14 @@ describe('guidelines analyzer', () => {
         ],
         styles: [
           { statement: 'Dim a badge.', level: 'should-not' },
-          { statement: 'Use the inverse set together.', level: 'may' },
+          {
+            statement: 'Use the inverse set together.',
+            level: 'may',
+            checks: [
+              { kind: 'programmatic', href: 'https://ci.test/tokens.test.ts' },
+              { kind: 'manual', note: 'surfaces the token audit cannot classify' },
+            ],
+          },
         ],
       },
     });
@@ -150,7 +167,13 @@ describe('guidelines analyzer', () => {
     expect(report.summary.rules).toBe(5);
     expect(report.summary.proposed).toBe(1);
     expect(report.summary.ratified).toBe(0);
-    expect(report.summary.unverifiable).toBe(5);
+    expect(report.summary.unverifiable).toBe(4);
+
+    // Counted per check, so the one verified rule contributes to both kinds.
+    expect(report.byCheckKind).toEqual([
+      { kind: 'manual', checks: 1, specs: ['badge'] },
+      { kind: 'programmatic', checks: 1, specs: ['badge'] },
+    ]);
 
     const byLevel = Object.fromEntries(
       (report.byLevel as Array<{ level: string; rules: number }>).map(r => [r.level, r.rules]),

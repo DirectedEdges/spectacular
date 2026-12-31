@@ -4,6 +4,7 @@
 
 | # | Title | Highlights |
 |---|-------|------------|
+| 136 | A Check Says How It Works — Per-Check `kind`, from DSDS 0.25.1 | (reserved, draft on `dsds-025-check-kind`) |
 | 135 | Spec Layering — Figma and Authored Sources Resolve into the Official Spec | (reserved, draft on `135-spec-layering`) |
 | 134 | Whether a Stroke Occupies Layout Space Is a Declared Fact | (reserved, draft on `134-stroke-layout`) |
 | 133 | A Declared `match` Is a Precondition, Not a Second Door | (reserved, draft on `132-primitive-render-authority`) |

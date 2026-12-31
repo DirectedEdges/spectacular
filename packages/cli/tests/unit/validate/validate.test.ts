@@ -271,9 +271,8 @@ describe('specs validate', () => {
             intent: 'fades in',
             schemaGap: { path: 'styles.schema.json#/definitions/Styles', need: 'no motion properties' },
             platforms: ['react'],
-            checkedBy: 'assisted',
             // The one place a dependency on a sibling file is still recorded.
-            checks: [{ to: 'react/src/components/Badge/motion.css' }],
+            checks: [{ kind: 'manual', to: 'react/src/components/Badge/motion.css' }],
           }],
         },
       } as Record<string, unknown>;
@@ -340,7 +339,7 @@ describe('specs validate', () => {
         need: 'no positioning-engine concept exists, so no authored surface can state it',
       },
       platforms: ['react'],
-      checkedBy: 'manual',
+      checks: [{ kind: 'manual' }],
     };
 
     it('passes a well-formed supplemental.yaml', () => {
@@ -381,10 +380,34 @@ describe('specs validate', () => {
       expect(errors.some(f => f.file === 'supplemental.yaml' && f.path.includes('platforms'))).toBe(true);
     });
 
-    it('requires checks when checkedBy is automated', () => {
+    it('requires a kind on every check', () => {
       writeSpec('components', 'badge', {
         ...validSpec(),
-        supplemental: { motion: [{ ...entry, checkedBy: 'automated' }] },
+        supplemental: { motion: [{ ...entry, checks: [{ to: 'tests/motion.test.ts' }] }] },
+      });
+      expect(errorsOf(runValidate({ specsPath: specsDir }).findings).length).toBeGreaterThan(0);
+    });
+
+    it('requires href on a programmatic check, which must name what runs it', () => {
+      writeSpec('components', 'badge', {
+        ...validSpec(),
+        supplemental: { motion: [{ ...entry, checks: [{ kind: 'programmatic', to: 'tests/motion.test.ts' }] }] },
+      });
+      expect(errorsOf(runValidate({ specsPath: specsDir }).findings).length).toBeGreaterThan(0);
+    });
+
+    it('rejects a note on anything but a manual check', () => {
+      writeSpec('components', 'badge', {
+        ...validSpec(),
+        supplemental: { motion: [{ ...entry, checks: [{ kind: 'generative', note: 'what the model weighed' }] }] },
+      });
+      expect(errorsOf(runValidate({ specsPath: specsDir }).findings).length).toBeGreaterThan(0);
+    });
+
+    it('rejects the removed checkedBy label', () => {
+      writeSpec('components', 'badge', {
+        ...validSpec(),
+        supplemental: { motion: [{ ...entry, checkedBy: 'manual' }] },
       });
       expect(errorsOf(runValidate({ specsPath: specsDir }).findings).length).toBeGreaterThan(0);
     });

@@ -134,31 +134,42 @@ export type Platform =
   | 'android';
 
 /**
- * How a requirement is checked.
+ * How one check works.
  *
- * `checks` names what does the checking, and the schema requires it whenever
- * this is `automated`.
- * @since 0.40.0
+ * A requirement checked two ways carries two checks rather than one label
+ * covering both: a tool that flags candidates is one check, and the person who
+ * judges them is a second, whose `note` says which cases they cover (ADR-136).
+ * @since 0.45.0
  */
-export type SupplementalCheckedBy =
-  /** A test or lint rule decides it, with no human reading required. */
-  | 'automated'
-  /** A tool surfaces candidates and a human judges them. */
-  | 'assisted'
-  /** A human decides it, with no tool involved. */
+export type SupplementalCheckKind =
+  /** Code that returns the same answer every run. */
+  | 'programmatic'
+  /** A trained model that returns decisions. */
+  | 'discriminative'
+  /** A model that judges the statement, such as an LLM. */
+  | 'generative'
+  /** A person. */
   | 'manual';
 
 /**
- * A reference to what checks a requirement, inside this workspace or outside it.
+ * One check on a requirement: what kind of thing does the checking, and what it is.
  *
- * Exactly one member is present; the schema rejects both and neither.
+ * `kind` is required, because an optional one is the field an author skips and a
+ * catalogue in two shapes at once. A `programmatic` or `discriminative` check
+ * carries `href` naming what runs it (DSDS-03), and the never-both rule then
+ * leaves those two kinds no room for `to`. A `generative` or `manual` check may
+ * point at what guides the review, or at nothing.
  * @since 0.40.0
  */
 export type SupplementalCheck = {
-  /** What this points at inside the workspace. Resolution is DSPEC-57. */
+  /** How this check works. @since 0.45.0 */
+  kind: SupplementalCheckKind;
+  /** What does the checking, inside the workspace. Resolution is DSPEC-57. */
   to?: string;
-  /** What this points at outside the workspace, as an absolute URL. */
+  /** What does the checking, outside the workspace. Required on `programmatic` and `discriminative`. */
   href?: string;
+  /** Which cases the review covers. `manual` only. @since 0.45.0 */
+  note?: string;
 };
 
 /**
@@ -189,9 +200,7 @@ export type SupplementalEntry = {
   schemaGap: SchemaGap;
   /** The platforms this applies to. Absent means every platform. */
   platforms?: Platform[];
-  /** How this is checked. */
-  checkedBy?: SupplementalCheckedBy;
-  /** What does the checking. Required when `checkedBy` is `automated`. */
+  /** How the requirement is checked, one entry per check. */
   checks?: SupplementalCheck[];
 };
 

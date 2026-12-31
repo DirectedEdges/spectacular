@@ -5,9 +5,10 @@
  */
 import type {
   FoundationGuidelinesDocument,
+  GuidelineCheck,
   GuidelineEntry,
   GuidelineReference,
-  GuidelinesCheckedBy,
+  GuidelinesCheckKind,
   GuidelinesConcern,
   GuidelinesDocument,
   GuidelinesMeta,
@@ -29,20 +30,26 @@ const prose: GuidelineEntry = {
   instead: 'Style from the semantic token that aliases the ramp step.',
 };
 
-/** RFC 2119's fifth level, which DSDS 0.23.1 does not carry. */
+/** RFC 2119's fifth level, which DSDS 0.25.1 does not carry. */
 const permission: GuidelineEntry = {
   statement: 'Use the three inverse tokens together on a dark surface.',
   level: 'may',
 };
 
+/**
+ * The tool half and the human half as two checks, which is what the one
+ * `assisted` label could never say (ADR-136).
+ */
 const verified: GuidelineEntry = {
   statement: 'Set accessibilityLabel on a badge whose slot holds no text child.',
   level: 'must',
   instead: 'Give the badge a text child, if the design permits one.',
   refines: { to: 'components/guidelines.yaml#accessibility' },
   evidence: [{ href: 'https://www.w3.org/WAI/WCAG22/Understanding/non-text-content' }],
-  checkedBy: 'automated',
-  checks: [{ to: 'react/src/components/Badge/a11y.test.tsx' }],
+  checks: [
+    { kind: 'programmatic', href: 'https://github.com/acme/ds/blob/main/a11y.test.tsx' },
+    { kind: 'manual', note: 'Slots filled with a non-text child the test cannot classify.' },
+  ],
 };
 
 const meta: GuidelinesMeta = {
@@ -83,9 +90,24 @@ const headerOnly: GuidelinesDocument = { meta: { status: 'ratified' } };
 
 const levels: ObligationLevel[] = ['must', 'should', 'should-not', 'must-not', 'may'];
 const concern: GuidelinesConcern = 'overrides';
-const verification: GuidelinesCheckedBy = 'assisted';
+const verification: GuidelinesCheckKind = 'generative';
 const status: GuidelinesStatus = 'deprecated';
 const reference: GuidelineReference = { to: 'DE Color/Alert/Error/Background' };
+
+/** A review that names what guides it rather than what runs it. */
+const guidedReview: GuidelineCheck = { kind: 'manual', to: 'docs/review-checklist.md#badges' };
+
+// @ts-expect-error — `assisted` was one word for two checks, and is gone (ADR-136).
+const assisted: GuidelinesCheckKind = 'assisted';
+
+// @ts-expect-error — and so is `automated`; a check says which kind of code runs it.
+const automated: GuidelinesCheckKind = 'automated';
+
+// @ts-expect-error — a check that does not say how it works is the field authors skip.
+const kindless: GuidelineCheck = { to: 'react/src/components/Badge/a11y.test.tsx' };
+
+// @ts-expect-error — the entry-scope label is gone; verification lives on each check.
+const labelled: GuidelineEntry = { statement: 'x', level: 'must', checkedBy: 'manual' };
 
 // @ts-expect-error — `never` is the authored word; the level set is RFC 2119's.
 const never: ObligationLevel = 'never';
@@ -122,6 +144,11 @@ export {
   verification,
   status,
   reference,
+  guidedReview,
+  assisted,
+  automated,
+  kindless,
+  labelled,
   never,
   warn,
   avoid,

@@ -26,7 +26,7 @@ Copy `templates/guidelines.yaml` from the component-author skill's templates. An
 
 **At this scope the section keys are what `guidelines.schema.json` accepts**, not the component ones: the foundation concerns (`color`, `typography`, `layout`, `space`, `shape`, `elevation`, `motion`, `brand`) plus the cross-cutting keys the schema also allows (`behavior`, `accessibility`, `events`, and the rest it lists — the schema is the authority). A rule about applying colour goes under `color`, not `styles` — `styles` belongs to the component vocabulary and the schema rejects it here. A document mixing the two vocabularies is rejected.
 
-Each rule is a DSDS 0.23.1 guideline item: a `statement` and a `level`.
+Each rule is a DSDS 0.25.1 guideline item: a `statement` and a `level`.
 
 | `level` | Weight | Often written as |
 |---|---|---|

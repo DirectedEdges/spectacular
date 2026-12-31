@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://spectacular.systems/schema/0.40.0/guidelines.schema.json",
   "title": "Specs Guidelines Document Schema",
-  "description": "What whoever uses a component or a foundation must observe, authored beside the spec as guidelines.yaml. The audience is a consumer, not a builder — what a builder must implement is supplemental.schema.json's subject. This document carries rules only: at a foundation's scope that means how tokens, themes and raw values are applied across the catalogue, never a per-token registry of what each token is for, which is tokens.schema.json's subject. An entry is a guideline item as the Design System Documentation Specification (DSDS) 0.23.1 defines one; the document is not a DSDS document, since DSDS requires kind and for on every section and this carries neither, so an exporter wraps a concern's entries in a DSDS section. Three scopes share this shape, and entries across scopes are additive rather than overriding (DSPEC-56). This file is self-contained. (ADR-118)",
+  "description": "What whoever uses a component or a foundation must observe, authored beside the spec as guidelines.yaml. The audience is a consumer, not a builder — what a builder must implement is supplemental.schema.json's subject. This document carries rules only: at a foundation's scope that means how tokens, themes and raw values are applied across the catalogue, never a per-token registry of what each token is for, which is tokens.schema.json's subject. An entry is a guideline item as the Design System Documentation Specification (DSDS) 0.25.1 defines one; the document is not a DSDS document, since DSDS requires kind and for on every section and this carries neither, so an exporter wraps a concern's entries in a DSDS section. Three scopes share this shape, and entries across scopes are additive rather than overriding (DSPEC-56). This file is self-contained. (ADR-118)",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -164,7 +164,7 @@
       }
     },
     "ObligationLevel": {
-      "description": "How strongly a guideline binds, with RFC 2119 semantics. DSDS 0.23.1 defines the first four; may is RFC 2119's fifth and is added here, because a permission recorded as should asserts an obligation the system does not hold. Each description names the colloquial words an author reaches for, because the authored files already use them.",
+      "description": "How strongly a guideline binds, with RFC 2119 semantics. DSDS 0.25.1 defines the first four; may is RFC 2119's fifth and is added here, because a permission recorded as should asserts an obligation the system does not hold. Each description names the colloquial words an author reaches for, because the authored files already use them.",
       "examples": ["must"],
       "oneOf": [
         {
@@ -189,23 +189,86 @@
         }
       ]
     },
-    "GuidelinesCheckedBy": {
-      "description": "How a guideline is checked. The checks member names what does the checking, and is required whenever this is automated.",
+    "GuidelinesCheckKind": {
+      "description": "How one check works.",
       "examples": ["manual"],
       "oneOf": [
         {
-          "const": "automated",
-          "description": "A test or lint rule decides it, with no human reading required."
+          "const": "programmatic",
+          "description": "Code that returns the same answer every run."
         },
         {
-          "const": "assisted",
-          "description": "A tool surfaces candidates and a human judges them."
+          "const": "discriminative",
+          "description": "A trained model that returns decisions."
+        },
+        {
+          "const": "generative",
+          "description": "A model that judges the statement, such as an LLM."
         },
         {
           "const": "manual",
-          "description": "A human decides it, with no tool involved."
+          "description": "A person."
         }
       ]
+    },
+    "GuidelineCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "description": "One check on a guideline: what does the checking, and of what kind. At most one of to and href is present, as on a reference.",
+      "properties": {
+        "kind": {
+          "$ref": "#/definitions/GuidelinesCheckKind",
+          "description": "How this check works."
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What does the checking, inside the workspace. Resolution is DSPEC-57."
+        },
+        "href": {
+          "type": "string",
+          "format": "uri",
+          "description": "What does the checking, outside the workspace, as an absolute URL. Required on programmatic and discriminative."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Which cases the review covers. Manual checks only."
+        }
+      },
+      "not": { "required": ["to", "href"] },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "kind": { "const": "programmatic" } },
+            "required": ["kind"]
+          },
+          "then": { "required": ["href"] }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "discriminative" } },
+            "required": ["kind"]
+          },
+          "then": { "required": ["href"] }
+        },
+        {
+          "if": {
+            "not": {
+              "properties": { "kind": { "const": "manual" } },
+              "required": ["kind"]
+            }
+          },
+          "then": { "not": { "required": ["note"] } }
+        }
+      ]
+    },
+    "GuidelineChecks": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/GuidelineCheck" },
+      "description": "One or more checks on a guideline, one entry per check."
     },
     "GuidelineReference": {
       "type": "object",
@@ -269,20 +332,11 @@
           "$ref": "#/definitions/GuidelineReferences",
           "description": "Source material supporting the rule."
         },
-        "checkedBy": {
-          "$ref": "#/definitions/GuidelinesCheckedBy",
-          "description": "How this is checked."
-        },
         "checks": {
-          "$ref": "#/definitions/GuidelineReferences",
-          "description": "What does the checking. Required when checkedBy is automated."
+          "$ref": "#/definitions/GuidelineChecks",
+          "description": "How the rule is checked, one entry per check."
         }
-      },
-      "if": {
-        "properties": { "checkedBy": { "const": "automated" } },
-        "required": ["checkedBy"]
-      },
-      "then": { "required": ["checks"] }
+      }
     }
   }
 }

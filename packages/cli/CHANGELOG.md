@@ -9,7 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The guidelines analysis reports `byCheckKind`**, counting checks rather than rules, so a catalogue says how much of its checking is code, how much is a model, and how much is a person reading.
+
 ### Changed
+
+- **`specs validate` requires a `kind` on every check** in `supplemental.yaml` and `guidelines.yaml`, and rejects the removed `checkedBy`. A tool that flags cases and a person who judges them are two checks now, and the authoring templates and the component-author skill instruct both (ADR-136).
+- The supplemental analysis's `verified` block counts `programmatic`, `discriminative`, `generative` and `manual` checks, with `unstated` still counting entries that name none. `unverifiable` in the guidelines analysis now means a rule naming no check.
 
 ### Removed
 
