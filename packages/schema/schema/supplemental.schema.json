@@ -190,7 +190,7 @@
       ]
     },
     "SupplementalCheckKind": {
-      "description": "How one check works. A requirement checked two ways carries two checks rather than one label covering both: a tool that flags candidates is one check, and the person who judges them is a second, whose note says which cases they cover (ADR-136).",
+      "description": "How one check works.",
       "examples": ["manual"],
       "oneOf": [
         {
@@ -215,7 +215,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["kind"],
-      "description": "One check on a requirement: what kind of thing does the checking, and what it is. A programmatic or discriminative check carries href naming what runs it (DSDS-03), and the never-both rule then leaves those two kinds no room for to. A generative or manual check may point at what guides the review, or at nothing, and only a manual check carries note. Resolution of to is DSPEC-57.",
+      "description": "One check on a requirement: what does the checking, and of what kind. At most one of to and href is present. Resolution of to is DSPEC-57.",
       "properties": {
         "kind": {
           "$ref": "#/definitions/SupplementalCheckKind",
